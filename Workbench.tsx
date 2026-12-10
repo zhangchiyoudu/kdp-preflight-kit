@@ -1908,8 +1908,8 @@ export default function Workbench({
             ? (st.outlineCount > 0 ? 1 : 0) +
               (st.annotationTotal > 0 ? 1 : 0) +
               (st.acroFormFieldCount > 0 || st.xfa !== 'none' ? 1 : 0) +
-              (st.ocgDeclaredCount > 0 ? 1 : 0) +
-              (st.transparencyUsedPages.length > 0 ? 1 : 0)
+              (st.ocgDeclaredCount > 0 || st.ocgUsedPages.length > 0 || st.ocgAnnotPages.length > 0 ? 1 : 0) +
+              (st.transparencyUsedPages.length > 0 || st.transparencyGroupInvokedPages.length > 0 ? 1 : 0)
             : 0
           const deepIssueParts = [
             lowPpiCount > 0 ? `${lowPpiCount} low PPI` : '',
@@ -2195,7 +2195,10 @@ export default function Workbench({
           {pdfBook && deepReport && (() => {
             const activeLowImages = activeDeepMeta ? activeDeepMeta.imagePlacements.filter(img => img.below300) : []
             const st = deepReport.structure
-            const declaredOnlyTranspPages = st.transparencyDeclaredPages.filter(p => !st.transparencyUsedPages.includes(p))
+            const invokedOnlyTranspPages = st.transparencyGroupInvokedPages.filter(p => !st.transparencyUsedPages.includes(p))
+            const declaredOnlyTranspPages = st.transparencyDeclaredPages.filter(
+              p => !st.transparencyUsedPages.includes(p) && !st.transparencyGroupInvokedPages.includes(p),
+            )
             const annotSubEntries = Object.entries(st.annotationBySubtype).sort(([a], [b]) => a.localeCompare(b))
             const hasDeepAlerts = unembeddedDrawnCount > 0 || lowPpiCount > 0 || structFlagsCount > 0 || Boolean(activeDeepMeta?.coverageGaps.length)
             return (
@@ -2272,17 +2275,21 @@ export default function Workbench({
                 </div>
                 <div className="wb-box-card">
                   <strong>Layers (OCG) &amp; Transparency</strong>
-                  <code className={(st.ocgDeclaredCount > 0 || st.transparencyUsedPages.length > 0) ? 'wb-batch-near' : ''}>
-                    {st.ocgDeclaredCount} OCG declared · {st.transparencyUsedPages.length}p transparency used
+                  <code className={(st.ocgDeclaredCount > 0 || st.transparencyUsedPages.length > 0 || invokedOnlyTranspPages.length > 0) ? 'wb-batch-near' : ''}>
+                    {st.ocgDeclaredCount} OCG declared · {st.transparencyUsedPages.length}p painted transparency{invokedOnlyTranspPages.length > 0 ? ` · ${invokedOnlyTranspPages.length}p invoked group` : ''}
                   </code>
                   <small>
-                    {st.ocgUsedPages.length > 0 ? `OCG used: P${st.ocgUsedPages.slice(0, 6).join(', P')}${st.ocgUsedPages.length > 6 ? '…' : ''}. ` : ''}
+                    {st.ocgUsedPages.length > 0 ? `OCG content: P${st.ocgUsedPages.slice(0, 6).join(', P')}${st.ocgUsedPages.length > 6 ? '…' : ''}. ` : ''}
+                    {st.ocgAnnotPages.length > 0 ? `OCG annotations: P${st.ocgAnnotPages.slice(0, 6).join(', P')}${st.ocgAnnotPages.length > 6 ? '…' : ''}. ` : ''}
                     {st.transparencyUsedPages.length > 0
-                      ? `Transparency used: P${st.transparencyUsedPages.slice(0, 6).join(', P')}${st.transparencyUsedPages.length > 6 ? '…' : ''}. `
+                      ? `Painted transparency: P${st.transparencyUsedPages.slice(0, 6).join(', P')}${st.transparencyUsedPages.length > 6 ? '…' : ''}. `
+                      : ''}
+                    {invokedOnlyTranspPages.length > 0
+                      ? `Invoked transparency group (verify visual effect by rendering): P${invokedOnlyTranspPages.slice(0, 6).join(', P')}${invokedOnlyTranspPages.length > 6 ? '…' : ''}. `
                       : ''}
                     {declaredOnlyTranspPages.length > 0
-                      ? `Declared only (not drawn): P${declaredOnlyTranspPages.slice(0, 6).join(', P')}${declaredOnlyTranspPages.length > 6 ? '…' : ''}.`
-                      : (st.ocgDeclaredCount === 0 && st.transparencyUsedPages.length === 0 ? 'No OCG layers or active transparency detected.' : 'Flatten layers & transparency in your source app before upload.')}
+                      ? `Declared only (not invoked): P${declaredOnlyTranspPages.slice(0, 6).join(', P')}${declaredOnlyTranspPages.length > 6 ? '…' : ''}.`
+                      : (st.ocgDeclaredCount === 0 && st.ocgUsedPages.length === 0 && st.ocgAnnotPages.length === 0 && st.transparencyUsedPages.length === 0 && invokedOnlyTranspPages.length === 0 ? 'No OCG layers or active transparency detected.' : 'Flatten layers & transparency in your source app before upload.')}
                   </small>
                 </div>
               </div>

@@ -192,9 +192,18 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
           .join(';')
         const transpState = dp.structure.transparencyUsed
           ? 'USED'
-          : dp.structure.transparencyDeclared
-            ? 'DECLARED_ONLY'
-            : 'NONE'
+          : dp.structure.transparencyGroupInvoked
+            ? 'GROUP_INVOKED'
+            : dp.structure.transparencyDeclared
+              ? 'DECLARED_ONLY'
+              : 'NONE'
+        const ocgState = dp.structure.ocgUsed && dp.structure.ocgAnnotUsed
+          ? 'CONTENT+ANNOT'
+          : dp.structure.ocgUsed
+            ? 'CONTENT'
+            : dp.structure.ocgAnnotUsed
+              ? 'ANNOT'
+              : 'NO'
         baseCols.push(
           dp.unembeddedFontsUsed.length > 0 ? dp.unembeddedFontsUsed.join(';') : 'none',
           dp.unembeddedFontsSelectedOnly.length > 0 ? dp.unembeddedFontsSelectedOnly.join(';') : 'none',
@@ -206,7 +215,7 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
           dp.structure.annotations.total,
           annotSubtypes || 'none',
           transpState,
-          dp.structure.ocgUsed ? 'YES' : 'NO',
+          ocgState,
           deepScanState,
           meta.deepScan?.uncheckedPages ?? 0,
         )
@@ -275,10 +284,13 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([k, v]) => `${k}:${v}`)
         .join(', ')
-      const declaredOnlyTransp = st.transparencyDeclaredPages.filter(p => !st.transparencyUsedPages.includes(p))
+      const invokedOnlyTransp = st.transparencyGroupInvokedPages.filter(p => !st.transparencyUsedPages.includes(p))
+      const declaredOnlyTransp = st.transparencyDeclaredPages.filter(
+        p => !st.transparencyUsedPages.includes(p) && !st.transparencyGroupInvokedPages.includes(p),
+      )
       const fmtPages = (arr: number[]) => (arr.length > 0 ? arr.slice(0, 12).map(p => `P${p}`).join(', ') + (arr.length > 12 ? '…' : '') : 'None')
       headerLines.push(
-        `PDF Structure (KDP G202145060 · counts/types only, text/URLs/titles omitted): Encryption ${st.encryption} (permissions: ${st.permissions}) | Outlines/Bookmarks: ${st.outlineCount} | AcroForm terminal fields: ${st.acroFormFieldCount}${st.acroFormPresent && st.acroFormEmpty ? ' (empty AcroForm)' : ''} | XFA: ${st.xfa} | Annotations: ${st.annotationTotal}${subParts ? ` (${subParts}${st.linkedWidgetCount > 0 ? `; ${st.linkedWidgetCount} linked to AcroForm` : ''})` : ''} | OCG layers declared: ${st.ocgDeclaredCount} (used: ${fmtPages(st.ocgUsedPages)}) | Transparency used: ${fmtPages(st.transparencyUsedPages)} (declared-only: ${fmtPages(declaredOnlyTransp)})${st.partial ? ' | PARTIAL' : ''}`,
+        `PDF Structure (KDP G202145060 · counts/types only, text/URLs/titles omitted): Encryption ${st.encryption} (permissions: ${st.permissions}) | Outlines/Bookmarks: ${st.outlineCount} | AcroForm terminal fields: ${st.acroFormFieldCount}${st.acroFormPresent && st.acroFormEmpty ? ' (empty AcroForm)' : ''} | XFA: ${st.xfa} | Annotations: ${st.annotationTotal}${subParts ? ` (${subParts}${st.linkedWidgetCount > 0 ? `; ${st.linkedWidgetCount} linked to AcroForm` : ''})` : ''} | OCG layers declared: ${st.ocgDeclaredCount} (content: ${fmtPages(st.ocgUsedPages)}; annotations: ${fmtPages(st.ocgAnnotPages)}) | Transparency painted: ${fmtPages(st.transparencyUsedPages)} | Invoked transparency group (verify visual effect by rendering): ${fmtPages(invokedOnlyTransp)} | Declared-only: ${fmtPages(declaredOnlyTransp)}${st.partial ? ' | PARTIAL' : ''}`,
       )
     }
   }
@@ -331,9 +343,11 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
         ]
         const transpState = dp.structure.transparencyUsed
           ? 'USED'
-          : dp.structure.transparencyDeclared
-            ? 'DECLARED_ONLY'
-            : 'NONE'
+          : dp.structure.transparencyGroupInvoked
+            ? 'GROUP_INVOKED'
+            : dp.structure.transparencyDeclared
+              ? 'DECLARED_ONLY'
+              : 'NONE'
         cols.push(
           unemb.length > 0 ? unemb.join(';') : 'none',
           String(dp.lowPpiCount),

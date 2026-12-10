@@ -79,7 +79,9 @@ export type AnnotationBreakdown = {
 export type PageStructureAudit = {
   annotations: AnnotationBreakdown
   ocgUsed: boolean
+  ocgAnnotUsed: boolean
   transparencyDeclared: boolean
+  transparencyGroupInvoked: boolean
   transparencyUsed: boolean
 }
 
@@ -94,11 +96,13 @@ export type PdfStructureSummary = {
   outlineCount: number
   ocgDeclaredCount: number
   ocgUsedPages: number[]
+  ocgAnnotPages: number[]
   annotationTotal: number
   annotationBySubtype: Record<string, number>
   annotationPages: number[]
   linkedWidgetCount: number
   transparencyDeclaredPages: number[]
+  transparencyGroupInvokedPages: number[]
   transparencyUsedPages: number[]
   partial: boolean
   budgetExceeded: boolean
@@ -542,6 +546,13 @@ function hasValidSoftMaskEntry(dict: PDFDict | undefined, context: PDFDocument['
   return resolved instanceof PDFDict || resolved instanceof PDFStream
 }
 
+function hasValidOcEntry(dict: PDFDict | undefined, context: PDFDocument['context']): boolean {
+  if (!dict) return false
+  const raw = dict.get(PDFName.of('OC'))
+  if (raw === undefined) return false
+  return lookupDict(raw, context) !== undefined
+}
+
 function isNonNormalBlendMode(raw: unknown, context: PDFDocument['context']): boolean {
   if (raw === undefined) return false
   const resolved = raw instanceof PDFRef ? context.lookup(raw) : raw
@@ -798,7 +809,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
   let docAnnotTotal = 0
   let docLinkedWidgets = 0
   const docOcgUsedPages: number[] = []
+  const docOcgAnnotPages: number[] = []
   const docTransparencyDeclaredPages: number[] = []
+  const docTransparencyGroupInvokedPages: number[] = []
   const docTransparencyUsedPages: number[] = []
 
   const fontRegistry = new Map<string, FontAuditEntry>()
@@ -874,6 +887,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
       const pageAnnotBySubtype: Record<string, number> = {}
       let pageAnnotTotal = 0
       let pageLinkedWidgets = 0
+      let pageOcgAnnotUsed = false
       const annots = lookupArray(pageNode.get(PDFName.of('Annots')), context)
       if (annots && annots.size() > 0) {
         const seenAnnots = new Set<PDFDict>()
@@ -883,6 +897,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
           seenAnnots.add(ad)
           if (ad.get(PDFName.of('AP')) !== undefined) {
             gaps.add('ANNOTATION_AP')
+          }
+          if (hasValidOcEntry(ad, context)) {
+            pageOcgAnnotUsed = true
           }
           const sub = lookupName(ad.get(PDFName.of('Subtype')), context) ?? 'Other'
           pageAnnotBySubtype[sub] = (pageAnnotBySubtype[sub] ?? 0) + 1
@@ -895,8 +912,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
 
       const pageHasTransparencyGroup = isTransparencyGroup(pageNode, context)
       let pageTransparencyDeclared = pageHasTransparencyGroup
+      let pageTransparencyGroupInvoked = false
       let pageTransparencyUsed = false
-      let pageHasAnyPaint = false
+      let pagePaintCount = 0
       let pageOcgUsed = false
 
       const scanResourcesForDeclaredTransparency = (res: PDFDict | undefined) => {
@@ -945,6 +963,23 @@ export async function inspectPdfFontsAndImagesFromBytes(
               !pageSelUnembedded.has(entry.baseFont)
             ) {
               pageDeclUnembedded.add(entry.baseFont)
+            }
+          }
+        }
+        const gsDictMap = lookupDict(res.get(PDFName.of('ExtGState')), context)
+        if (gsDictMap) {
+          for (const [k, v] of gsDictMap.entries()) {
+            const gd = lookupDict(v, context)
+            const fArr = gd ? lookupArray(gd.get(PDFName.of('Font')), context) : undefined
+            if (fArr && fArr.size() >= 1) {
+              const entry = registerFont(fArr.get(0), `ExtGState:${k.decodeText()}`, pageNumber, 'declared')
+              if (
+                entry.status === 'NOT_EMBEDDED' &&
+                !pageUsedUnembedded.has(entry.baseFont) &&
+                !pageSelUnembedded.has(entry.baseFont)
+              ) {
+                pageDeclUnembedded.add(entry.baseFont)
+              }
             }
           }
         }
@@ -1088,7 +1123,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
           const textFills = tr === 0 || tr === 2 || tr === 4 || tr === 6
           const textStrokes = tr === 1 || tr === 2 || tr === 5 || tr === 6
           if (textFills || textStrokes) {
-            pageHasAnyPaint = true
+            pagePaintCount++
             if (
               (textFills && state.fillAlphaLt1) ||
               (textStrokes && state.strokeAlphaLt1) ||
@@ -1159,6 +1194,18 @@ export async function inspectPdfFontsAndImagesFromBytes(
                   if (fl.caLt1 || fl.CALt1 || fl.bmNonNormal || fl.smaskValid) {
                     pageTransparencyDeclared = true
                   }
+                  // PDF 32000-1 Table 58: ExtGState /Font is [fontRef size]
+                  const gsFontArr = lookupArray(gsDict.get(PDFName.of('Font')), context)
+                  if (gsFontArr && gsFontArr.size() >= 1) {
+                    const fontVal = gsFontArr.get(0)
+                    const fallbackName = `ExtGState:${nameTok.value}`
+                    state.font = { refOrDict: fontVal, resName: fallbackName }
+                    const entry = registerFont(fontVal, fallbackName, pageNumber, 'selected')
+                    if (entry.status === 'NOT_EMBEDDED' && !pageUsedUnembedded.has(entry.baseFont)) {
+                      pageSelUnembedded.add(entry.baseFont)
+                      pageDeclUnembedded.delete(entry.baseFont)
+                    }
+                  }
                 }
               }
             } else if (op === 'BDC' && operands.length >= 2) {
@@ -1221,15 +1268,15 @@ export async function inspectPdfFontsAndImagesFromBytes(
               const last = operands[operands.length - 1]
               state.strokeTilingPattern = Boolean(last?.type === 'name' && isTilingPatternName(last.value, patMap))
             } else if (op === 'f' || op === 'F' || op === 'f*') {
-              pageHasAnyPaint = true
+              pagePaintCount++
               if (state.fillTilingPattern) gaps.add('TILING_PATTERN')
               if (state.fillAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) pageTransparencyUsed = true
             } else if (op === 'S' || op === 's') {
-              pageHasAnyPaint = true
+              pagePaintCount++
               if (state.strokeTilingPattern) gaps.add('TILING_PATTERN')
               if (state.strokeAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) pageTransparencyUsed = true
             } else if (op === 'B' || op === 'B*' || op === 'b' || op === 'b*') {
-              pageHasAnyPaint = true
+              pagePaintCount++
               if (state.fillTilingPattern || state.strokeTilingPattern) gaps.add('TILING_PATTERN')
               if (state.fillAlphaLt1 || state.strokeAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) {
                 pageTransparencyUsed = true
@@ -1242,8 +1289,11 @@ export async function inspectPdfFontsAndImagesFromBytes(
               const xObj = rawX instanceof PDFRef ? context.lookup(rawX) : rawX
               if (!(xObj instanceof PDFStream)) return
               const subtype = lookupName(xObj.dict.get(PDFName.of('Subtype')), context)
+              if (hasValidOcEntry(xObj.dict, context)) {
+                pageOcgUsed = true
+              }
               if (subtype === 'Image') {
-                pageHasAnyPaint = true
+                pagePaintCount++
                 if (hasValidSoftMaskEntry(xObj.dict, context)) {
                   pageTransparencyDeclared = true
                   pageTransparencyUsed = true
@@ -1256,10 +1306,12 @@ export async function inspectPdfFontsAndImagesFromBytes(
                   gaps.add('FORM_DEPTH_EXCEEDED')
                   return
                 }
-                if (isTransparencyGroup(xObj.dict, context)) {
+                const formIsTranspGroup = isTransparencyGroup(xObj.dict, context)
+                if (formIsTranspGroup) {
                   pageTransparencyDeclared = true
-                  pageTransparencyUsed = true
+                  pageTransparencyGroupInvoked = true
                 }
+                const paintBeforeForm = pagePaintCount
                 const formMatrix = parseFormMatrix(xObj.dict, context)
                 const formCtm = mulMatrix(formMatrix, state.ctm)
                 const formRes = lookupDict(xObj.dict.get(PDFName.of('Resources')), context) ?? res
@@ -1277,6 +1329,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
                   hasGsSMask: state.hasGsSMask,
                 })
                 activeForms.delete(xObj)
+                if (formIsTranspGroup && pagePaintCount > paintBeforeForm) {
+                  pageTransparencyUsed = true
+                }
               }
             }
           })
@@ -1286,7 +1341,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
       const pageStreams = extractPageStreams(pageNode, context)
       traverseStreams(pageStreams, pageResources, IDENTITY, 0, new Set())
 
-      if (pageHasTransparencyGroup && pageHasAnyPaint) {
+      if (pageHasTransparencyGroup && pagePaintCount > 0) {
         pageTransparencyUsed = true
       }
 
@@ -1299,7 +1354,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
         }
       }
       if (pageOcgUsed) docOcgUsedPages.push(pageNumber)
+      if (pageOcgAnnotUsed) docOcgAnnotPages.push(pageNumber)
       if (pageTransparencyDeclared) docTransparencyDeclaredPages.push(pageNumber)
+      if (pageTransparencyGroupInvoked) docTransparencyGroupInvokedPages.push(pageNumber)
       if (pageTransparencyUsed) docTransparencyUsedPages.push(pageNumber)
 
       const rasterRawPpis = placements
@@ -1327,7 +1384,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
             linkedWidgetCount: pageLinkedWidgets,
           },
           ocgUsed: pageOcgUsed,
+          ocgAnnotUsed: pageOcgAnnotUsed,
           transparencyDeclared: pageTransparencyDeclared,
+          transparencyGroupInvoked: pageTransparencyGroupInvoked,
           transparencyUsed: pageTransparencyUsed,
         },
       })
@@ -1346,7 +1405,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
         structure: {
           annotations: { total: 0, bySubtype: {}, linkedWidgetCount: 0 },
           ocgUsed: false,
+          ocgAnnotUsed: false,
           transparencyDeclared: false,
+          transparencyGroupInvoked: false,
           transparencyUsed: false,
         },
         readError: 'Failed to audit page fonts/images',
@@ -1391,11 +1452,13 @@ export async function inspectPdfFontsAndImagesFromBytes(
     outlineCount: catalogStruct.outlineCount,
     ocgDeclaredCount: catalogStruct.ocgDeclaredCount,
     ocgUsedPages: docOcgUsedPages,
+    ocgAnnotPages: docOcgAnnotPages,
     annotationTotal: docAnnotTotal,
     annotationBySubtype: docAnnotBySubtype,
     annotationPages: docAnnotPages,
     linkedWidgetCount: docLinkedWidgets,
     transparencyDeclaredPages: docTransparencyDeclaredPages,
+    transparencyGroupInvokedPages: docTransparencyGroupInvokedPages,
     transparencyUsedPages: docTransparencyUsedPages,
     partial: structurePartial,
     budgetExceeded: catalogStruct.budgetExceeded,
