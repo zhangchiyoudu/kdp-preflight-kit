@@ -1,5 +1,6 @@
 import type { AnyTrim, Geometry, PageView, PdfDiagnosis } from './geometry'
 import type { PageBoxInspection } from './pdfBoxParser'
+import type { FontAuditEntry, PageDeepAudit } from './pdfDeepAudit'
 
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
 const fmtIn4 = (n: number) => n.toFixed(4)
@@ -12,6 +13,7 @@ export type PdfReportRow = {
   readError?: string
   diagnosis: PdfDiagnosis | null
   boxes?: PageBoxInspection | null
+  deep?: PageDeepAudit | null
 }
 
 export type PdfReportMeta = {
@@ -30,6 +32,16 @@ export type PdfReportMeta = {
     inspectedPages: number
     uncheckedPages: number
     partial: boolean
+  } | null
+  deepScan?: {
+    inspectedPages: number
+    uncheckedPages: number
+    partial: boolean
+    hasCoverageGaps: boolean
+    fonts: FontAuditEntry[]
+    totalRasterPlacements: number
+    totalMaskPlacements: number
+    lowPpiCount: number
   } | null
 }
 
@@ -58,6 +70,7 @@ function pdfRowStatusAndNote(row: PdfReportRow): { status: string; note: string 
  */
 export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta): string {
   const hasBoxes = Boolean(meta.boxScan) || rows.some(r => Boolean(r.boxes))
+  const hasDeep = Boolean(meta.deepScan) || rows.some(r => Boolean(r.deep))
   const header = [
     'page_number',
     'measured_box',
@@ -89,7 +102,20 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
           'user_unit',
           'box_severity',
           'box_flags',
+          'box_scan_state',
           'box_unchecked_pages',
+        ]
+      : []),
+    ...(hasDeep
+      ? [
+          'unembedded_fonts_used',
+          'unembedded_fonts_declared_only',
+          'raster_images',
+          'low_ppi_images',
+          'min_raster_ppi',
+          'coverage_gaps',
+          'deep_scan_state',
+          'deep_unchecked_pages',
         ]
       : []),
   ]
@@ -97,6 +123,12 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
   const expectedH = fmtIn4(meta.geometry.height)
   const failedList = meta.failedPages.length > 0 ? meta.failedPages.join(';') : 'none'
   const scanState = meta.partial ? 'PARTIAL' : meta.uncheckedPages > 0 ? 'CAPPED' : 'COMPLETE'
+  const boxScanState = meta.boxScan
+    ? (meta.boxScan.partial ? 'PARTIAL' : meta.boxScan.uncheckedPages > 0 ? 'CAPPED' : 'COMPLETE')
+    : 'COMPLETE'
+  const deepScanState = meta.deepScan
+    ? (meta.deepScan.partial ? 'PARTIAL' : meta.deepScan.uncheckedPages > 0 ? 'CAPPED' : 'COMPLETE')
+    : 'COMPLETE'
   const fmtBoxDims = (w: number, h: number, src: string) => (src === 'invalid' ? 'INVALID' : `${fmtIn4(w)}x${fmtIn4(h)}`)
 
   const lines = [header.join(',')]
@@ -104,6 +136,7 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
     const { status, note } = pdfRowStatusAndNote(row)
     const d = row.diagnosis
     const b = row.boxes
+    const dp = row.deep
     const baseCols: (string | number)[] = [
       row.pageNumber,
       row.boxRead,
@@ -137,10 +170,28 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
           b.userUnit,
           b.severity.toUpperCase(),
           b.flags.length > 0 ? b.flags.join(';') : 'NONE',
+          boxScanState,
           meta.boxScan?.uncheckedPages ?? 0,
         )
       } else {
-        baseCols.push('', 'unscanned', '', 'unscanned', '', 'unscanned', '', 'unscanned', '', '', 'UNSCANNED', 'UNSCANNED', meta.boxScan?.uncheckedPages ?? 0)
+        baseCols.push('', 'unscanned', '', 'unscanned', '', 'unscanned', '', 'unscanned', '', '', 'UNSCANNED', 'UNSCANNED', boxScanState, meta.boxScan?.uncheckedPages ?? 0)
+      }
+    }
+    if (hasDeep) {
+      if (dp) {
+        const rasterCount = dp.imagePlacements.filter(p => p.kind === 'RASTER').length
+        baseCols.push(
+          dp.unembeddedFontsUsed.length > 0 ? dp.unembeddedFontsUsed.join(';') : 'none',
+          dp.unembeddedFontsDeclaredOnly.length > 0 ? dp.unembeddedFontsDeclaredOnly.join(';') : 'none',
+          rasterCount,
+          dp.lowPpiCount,
+          dp.minRasterPpi !== null ? dp.minRasterPpi.toFixed(1) : '',
+          dp.coverageGaps.length > 0 ? dp.coverageGaps.join(';') : 'NONE',
+          deepScanState,
+          meta.deepScan?.uncheckedPages ?? 0,
+        )
+      } else {
+        baseCols.push('unscanned', 'unscanned', '', '', '', 'UNSCANNED', deepScanState, meta.deepScan?.uncheckedPages ?? 0)
       }
     }
     lines.push(baseCols.map(csvCell).join(','))
@@ -155,6 +206,7 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
 export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta): string {
   const { geometry, trim, pages, bleed } = meta
   const hasBoxes = Boolean(meta.boxScan) || rows.some(r => Boolean(r.boxes))
+  const hasDeep = Boolean(meta.deepScan) || rows.some(r => Boolean(r.deep))
   const exactCount = rows.filter(r => !r.readError && r.diagnosis?.exactMatch).length
   const nearCount = rows.filter(r => !r.readError && r.diagnosis?.nearMatch).length
   const mismatchCount = rows.filter(r => !r.readError && r.diagnosis && !r.diagnosis.exactMatch && !r.diagnosis.nearMatch).length
@@ -186,15 +238,29 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
       : `COMPLETE (${meta.boxScan.inspectedPages}/${meta.totalPages} pages; ${meta.boxScan.uncheckedPages} unchecked)`
     headerLines.push(`Print Page Boxes Scan: ${boxState}`)
   }
+  if (meta.deepScan) {
+    const deepState = meta.deepScan.partial
+      ? `PARTIAL (${meta.deepScan.inspectedPages}/${meta.totalPages} pages; ${meta.deepScan.uncheckedPages} unchecked${meta.deepScan.hasCoverageGaps ? '; coverage gaps noted' : ''})`
+      : `COMPLETE (${meta.deepScan.inspectedPages}/${meta.totalPages} pages; ${meta.deepScan.uncheckedPages} unchecked)`
+    const unembedded = meta.deepScan.fonts.filter(f => f.status === 'NOT_EMBEDDED')
+    headerLines.push(
+      `Fonts & Image PPI Scan: ${deepState}`,
+      `Fonts: ${meta.deepScan.fonts.length} total | ${unembedded.length} NOT_EMBEDDED (${unembedded.map(f => f.baseFont).join(', ') || 'None'})`,
+      `Embedded Images: ${meta.deepScan.totalRasterPlacements} raster placements (${meta.deepScan.lowPpiCount} below 300 PPI) | ${meta.deepScan.totalMaskPlacements} mask placements`,
+    )
+  }
   if (meta.coverMultiPageWarning) {
     headerLines.push(`Cover Warning: Loaded PDF has ${meta.totalPages} pages; KDP full-wrap covers must be 1 continuous spread page.`)
   }
   headerLines.push(
-    'Scope: Measures PDF page geometry only (does not prove artwork fills bleed or guarantee KDP acceptance; verify in KDP Print Previewer with crop/printer marks turned off).',
+    'Scope: Measures PDF page geometry, font embedding streams, and per-placement raster PPI only (verify visual sharpness, licensing, missing glyphs, and live bleed in KDP Print Previewer).',
     '',
-    hasBoxes
-      ? 'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus\tmedia_box_in\tcrop_box_in\ttrim_box_in\tbleed_box_in\tbox_sources\trotate_unit\tbox_flags\tnote'
-      : 'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus\tnote',
+    [
+      'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus',
+      ...(hasBoxes ? ['media_box_in\tcrop_box_in\ttrim_box_in\tbleed_box_in\tbox_sources\trotate_unit\tbox_flags'] : []),
+      ...(hasDeep ? ['unembedded_fonts\tlow_ppi_images\tmin_raster_ppi\tcoverage_gaps'] : []),
+      'note',
+    ].join('\t'),
   )
 
   const fmtBoxDims = (w: number, h: number, src: string) => (src === 'invalid' ? 'INVALID' : `${fmtIn4(w)}x${fmtIn4(h)}`)
@@ -205,17 +271,39 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
     const actual = d ? `${fmtIn4(d.widthIn)}x${fmtIn4(d.heightIn)}` : 'N/A'
     const dw = d ? fmtSigned4(d.widthDelta) : 'N/A'
     const dh = d ? fmtSigned4(d.heightDelta) : 'N/A'
-    if (!hasBoxes) {
-      return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\t${note}`
+    const cols: string[] = [`P${row.pageNumber}`, row.boxRead, expected, actual, 'in', dw, dh, status]
+    if (hasBoxes) {
+      const b = row.boxes
+      if (b) {
+        cols.push(
+          fmtBoxDims(b.mediaBox.widthIn, b.mediaBox.heightIn, b.mediaBox.source),
+          fmtBoxDims(b.cropBox.widthIn, b.cropBox.heightIn, b.cropBox.source),
+          fmtBoxDims(b.trimBox.widthIn, b.trimBox.heightIn, b.trimBox.source),
+          fmtBoxDims(b.bleedBox.widthIn, b.bleedBox.heightIn, b.bleedBox.source),
+          `M:${b.mediaBox.source}/C:${b.cropBox.source}/T:${b.trimBox.source}/B:${b.bleedBox.source}`,
+          `${b.rotate}deg/u=${b.userUnit}`,
+          b.flags.length > 0 ? b.flags.join(';') : 'NONE',
+        )
+      } else {
+        cols.push('UNSCANNED', 'UNSCANNED', 'UNSCANNED', 'UNSCANNED', 'unscanned', 'N/A', 'UNSCANNED')
+      }
     }
-    const b = row.boxes
-    if (!b) {
-      return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\tUNSCANNED\tUNSCANNED\tUNSCANNED\tUNSCANNED\tunscanned\tN/A\tUNSCANNED\t${note}`
+    if (hasDeep) {
+      const dp = row.deep
+      if (dp) {
+        const unemb = [...dp.unembeddedFontsUsed, ...dp.unembeddedFontsDeclaredOnly.map(f => `${f}(unused)`)]
+        cols.push(
+          unemb.length > 0 ? unemb.join(';') : 'none',
+          String(dp.lowPpiCount),
+          dp.minRasterPpi !== null ? dp.minRasterPpi.toFixed(1) : 'N/A',
+          dp.coverageGaps.length > 0 ? dp.coverageGaps.join(';') : 'NONE',
+        )
+      } else {
+        cols.push('UNSCANNED', 'UNSCANNED', 'N/A', 'UNSCANNED')
+      }
     }
-    const sources = `M:${b.mediaBox.source}/C:${b.cropBox.source}/T:${b.trimBox.source}/B:${b.bleedBox.source}`
-    const rotUnit = `${b.rotate}deg/u=${b.userUnit}`
-    const bFlags = b.flags.length > 0 ? b.flags.join(';') : 'NONE'
-    return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\t${fmtBoxDims(b.mediaBox.widthIn, b.mediaBox.heightIn, b.mediaBox.source)}\t${fmtBoxDims(b.cropBox.widthIn, b.cropBox.heightIn, b.cropBox.source)}\t${fmtBoxDims(b.trimBox.widthIn, b.trimBox.heightIn, b.trimBox.source)}\t${fmtBoxDims(b.bleedBox.widthIn, b.bleedBox.heightIn, b.bleedBox.source)}\t${sources}\t${rotUnit}\t${bFlags}\t${note}`
+    cols.push(note)
+    return cols.join('\t')
   })
 
   return `${[...headerLines, ...rowLines].join('\n')}\n`

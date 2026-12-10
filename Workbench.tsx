@@ -26,8 +26,8 @@ import type {
 } from './geometry'
 import { isPdfEngineReady, loadPdfBook, PdfEngineLoadError } from './pdfPreflight'
 import type { LoadedPdfBook } from './pdfPreflight'
-import { BoxInspectorLoadError, inspectPdfPrintBoxes } from './pdfBoxes'
-import type { DeepBoxReport, PageBoxInspection } from './pdfBoxes'
+import { BoxInspectorLoadError, inspectPdfFontsAndImages, inspectPdfPrintBoxes } from './pdfBoxes'
+import type { DeepBoxReport, DeepFontImageReport, PageBoxInspection, PageDeepAudit } from './pdfBoxes'
 import { buildPdfPreflightCsv, buildPdfPreflightTxt, canvasToDpiPngBlob, render300DpiTemplateCanvas } from './exporters'
 import type { FounderFeature } from './Founder'
 import sampleUrl from './sample.svg'
@@ -146,6 +146,7 @@ function drawSheetInches(
           ctx.restore()
         }
         drawOverlayRect(boxOverlay.mediaBox.displayIn, '#475569', [0.06, 0.05])
+        drawOverlayRect(boxOverlay.cropBox.displayIn, '#193c32', [])
         if (boxOverlay.bleedBox.source === 'explicit') {
           drawOverlayRect(boxOverlay.bleedBox.displayIn, '#b3342d', [0.1, 0.06])
         }
@@ -661,11 +662,15 @@ export default function Workbench({
   const [boxProgress, setBoxProgress] = useState<{ done: number; total: number } | null>(null)
   const [boxError, setBoxError] = useState('')
   const [showBoxOverlay, setShowBoxOverlay] = useState(true)
+  const [deepReport, setDeepReport] = useState<DeepFontImageReport | null>(null)
+  const [deepProgress, setDeepProgress] = useState<{ done: number; total: number } | null>(null)
+  const [deepError, setDeepError] = useState('')
   const [exportStatus, setExportStatus] = useState('')
   const batchRef = useRef<BatchPage[]>([])
   const pdfRef = useRef<LoadedPdfBook | null>(null)
   const scanAbortRef = useRef<AbortController | null>(null)
   const boxAbortRef = useRef<AbortController | null>(null)
+  const deepAbortRef = useRef<AbortController | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -721,6 +726,9 @@ export default function Workbench({
   const activePdfMeta = pdfBook ? (pdfBook.pages[activeIndex] ?? null) : null
   const activeBoxMeta = pdfBook && boxReport && activePdfMeta
     ? (boxReport.pages.find(p => p.pageNumber === activePdfMeta.pageNumber) ?? null)
+    : null
+  const activeDeepMeta = pdfBook && deepReport && activePdfMeta
+    ? (deepReport.pages.find(p => p.pageNumber === activePdfMeta.pageNumber) ?? null)
     : null
   const activeBatchPage = !pdfBook ? (batch[activeIndex] ?? null) : null
   const artwork: Artwork | null = activePdfMeta && !activePdfMeta.readError && pdfCanvas
@@ -845,6 +853,7 @@ export default function Workbench({
     return () => {
       scanAbortRef.current?.abort()
       boxAbortRef.current?.abort()
+      deepAbortRef.current?.abort()
       batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
       void pdfRef.current?.destroy()
     }
@@ -909,6 +918,7 @@ export default function Workbench({
     if (pdfCandidate) {
       scanAbortRef.current?.abort()
       boxAbortRef.current?.abort()
+      deepAbortRef.current?.abort()
       const controller = new AbortController()
       scanAbortRef.current = controller
       setPending(true)
@@ -916,6 +926,9 @@ export default function Workbench({
       setBoxReport(null)
       setBoxProgress(null)
       setBoxError('')
+      setDeepReport(null)
+      setDeepProgress(null)
+      setDeepError('')
       setEngineLoadError('')
       setRetryPdfFile(null)
       setError('')
@@ -1010,10 +1023,14 @@ export default function Workbench({
   function loadSample() {
     scanAbortRef.current?.abort()
     boxAbortRef.current?.abort()
+    deepAbortRef.current?.abort()
     setScanProgress(null)
     setBoxProgress(null)
     setBoxReport(null)
     setBoxError('')
+    setDeepProgress(null)
+    setDeepReport(null)
+    setDeepError('')
     setEngineLoadError('')
     setRetryPdfFile(null)
     batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
@@ -1047,6 +1064,36 @@ export default function Workbench({
 
   function cancelBoxScan() {
     boxAbortRef.current?.abort()
+  }
+
+  function cancelDeepScan() {
+    deepAbortRef.current?.abort()
+  }
+
+  async function runDeepFontImageAudit() {
+    if (!pdfBook) return
+    deepAbortRef.current?.abort()
+    const controller = new AbortController()
+    deepAbortRef.current = controller
+    setDeepError('')
+    setDeepProgress({ done: 0, total: Math.min(pdfBook.totalPages, maxPdfPages) })
+    try {
+      const report = await inspectPdfFontsAndImages(pdfBook.sourceFile, {
+        maxPages: maxPdfPages,
+        signal: controller.signal,
+        onProgress: (done, total) => setDeepProgress({ done, total }),
+      })
+      setDeepReport(report)
+    } catch (err) {
+      if (err instanceof BoxInspectorLoadError) {
+        setDeepError(err.message)
+      } else {
+        setDeepError(err instanceof Error ? err.message : 'Could not inspect PDF fonts and embedded images.')
+      }
+    } finally {
+      if (deepAbortRef.current === controller) deepAbortRef.current = null
+      setDeepProgress(null)
+    }
   }
 
   async function runDeepBoxInspection() {
@@ -1095,12 +1142,17 @@ export default function Workbench({
       if (boxReport) {
         for (const bp of boxReport.pages) boxByPage.set(bp.pageNumber, bp)
       }
+      const deepByPage = new Map<number, PageDeepAudit>()
+      if (deepReport) {
+        for (const dp of deepReport.pages) deepByPage.set(dp.pageNumber, dp)
+      }
       const rows = pdfBatchDiagnostics.map(item => ({
         pageNumber: item.pageNumber,
         boxRead: item.boxRead,
         readError: item.readError,
         diagnosis: item.result,
         boxes: boxByPage.get(item.pageNumber) ?? null,
+        deep: deepByPage.get(item.pageNumber) ?? null,
       }))
       const meta = {
         trim: activeTrim,
@@ -1119,6 +1171,18 @@ export default function Workbench({
               inspectedPages: boxReport.inspectedPages,
               uncheckedPages: boxReport.uncheckedPages,
               partial: boxReport.partial,
+            }
+          : null,
+        deepScan: deepReport
+          ? {
+              inspectedPages: deepReport.inspectedPages,
+              uncheckedPages: deepReport.uncheckedPages,
+              partial: deepReport.partial,
+              hasCoverageGaps: deepReport.hasCoverageGaps,
+              fonts: deepReport.fonts,
+              totalRasterPlacements: deepReport.totalRasterPlacements,
+              totalMaskPlacements: deepReport.totalMaskPlacements,
+              lowPpiCount: deepReport.lowPpiPlacements.length,
             }
           : null,
       }
@@ -1613,6 +1677,26 @@ export default function Workbench({
             )}
           </div>
         )}
+        {deepProgress && (
+          <div className="wb-scan-bar" role="status" aria-live="polite">
+            <span>
+              {deepProgress.total > 0
+                ? `Inspecting PDF fonts & embedded image PPI: ${deepProgress.done} / ${deepProgress.total} pages…`
+                : 'Starting local font & image PPI worker…'}
+            </span>
+            <button type="button" className="wb-scan-cancel" onClick={cancelDeepScan}>Cancel font/PPI scan</button>
+          </div>
+        )}
+        {deepError && (
+          <div className="wb-retry-bar" role="alert">
+            <span>{deepError}</span>
+            {pdfBook && (
+              <button type="button" className="wb-retry-btn" onClick={() => { void runDeepFontImageAudit() }}>
+                Retry font/PPI scan
+              </button>
+            )}
+          </div>
+        )}
         {(pdfBook || batch.length > 1) && <div className="wb-batch" aria-label="Multi-page preflight summary">
           <div className="wb-batch-head">
             <div className="wb-batch-summary">
@@ -1652,15 +1736,26 @@ export default function Workbench({
                 {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
               </button>
               {pdfBook && (
-                <button
-                  type="button"
-                  className="wb-batch-filter"
-                  disabled={Boolean(boxProgress)}
-                  onClick={() => { void runDeepBoxInspection() }}
-                  title="Inspect MediaBox, CropBox, TrimBox, BleedBox, Rotate & UserUnit locally in a Web Worker"
-                >
-                  {boxProgress ? 'Scanning boxes…' : boxReport ? 'Re-scan print boxes' : 'Inspect print boxes'}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="wb-batch-filter"
+                    disabled={Boolean(boxProgress)}
+                    onClick={() => { void runDeepBoxInspection() }}
+                    title="Inspect MediaBox, CropBox, TrimBox, BleedBox, Rotate & UserUnit locally in a Web Worker"
+                  >
+                    {boxProgress ? 'Scanning boxes…' : boxReport ? 'Re-scan print boxes' : 'Inspect print boxes'}
+                  </button>
+                  <button
+                    type="button"
+                    className="wb-batch-filter"
+                    disabled={Boolean(deepProgress)}
+                    onClick={() => { void runDeepFontImageAudit() }}
+                    title="Inspect PDF font embedding and per-placement embedded raster image effective PPI locally in a Web Worker"
+                  >
+                    {deepProgress ? 'Scanning fonts/PPI…' : deepReport ? 'Re-scan fonts & PPI' : 'Inspect fonts & image PPI'}
+                  </button>
+                </>
               )}
               <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('csv')}>Export CSV</button>
               <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('txt')}>Export TXT</button>
@@ -1769,6 +1864,102 @@ export default function Workbench({
               })() : (
                 <p className="wb-box-note">Page P{activePdfMeta?.pageNumber} was not included in the partial print-box scan. Click “Re-scan print boxes” to inspect all pages.</p>
               )}
+            </div>
+          )}
+          {pdfBook && deepReport && (
+            <div className="wb-box-panel wb-deep-panel" aria-label="PDF fonts and embedded image PPI inspection">
+              <div className="wb-box-head">
+                <strong>
+                  Layer 3 · Fonts &amp; Embedded Image PPI ({deepReport.inspectedPages}/{deepReport.totalPages}p{deepReport.partial ? ' · Partial' : ''})
+                  {' · '}
+                  <span className={deepReport.fonts.some(f => f.status === 'NOT_EMBEDDED') ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                    {deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED').length} unembedded fonts
+                  </span>
+                  {' · '}
+                  <span className={deepReport.lowPpiPlacements.length > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                    {deepReport.lowPpiPlacements.length} image placement{deepReport.lowPpiPlacements.length === 1 ? '' : 's'} &lt; 300 PPI
+                  </span>
+                  {' · '}
+                  <span>{deepReport.totalRasterPlacements} raster / {deepReport.totalMaskPlacements} mask</span>
+                </strong>
+              </div>
+              {deepReport.fonts.length > 0 && (
+                <div className="wb-deep-list">
+                  {deepReport.fonts.map(f => (
+                    <div key={f.id} className="wb-box-card">
+                      <strong>
+                        <span className={f.status === 'NOT_EMBEDDED' ? 'wb-batch-warn' : f.status === 'EMBEDDED_SUBSET' || f.status === 'TYPE3' ? 'wb-batch-near' : 'wb-batch-ok'}>
+                          {f.status}
+                        </span>
+                        {' · '}{f.baseFont}
+                      </strong>
+                      <small>
+                        {f.subtype}{f.streamKey ? ` (${f.streamKey})` : ''}
+                        {' · '}
+                        {f.usedPages.length > 0 ? `Used: P${f.usedPages.slice(0, 6).join(', P')}${f.usedPages.length > 6 ? '…' : ''}` : 'Not drawn via Tf'}
+                        {f.declaredOnlyPages.length > 0 ? ` · Declared only: P${f.declaredOnlyPages.slice(0, 4).join(', P')}` : ''}
+                      </small>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {deepReport.lowPpiPlacements.length > 0 && (
+                <div className="wb-deep-jumps">
+                  <strong style={{ fontSize: 11.5 }}>Pages with embedded images &lt; 300 PPI:</strong>
+                  {Array.from(new Set(deepReport.lowPpiPlacements.map(p => p.pageNumber))).slice(0, 16).map(pNum => (
+                    <button
+                      key={pNum}
+                      type="button"
+                      className="wb-batch-filter"
+                      onClick={() => {
+                        const idx = pdfBook.pages.findIndex(pg => pg.pageNumber === pNum)
+                        if (idx >= 0) setActiveIndex(idx)
+                      }}
+                    >
+                      Jump P{pNum}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {activeDeepMeta ? (
+                <>
+                  {activeDeepMeta.imagePlacements.length > 0 ? (
+                    <div className="wb-box-grid">
+                      {activeDeepMeta.imagePlacements.map((img, idx) => (
+                        <div key={`${img.resourceName}-${idx}`} className="wb-box-card">
+                          <strong>
+                            P{img.pageNumber} · /{img.resourceName} ({img.kind})
+                          </strong>
+                          <code className={img.below300 ? 'wb-batch-warn' : ''}>
+                            {img.singular
+                              ? 'UNKNOWN (singular matrix)'
+                              : `${img.ppiX} × ${img.ppiY} PPI${img.below300 ? ' (< 300)' : ''}`}
+                          </code>
+                          <small>
+                            {img.pixelWidth}×{img.pixelHeight} px
+                            {img.printedWidthIn !== null && img.printedHeightIn !== null
+                              ? ` @ ${img.printedWidthIn}″ × ${img.printedHeightIn}″`
+                              : ''}
+                            {img.sheared ? ' · sheared' : ''}
+                          </small>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="wb-box-note">P{activeDeepMeta.pageNumber}: No image XObject placements found in page content stream.</p>
+                  )}
+                  {activeDeepMeta.coverageGaps.length > 0 && (
+                    <p className="wb-box-note wb-box-advisory">
+                      P{activeDeepMeta.pageNumber} coverage gaps (report marked PARTIAL): {activeDeepMeta.coverageGaps.join(', ')}.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="wb-box-note">Page P{activePdfMeta?.pageNumber} was not included in the partial font/image scan.</p>
+              )}
+              <p className="wb-box-note">
+                Scope: Checks PDF font embedding streams (KDP recommends full embedding and also accepts Embedded Subset; verify licensing &amp; missing glyphs separately) and per-placement raster PPI via CTM without decoding image pixels. Does not judge visual sharpness, compression artifacts, or inline/tiling/annotation artwork.
+              </p>
             </div>
           )}
           {flaggedCount > 0 && (

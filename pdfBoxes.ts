@@ -1,6 +1,8 @@
 import type { DeepBoxReport } from './pdfBoxParser'
+import type { DeepFontImageReport } from './pdfDeepAudit'
 
 export type { BoxSource, DeepBoxReport, DisplayRectIn, PageBoxFlag, PageBoxInspection, ParsedBox, RawRect } from './pdfBoxParser'
+export type { CoverageGap, DeepFontImageReport, FontAuditEntry, FontEmbedStatus, ImagePlacementEntry, ImagePlacementKind, PageDeepAudit } from './pdfDeepAudit'
 
 export class BoxInspectorLoadError extends Error {
   constructor(message: string) {
@@ -15,28 +17,24 @@ export function isBoxInspectorReady() {
   return boxWorkerBooted
 }
 
-/**
- * Inspects MediaBox, CropBox, TrimBox, BleedBox, Rotate, and UserUnit in a dedicated
- * local Web Worker from a fresh read of the original File (never reusing PDF.js's
- * transferred ArrayBuffer). Supports cancellation and releases Worker memory on exit.
- */
-export async function inspectPdfPrintBoxes(
+async function runInspectorWorker<T>(
   file: File,
+  mode: 'boxes' | 'fonts-images',
   options: {
     maxPages?: number
     signal?: AbortSignal
     onProgress?: (done: number, total: number) => void
   } = {},
-): Promise<DeepBoxReport> {
+): Promise<T> {
   const maxPages = options.maxPages ?? 828
   const buffer = await file.arrayBuffer()
 
-  return new Promise<DeepBoxReport>((resolve, reject) => {
+  return new Promise<T>((resolve, reject) => {
     let worker: Worker
     try {
       worker = new Worker(new URL('./pdfBoxes.worker.ts', import.meta.url), { type: 'module' })
     } catch {
-      reject(new BoxInspectorLoadError('Print-box inspector worker could not be started in this browser.'))
+      reject(new BoxInspectorLoadError('Local PDF deep inspector worker could not be started in this browser.'))
       return
     }
 
@@ -75,13 +73,13 @@ export async function inspectPdfPrintBoxes(
         boxWorkerBooted = true
         settled = true
         cleanup()
-        resolve(data.report as DeepBoxReport)
+        resolve(data.report as T)
         return
       }
       if (data.type === 'error' && !settled) {
         settled = true
         cleanup()
-        reject(new Error(data.message || 'Could not parse PDF page-box dictionaries.'))
+        reject(new Error(data.message || 'Could not parse PDF structure.'))
       }
     }
 
@@ -92,14 +90,44 @@ export async function inspectPdfPrintBoxes(
       if (!boxWorkerBooted) {
         reject(
           new BoxInspectorLoadError(
-            'Print-box inspector module could not be downloaded (offline or network interrupted). Reconnect and click Retry.',
+            'Local PDF deep inspector module could not be downloaded (offline or network interrupted). Reconnect and click Retry.',
           ),
         )
       } else {
-        reject(new Error('Print-box inspector encountered a worker error while parsing this PDF.'))
+        reject(new Error('Local PDF deep inspector encountered a worker error while parsing this PDF.'))
       }
     }
 
-    worker.postMessage({ type: 'start', buffer, maxPages }, [buffer])
+    worker.postMessage({ type: 'start', mode, buffer, maxPages }, [buffer])
   })
+}
+
+/**
+ * Layer 2: Inspects MediaBox, CropBox, TrimBox, BleedBox, Rotate, and UserUnit in a dedicated
+ * local Web Worker from a fresh read of the original File.
+ */
+export function inspectPdfPrintBoxes(
+  file: File,
+  options: {
+    maxPages?: number
+    signal?: AbortSignal
+    onProgress?: (done: number, total: number) => void
+  } = {},
+): Promise<DeepBoxReport> {
+  return runInspectorWorker<DeepBoxReport>(file, 'boxes', options)
+}
+
+/**
+ * Layer 3: Inspects PDF font embedding (used vs declared-only) and per-placement
+ * embedded raster image effective PPI via bounded CTM traversal in a dedicated local Web Worker.
+ */
+export function inspectPdfFontsAndImages(
+  file: File,
+  options: {
+    maxPages?: number
+    signal?: AbortSignal
+    onProgress?: (done: number, total: number) => void
+  } = {},
+): Promise<DeepFontImageReport> {
+  return runInspectorWorker<DeepFontImageReport>(file, 'fonts-images', options)
 }

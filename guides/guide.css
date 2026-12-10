@@ -57,6 +57,8 @@ a:hover { text-decoration: underline; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--card); }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
 th, td { padding: 11px 14px; border-bottom: 1px solid #e3e2d3; white-space: nowrap; }
+table.prose-table { table-layout: fixed; min-width: 680px; }
+table.prose-table th, table.prose-table td { white-space: normal; overflow-wrap: break-word; vertical-align: top; }
 .table-wrap-prose td { white-space: normal; min-width: 190px; line-height: 1.5; vertical-align: top; }
 th { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--tint); }
 tbody tr:last-child td { border-bottom: 0; }
