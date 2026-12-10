@@ -24,8 +24,10 @@ import type {
   ReadingDirection,
   Trim,
 } from './geometry'
-import { loadPdfBook } from './pdfPreflight'
+import { isPdfEngineReady, loadPdfBook, PdfEngineLoadError } from './pdfPreflight'
 import type { LoadedPdfBook } from './pdfPreflight'
+import { BoxInspectorLoadError, inspectPdfPrintBoxes } from './pdfBoxes'
+import type { DeepBoxReport, PageBoxInspection } from './pdfBoxes'
 import { buildPdfPreflightCsv, buildPdfPreflightTxt, canvasToDpiPngBlob, render300DpiTemplateCanvas } from './exporters'
 import type { FounderFeature } from './Founder'
 import sampleUrl from './sample.svg'
@@ -115,6 +117,7 @@ function drawSheetInches(
   guides: Guides,
   pixelRatio: number,
   scale: number,
+  boxOverlay?: PageBoxInspection | null,
 ) {
   const { width, height, bleed, outerSafe, pageWidth, gutter, view } = geometry
   ctx.fillStyle = '#fffcf0'
@@ -123,7 +126,33 @@ function drawSheetInches(
     if (artwork.pdfSizeIn) {
       // Draw PDF page at true 1:1 physical inches centered on target KDP sheet so bleed gaps are immediately visible.
       const { widthIn, heightIn } = artwork.pdfSizeIn
-      ctx.drawImage(artwork.source, (width - widthIn) / 2, (height - heightIn) / 2, widthIn, heightIn)
+      const cropDrawX = (width - widthIn) / 2
+      const cropDrawY = (height - heightIn) / 2
+      ctx.drawImage(artwork.source, cropDrawX, cropDrawY, widthIn, heightIn)
+
+      // Optional v2.6 deep print-box overlay in the exact same display coordinate system (anchored to visible CropBox)
+      if (boxOverlay && boxOverlay.mediaBox.displayIn && boxOverlay.cropBox.displayIn) {
+        const refX = boxOverlay.flags.includes('DISJOINT_CROPBOX') ? 0 : boxOverlay.cropBox.displayIn.x
+        const refY = boxOverlay.flags.includes('DISJOINT_CROPBOX') ? 0 : boxOverlay.cropBox.displayIn.y
+        const ox = cropDrawX - refX
+        const oy = cropDrawY - refY
+        const drawOverlayRect = (rect: { x: number; y: number; w: number; h: number } | null, stroke: string, dash: number[]) => {
+          if (!rect || rect.w <= 0 || rect.h <= 0) return
+          ctx.save()
+          ctx.strokeStyle = stroke
+          ctx.lineWidth = 1.6 * pixelRatio / scale
+          ctx.setLineDash(dash)
+          ctx.strokeRect(ox + rect.x, oy + rect.y, rect.w, rect.h)
+          ctx.restore()
+        }
+        drawOverlayRect(boxOverlay.mediaBox.displayIn, '#475569', [0.06, 0.05])
+        if (boxOverlay.bleedBox.source === 'explicit') {
+          drawOverlayRect(boxOverlay.bleedBox.displayIn, '#b3342d', [0.1, 0.06])
+        }
+        if (boxOverlay.trimBox.source === 'explicit') {
+          drawOverlayRect(boxOverlay.trimBox.displayIn, '#b45309', [0.05, 0.05])
+        }
+      }
     } else {
       const fill = Math.max(width / artwork.naturalWidth, height / artwork.naturalHeight)
       const w = artwork.naturalWidth * fill
@@ -398,7 +427,13 @@ function drawSheetInches(
   }
 }
 
-function paintSheet(canvas: HTMLCanvasElement, artwork: Artwork | null, geometry: Geometry, guides: Guides) {
+function paintSheet(
+  canvas: HTMLCanvasElement,
+  artwork: Artwork | null,
+  geometry: Geometry,
+  guides: Guides,
+  boxOverlay?: PageBoxInspection | null,
+) {
   const { width, height } = geometry
   const cssWidth = canvas.clientWidth
   if (!cssWidth) return
@@ -410,7 +445,7 @@ function paintSheet(canvas: HTMLCanvasElement, artwork: Artwork | null, geometry
   // All drawing coordinates below are physical inches.
   const scale = canvas.width / width
   ctx.scale(scale, scale)
-  drawSheetInches(ctx, artwork, geometry, guides, density, scale)
+  drawSheetInches(ctx, artwork, geometry, guides, density, scale, boxOverlay)
 }
 
 function renderProofReportCanvas(
@@ -619,10 +654,18 @@ export default function Workbench({
   const [dragging, setDragging] = useState(false)
   const [pending, setPending] = useState(false)
   const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null)
+  const [engineReady, setEngineReady] = useState(() => isPdfEngineReady())
+  const [engineLoadError, setEngineLoadError] = useState('')
+  const [retryPdfFile, setRetryPdfFile] = useState<File | null>(null)
+  const [boxReport, setBoxReport] = useState<DeepBoxReport | null>(null)
+  const [boxProgress, setBoxProgress] = useState<{ done: number; total: number } | null>(null)
+  const [boxError, setBoxError] = useState('')
+  const [showBoxOverlay, setShowBoxOverlay] = useState(true)
   const [exportStatus, setExportStatus] = useState('')
   const batchRef = useRef<BatchPage[]>([])
   const pdfRef = useRef<LoadedPdfBook | null>(null)
   const scanAbortRef = useRef<AbortController | null>(null)
+  const boxAbortRef = useRef<AbortController | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -676,6 +719,9 @@ export default function Workbench({
   }
   const combinedAlert = [error, ...liveNotices].filter(Boolean).join(' ')
   const activePdfMeta = pdfBook ? (pdfBook.pages[activeIndex] ?? null) : null
+  const activeBoxMeta = pdfBook && boxReport && activePdfMeta
+    ? (boxReport.pages.find(p => p.pageNumber === activePdfMeta.pageNumber) ?? null)
+    : null
   const activeBatchPage = !pdfBook ? (batch[activeIndex] ?? null) : null
   const artwork: Artwork | null = activePdfMeta && !activePdfMeta.readError && pdfCanvas
     ? {
@@ -798,6 +844,7 @@ export default function Workbench({
   useEffect(() => {
     return () => {
       scanAbortRef.current?.abort()
+      boxAbortRef.current?.abort()
       batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
       void pdfRef.current?.destroy()
     }
@@ -834,12 +881,13 @@ export default function Workbench({
     const canvas = canvasRef.current
     if (!canvas) return
     const currentGeometry = pageGeometry(activeTrim, bleed, effectiveView, pages, activePaper, binding, effectiveDirection)
-    const redraw = () => paintSheet(canvas, artwork, currentGeometry, guides)
+    const overlay = showBoxOverlay ? activeBoxMeta : null
+    const redraw = () => paintSheet(canvas, artwork, currentGeometry, guides, overlay)
     redraw()
     const observer = new ResizeObserver(redraw)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [artwork, activeTrim, bleed, effectiveView, pages, activePaper, binding, effectiveDirection, guides, zoom])
+  }, [artwork, activeTrim, bleed, effectiveView, pages, activePaper, binding, effectiveDirection, guides, zoom, activeBoxMeta, showBoxOverlay])
 
   function switchBinding(nextBinding: BindingType) {
     if (nextBinding === binding) return
@@ -860,10 +908,16 @@ export default function Workbench({
     const pdfCandidate = raw.find(isPdfFile)
     if (pdfCandidate) {
       scanAbortRef.current?.abort()
+      boxAbortRef.current?.abort()
       const controller = new AbortController()
       scanAbortRef.current = controller
       setPending(true)
       setScanProgress({ done: 0, total: 0 })
+      setBoxReport(null)
+      setBoxProgress(null)
+      setBoxError('')
+      setEngineLoadError('')
+      setRetryPdfFile(null)
       setError('')
       setExportStatus('')
       setSharePreviewOpen(false)
@@ -873,6 +927,7 @@ export default function Workbench({
           signal: controller.signal,
           onProgress: (done, total) => setScanProgress({ done, total }),
         })
+        setEngineReady(isPdfEngineReady())
         batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
         setBatch([])
         await pdfRef.current?.destroy()
@@ -893,9 +948,15 @@ export default function Workbench({
         setFlaggedOnly(false)
         setZoom(1)
         setPending(false)
-      } catch {
+      } catch (err) {
         setPending(false)
-        setError('Could not read this PDF. Make sure it is not password-protected or corrupted.')
+        if (err instanceof PdfEngineLoadError) {
+          setEngineReady(false)
+          setEngineLoadError(err.message)
+          setRetryPdfFile(pdfCandidate)
+        } else {
+          setError('Could not read this PDF. Make sure it is not password-protected or corrupted.')
+        }
       } finally {
         if (scanAbortRef.current === controller) scanAbortRef.current = null
         setScanProgress(null)
@@ -948,7 +1009,13 @@ export default function Workbench({
 
   function loadSample() {
     scanAbortRef.current?.abort()
+    boxAbortRef.current?.abort()
     setScanProgress(null)
+    setBoxProgress(null)
+    setBoxReport(null)
+    setBoxError('')
+    setEngineLoadError('')
+    setRetryPdfFile(null)
     batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
     void pdfRef.current?.destroy()
     setPdfBook(null)
@@ -978,6 +1045,37 @@ export default function Workbench({
     scanAbortRef.current?.abort()
   }
 
+  function cancelBoxScan() {
+    boxAbortRef.current?.abort()
+  }
+
+  async function runDeepBoxInspection() {
+    if (!pdfBook) return
+    boxAbortRef.current?.abort()
+    const controller = new AbortController()
+    boxAbortRef.current = controller
+    setBoxError('')
+    setBoxProgress({ done: 0, total: Math.min(pdfBook.totalPages, maxPdfPages) })
+    try {
+      const report = await inspectPdfPrintBoxes(pdfBook.sourceFile, {
+        maxPages: maxPdfPages,
+        signal: controller.signal,
+        onProgress: (done, total) => setBoxProgress({ done, total }),
+      })
+      setBoxReport(report)
+      setShowBoxOverlay(true)
+    } catch (err) {
+      if (err instanceof BoxInspectorLoadError) {
+        setBoxError(err.message)
+      } else {
+        setBoxError(err instanceof Error ? err.message : 'Could not inspect raw PDF page-box dictionaries.')
+      }
+    } finally {
+      if (boxAbortRef.current === controller) boxAbortRef.current = null
+      setBoxProgress(null)
+    }
+  }
+
   function currentBindingEligibilityLabel() {
     if (coverMultiPageWarning && pdfBook) {
       return `Invalid cover file (${pdfBook.totalPages}p; KDP requires 1 continuous spread)`
@@ -993,11 +1091,16 @@ export default function Workbench({
 
   function downloadLocalReport(format: 'csv' | 'txt') {
     if (pdfBook) {
+      const boxByPage = new Map<number, PageBoxInspection>()
+      if (boxReport) {
+        for (const bp of boxReport.pages) boxByPage.set(bp.pageNumber, bp)
+      }
       const rows = pdfBatchDiagnostics.map(item => ({
         pageNumber: item.pageNumber,
         boxRead: item.boxRead,
         readError: item.readError,
         diagnosis: item.result,
+        boxes: boxByPage.get(item.pageNumber) ?? null,
       }))
       const meta = {
         trim: activeTrim,
@@ -1011,6 +1114,13 @@ export default function Workbench({
         failedPages: pdfBook.failedPages,
         partial: pdfBook.partial,
         coverMultiPageWarning,
+        boxScan: boxReport
+          ? {
+              inspectedPages: boxReport.inspectedPages,
+              uncheckedPages: boxReport.uncheckedPages,
+              partial: boxReport.partial,
+            }
+          : null,
       }
       const content = format === 'csv' ? buildPdfPreflightCsv(rows, meta) : buildPdfPreflightTxt(rows, meta)
       const mime = format === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8'
@@ -1431,7 +1541,10 @@ export default function Workbench({
           <button type="button" className="wb-choose" onClick={() => fileInput.current?.click()}>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v5h14v-5"/></svg>Choose PDF / images
           </button>
-          <span>drop a PDF (up to {maxPdfPages}p) or 1–{maxImageBatch} images (100% local)</span>
+          <span>
+            drop a PDF (up to {maxPdfPages}p) or 1–{maxImageBatch} images (100% local)
+            {engineReady && <> · <em className="wb-offline-pill">PDF engine ready offline</em></>}
+          </span>
           <button type="button" className="wb-sample" onClick={loadSample}>Reset</button>
           <button
             type="button"
@@ -1456,6 +1569,20 @@ export default function Workbench({
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M3 16h14"/></svg>Proof PNG
           </button>
         </div>
+        {engineLoadError && (
+          <div className="wb-retry-bar" role="alert">
+            <span>{engineLoadError}</span>
+            {retryPdfFile && (
+              <button
+                type="button"
+                className="wb-retry-btn"
+                onClick={() => { void chooseFiles([retryPdfFile]) }}
+              >
+                Retry loading PDF engine
+              </button>
+            )}
+          </div>
+        )}
         {scanProgress && (
           <div className="wb-scan-bar" role="status" aria-live="polite">
             <span>
@@ -1464,6 +1591,26 @@ export default function Workbench({
                 : 'Opening PDF locally in your browser…'}
             </span>
             <button type="button" className="wb-scan-cancel" onClick={cancelPdfScan}>Cancel scan</button>
+          </div>
+        )}
+        {boxProgress && (
+          <div className="wb-scan-bar" role="status" aria-live="polite">
+            <span>
+              {boxProgress.total > 0
+                ? `Inspecting print boxes (MediaBox / CropBox / TrimBox / BleedBox): ${boxProgress.done} / ${boxProgress.total} pages…`
+                : 'Starting local print-box inspector worker…'}
+            </span>
+            <button type="button" className="wb-scan-cancel" onClick={cancelBoxScan}>Cancel box scan</button>
+          </div>
+        )}
+        {boxError && (
+          <div className="wb-retry-bar" role="alert">
+            <span>{boxError}</span>
+            {pdfBook && (
+              <button type="button" className="wb-retry-btn" onClick={() => { void runDeepBoxInspection() }}>
+                Retry print-box scan
+              </button>
+            )}
           </div>
         )}
         {(pdfBook || batch.length > 1) && <div className="wb-batch" aria-label="Multi-page preflight summary">
@@ -1504,6 +1651,17 @@ export default function Workbench({
               >
                 {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
               </button>
+              {pdfBook && (
+                <button
+                  type="button"
+                  className="wb-batch-filter"
+                  disabled={Boolean(boxProgress)}
+                  onClick={() => { void runDeepBoxInspection() }}
+                  title="Inspect MediaBox, CropBox, TrimBox, BleedBox, Rotate & UserUnit locally in a Web Worker"
+                >
+                  {boxProgress ? 'Scanning boxes…' : boxReport ? 'Re-scan print boxes' : 'Inspect print boxes'}
+                </button>
+              )}
               <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('csv')}>Export CSV</button>
               <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('txt')}>Export TXT</button>
               <button type="button" className="wb-batch-filter" onClick={() => { void copyAuditSummary() }}>Copy detailed report</button>
@@ -1539,6 +1697,80 @@ export default function Workbench({
                   <small>{pass ? '✓ 300+' : !result.enoughPixels ? `! ${Math.floor(result.dpi)} DPI` : '! Ratio'}</small>
                 </button>)}
           </div>
+          {pdfBook && boxReport && (
+            <div className="wb-box-panel" aria-label="PDF print page boxes inspection">
+              <div className="wb-box-head">
+                <strong>
+                  Layer 2 · Print Page Boxes ({boxReport.inspectedPages}/{boxReport.totalPages}p{boxReport.partial ? ' · Partial' : ''})
+                  {' · '}
+                  <span className={boxReport.pages.some(p => p.severity === 'error') ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                    {boxReport.pages.filter(p => p.severity === 'error').length} box errors
+                  </span>
+                  {' · '}
+                  <span className={boxReport.pages.some(p => p.severity === 'advisory') ? 'wb-batch-near' : 'wb-batch-ok'}>
+                    {boxReport.pages.filter(p => p.severity === 'advisory').length} hidden MediaBox advisories
+                  </span>
+                </strong>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                  <input type="checkbox" checked={showBoxOverlay} onChange={e => setShowBoxOverlay(e.target.checked)} />
+                  Overlay boxes on preview
+                </label>
+              </div>
+              {activeBoxMeta ? (() => {
+                const trimDeltaW = activeBoxMeta.trimBox.source !== 'invalid' ? Number((activeBoxMeta.trimBox.widthIn - activeTrim.width).toFixed(4)) : 0
+                const trimDeltaH = activeBoxMeta.trimBox.source !== 'invalid' ? Number((activeBoxMeta.trimBox.heightIn - activeTrim.height).toFixed(4)) : 0
+                const bRect = activeBoxMeta.bleedBox.displayIn
+                const tRect = activeBoxMeta.trimBox.displayIn
+                const isLeftSide = effectiveView === 'left'
+                const edgeMargins = bRect && tRect
+                  ? {
+                      top: Number((tRect.y - bRect.y).toFixed(4)),
+                      bottom: Number(((bRect.y + bRect.h) - (tRect.y + tRect.h)).toFixed(4)),
+                      outside: Number((isLeftSide ? (tRect.x - bRect.x) : ((bRect.x + bRect.w) - (tRect.x + tRect.w))).toFixed(4)),
+                      inside: Number((isLeftSide ? ((bRect.x + bRect.w) - (tRect.x + tRect.w)) : (tRect.x - bRect.x)).toFixed(4)),
+                    }
+                  : null
+                const fmtRaw = (raw: [number, number, number, number] | null) =>
+                  raw ? `[${raw.map(n => Number(n.toFixed(2))).join(', ')}]` : 'N/A'
+                return <>
+                  <div className="wb-box-grid">
+                    <div className="wb-box-card">
+                      <strong><i className="wb-box-swatch" style={{ background: '#475569' }} />MediaBox ({activeBoxMeta.mediaBox.source})</strong>
+                      <code>{activeBoxMeta.mediaBox.source === 'invalid' ? 'INVALID' : `${activeBoxMeta.mediaBox.widthIn.toFixed(4)}″ × ${activeBoxMeta.mediaBox.heightIn.toFixed(4)}″`}</code>
+                      <small>Raw {fmtRaw(activeBoxMeta.mediaBox.raw)}</small>
+                    </div>
+                    <div className="wb-box-card">
+                      <strong><i className="wb-box-swatch" style={{ background: '#193c32' }} />CropBox ({activeBoxMeta.cropBox.source})</strong>
+                      <code>{activeBoxMeta.cropBox.source === 'invalid' ? 'INVALID' : `${activeBoxMeta.cropBox.widthIn.toFixed(4)}″ × ${activeBoxMeta.cropBox.heightIn.toFixed(4)}″`}</code>
+                      <small>Raw {fmtRaw(activeBoxMeta.cropBox.raw)}</small>
+                    </div>
+                    <div className="wb-box-card">
+                      <strong><i className="wb-box-swatch" style={{ background: '#b45309' }} />TrimBox ({activeBoxMeta.trimBox.source})</strong>
+                      <code>{activeBoxMeta.trimBox.source === 'invalid' ? 'INVALID' : `${activeBoxMeta.trimBox.widthIn.toFixed(4)}″ × ${activeBoxMeta.trimBox.heightIn.toFixed(4)}″`}</code>
+                      <small>vs {activeTrim.width}×{activeTrim.height}″ trim: Δ {fmtDelta(trimDeltaW)} W, {fmtDelta(trimDeltaH)} H</small>
+                    </div>
+                    <div className="wb-box-card">
+                      <strong><i className="wb-box-swatch" style={{ background: '#b3342d' }} />BleedBox ({activeBoxMeta.bleedBox.source})</strong>
+                      <code>{activeBoxMeta.bleedBox.source === 'invalid' ? 'INVALID' : `${activeBoxMeta.bleedBox.widthIn.toFixed(4)}″ × ${activeBoxMeta.bleedBox.heightIn.toFixed(4)}″`}</code>
+                      <small>
+                        {edgeMargins
+                          ? `Bleed→Trim: T ${edgeMargins.top.toFixed(4)}″ · B ${edgeMargins.bottom.toFixed(4)}″ · Out ${edgeMargins.outside.toFixed(4)}″ · In ${edgeMargins.inside.toFixed(4)}″`
+                          : `Raw ${fmtRaw(activeBoxMeta.bleedBox.raw)}`}
+                      </small>
+                    </div>
+                  </div>
+                  <p className={'wb-box-note ' + (activeBoxMeta.severity === 'error' ? 'wb-box-warn' : activeBoxMeta.severity === 'advisory' ? 'wb-box-advisory' : '')}>
+                    <strong>P{activeBoxMeta.pageNumber}</strong> (Rotate {activeBoxMeta.rotate}° [{activeBoxMeta.rotateSource}] · UserUnit {activeBoxMeta.userUnit} [{activeBoxMeta.userUnitSource}]): {activeBoxMeta.summary}
+                  </p>
+                  <p className="wb-box-note">
+                    Note: Page-box coordinates measure PDF geometry only — they cannot verify whether artwork fills the bleed area or guarantee KDP acceptance. Turn off printer/crop marks in InDesign/Canva and inspect final files in KDP Print Previewer.
+                  </p>
+                </>
+              })() : (
+                <p className="wb-box-note">Page P{activePdfMeta?.pageNumber} was not included in the partial print-box scan. Click “Re-scan print boxes” to inspect all pages.</p>
+              )}
+            </div>
+          )}
           {flaggedCount > 0 && (
             <div className="wb-batch-upsell">
               <span>

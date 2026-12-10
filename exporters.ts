@@ -1,4 +1,5 @@
 import type { AnyTrim, Geometry, PageView, PdfDiagnosis } from './geometry'
+import type { PageBoxInspection } from './pdfBoxParser'
 
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
 const fmtIn4 = (n: number) => n.toFixed(4)
@@ -10,6 +11,7 @@ export type PdfReportRow = {
   boxRead: string
   readError?: string
   diagnosis: PdfDiagnosis | null
+  boxes?: PageBoxInspection | null
 }
 
 export type PdfReportMeta = {
@@ -24,6 +26,11 @@ export type PdfReportMeta = {
   failedPages: number[]
   partial: boolean
   coverMultiPageWarning: boolean
+  boxScan?: {
+    inspectedPages: number
+    uncheckedPages: number
+    partial: boolean
+  } | null
 }
 
 function csvCell(value: string | number): string {
@@ -50,6 +57,7 @@ function pdfRowStatusAndNote(row: PdfReportRow): { status: string; note: string 
  * Filenames, manuscript text, and thumbnails are omitted by default for privacy.
  */
 export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta): string {
+  const hasBoxes = Boolean(meta.boxScan) || rows.some(r => Boolean(r.boxes))
   const header = [
     'page_number',
     'measured_box',
@@ -67,17 +75,36 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
     'total_pages',
     'failed_pages',
     'scan_state',
+    ...(hasBoxes
+      ? [
+          'media_box_in',
+          'media_source',
+          'crop_box_in',
+          'crop_source',
+          'trim_box_in',
+          'trim_source',
+          'bleed_box_in',
+          'bleed_source',
+          'rotate_deg',
+          'user_unit',
+          'box_severity',
+          'box_flags',
+          'box_unchecked_pages',
+        ]
+      : []),
   ]
   const expectedW = fmtIn4(meta.geometry.width)
   const expectedH = fmtIn4(meta.geometry.height)
   const failedList = meta.failedPages.length > 0 ? meta.failedPages.join(';') : 'none'
   const scanState = meta.partial ? 'PARTIAL' : meta.uncheckedPages > 0 ? 'CAPPED' : 'COMPLETE'
+  const fmtBoxDims = (w: number, h: number, src: string) => (src === 'invalid' ? 'INVALID' : `${fmtIn4(w)}x${fmtIn4(h)}`)
 
   const lines = [header.join(',')]
   for (const row of rows) {
     const { status, note } = pdfRowStatusAndNote(row)
     const d = row.diagnosis
-    lines.push([
+    const b = row.boxes
+    const baseCols: (string | number)[] = [
       row.pageNumber,
       row.boxRead,
       expectedW,
@@ -94,7 +121,29 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
       meta.totalPages,
       failedList,
       scanState,
-    ].map(csvCell).join(','))
+    ]
+    if (hasBoxes) {
+      if (b) {
+        baseCols.push(
+          fmtBoxDims(b.mediaBox.widthIn, b.mediaBox.heightIn, b.mediaBox.source),
+          b.mediaBox.source,
+          fmtBoxDims(b.cropBox.widthIn, b.cropBox.heightIn, b.cropBox.source),
+          b.cropBox.source,
+          fmtBoxDims(b.trimBox.widthIn, b.trimBox.heightIn, b.trimBox.source),
+          b.trimBox.source,
+          fmtBoxDims(b.bleedBox.widthIn, b.bleedBox.heightIn, b.bleedBox.source),
+          b.bleedBox.source,
+          b.rotate,
+          b.userUnit,
+          b.severity.toUpperCase(),
+          b.flags.length > 0 ? b.flags.join(';') : 'NONE',
+          meta.boxScan?.uncheckedPages ?? 0,
+        )
+      } else {
+        baseCols.push('', 'unscanned', '', 'unscanned', '', 'unscanned', '', 'unscanned', '', '', 'UNSCANNED', 'UNSCANNED', meta.boxScan?.uncheckedPages ?? 0)
+      }
+    }
+    lines.push(baseCols.map(csvCell).join(','))
   }
   return `${lines.join('\r\n')}\r\n`
 }
@@ -105,6 +154,7 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
  */
 export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta): string {
   const { geometry, trim, pages, bleed } = meta
+  const hasBoxes = Boolean(meta.boxScan) || rows.some(r => Boolean(r.boxes))
   const exactCount = rows.filter(r => !r.readError && r.diagnosis?.exactMatch).length
   const nearCount = rows.filter(r => !r.readError && r.diagnosis?.nearMatch).length
   const mismatchCount = rows.filter(r => !r.readError && r.diagnosis && !r.diagnosis.exactMatch && !r.diagnosis.nearMatch).length
@@ -130,15 +180,24 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
     `Summary: Exact ${exactCount} | Near ${nearCount} | Mismatch ${mismatchCount} | Read Error ${failedCount}`,
     `Failed Pages: ${failedCount > 0 ? meta.failedPages.map(p => `P${p}`).join(', ') : 'None'}`,
   ]
+  if (meta.boxScan) {
+    const boxState = meta.boxScan.partial
+      ? `PARTIAL (${meta.boxScan.inspectedPages}/${meta.totalPages} pages; ${meta.boxScan.uncheckedPages} unchecked)`
+      : `COMPLETE (${meta.boxScan.inspectedPages}/${meta.totalPages} pages; ${meta.boxScan.uncheckedPages} unchecked)`
+    headerLines.push(`Print Page Boxes Scan: ${boxState}`)
+  }
   if (meta.coverMultiPageWarning) {
     headerLines.push(`Cover Warning: Loaded PDF has ${meta.totalPages} pages; KDP full-wrap covers must be 1 continuous spread page.`)
   }
   headerLines.push(
-    'Scope: Measures visible PDF page box (CropBox) only; verify original MediaBox, fonts, live margins, and bleed artwork in KDP Print Previewer.',
+    'Scope: Measures PDF page geometry only (does not prove artwork fills bleed or guarantee KDP acceptance; verify in KDP Print Previewer with crop/printer marks turned off).',
     '',
-    'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus\tnote',
+    hasBoxes
+      ? 'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus\tmedia_box_in\tcrop_box_in\ttrim_box_in\tbleed_box_in\tbox_sources\trotate_unit\tbox_flags\tnote'
+      : 'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus\tnote',
   )
 
+  const fmtBoxDims = (w: number, h: number, src: string) => (src === 'invalid' ? 'INVALID' : `${fmtIn4(w)}x${fmtIn4(h)}`)
   const rowLines = rows.map(row => {
     const { status, note } = pdfRowStatusAndNote(row)
     const d = row.diagnosis
@@ -146,7 +205,17 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
     const actual = d ? `${fmtIn4(d.widthIn)}x${fmtIn4(d.heightIn)}` : 'N/A'
     const dw = d ? fmtSigned4(d.widthDelta) : 'N/A'
     const dh = d ? fmtSigned4(d.heightDelta) : 'N/A'
-    return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\t${note}`
+    if (!hasBoxes) {
+      return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\t${note}`
+    }
+    const b = row.boxes
+    if (!b) {
+      return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\tUNSCANNED\tUNSCANNED\tUNSCANNED\tUNSCANNED\tunscanned\tN/A\tUNSCANNED\t${note}`
+    }
+    const sources = `M:${b.mediaBox.source}/C:${b.cropBox.source}/T:${b.trimBox.source}/B:${b.bleedBox.source}`
+    const rotUnit = `${b.rotate}deg/u=${b.userUnit}`
+    const bFlags = b.flags.length > 0 ? b.flags.join(';') : 'NONE'
+    return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\t${fmtBoxDims(b.mediaBox.widthIn, b.mediaBox.heightIn, b.mediaBox.source)}\t${fmtBoxDims(b.cropBox.widthIn, b.cropBox.heightIn, b.cropBox.source)}\t${fmtBoxDims(b.trimBox.widthIn, b.trimBox.heightIn, b.trimBox.source)}\t${fmtBoxDims(b.bleedBox.widthIn, b.bleedBox.heightIn, b.bleedBox.source)}\t${sources}\t${rotUnit}\t${bFlags}\t${note}`
   })
 
   return `${[...headerLines, ...rowLines].join('\n')}\n`

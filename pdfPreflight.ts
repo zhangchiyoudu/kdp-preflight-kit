@@ -10,6 +10,7 @@ export type PdfPageMeta = {
 
 export type LoadedPdfBook = {
   fileName: string
+  sourceFile: File
   totalPages: number
   inspectedPages: number
   uncheckedPages: number
@@ -26,20 +27,52 @@ export type LoadPdfOptions = {
   onProgress?: (done: number, total: number) => void
 }
 
+export class PdfEngineLoadError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'PdfEngineLoadError'
+  }
+}
+
+let pdfjsLoaded = false
 let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null
+
+export function isPdfEngineReady() {
+  return pdfjsLoaded
+}
+
+function looksLikeEngineFetchFailure(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '')
+  return /failed to fetch|dynamically imported module|importing a module script|setting up fake worker|networkerror|load failed|chunk/i.test(msg)
+}
 
 async function getPdfJs() {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
-      const [pdfjs, workerModule] = await Promise.all([
-        import('pdfjs-dist'),
-        import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-      ])
-      pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default
-      return pdfjs
+      try {
+        const [pdfjs, workerModule] = await Promise.all([
+          import('pdfjs-dist'),
+          import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+        ])
+        pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default
+        return pdfjs
+      } catch {
+        pdfjsPromise = null
+        throw new PdfEngineLoadError(
+          'Local PDF engine has not been downloaded yet (offline or module load failed). Reconnect to the internet and click Retry.',
+        )
+      }
     })()
   }
-  return pdfjsPromise
+  try {
+    return await pdfjsPromise
+  } catch (err) {
+    pdfjsPromise = null
+    if (err instanceof PdfEngineLoadError) throw err
+    throw new PdfEngineLoadError(
+      'Local PDF engine failed to initialize. Reconnect to the internet and click Retry.',
+    )
+  }
 }
 
 /**
@@ -63,7 +96,20 @@ export async function loadPdfBook(
     data: bytes,
     useSystemFonts: true,
   })
-  const doc: PDFDocumentProxy = await loadingTask.promise
+  let doc: PDFDocumentProxy
+  try {
+    doc = await loadingTask.promise
+    pdfjsLoaded = true
+  } catch (err) {
+    if (!pdfjsLoaded && looksLikeEngineFetchFailure(err)) {
+      pdfjsPromise = null
+      throw new PdfEngineLoadError(
+        'Local PDF worker script could not be downloaded (offline or network interrupted). Reconnect to the internet and click Retry.',
+      )
+    }
+    throw err
+  }
+
   const totalPages = doc.numPages
   const targetCount = Math.min(totalPages, maxPages)
   const pages: PdfPageMeta[] = []
@@ -147,6 +193,7 @@ export async function loadPdfBook(
   const inspectedPages = pages.length
   return {
     fileName: file.name,
+    sourceFile: file,
     totalPages,
     inspectedPages,
     uncheckedPages: Math.max(0, totalPages - inspectedPages),
