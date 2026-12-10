@@ -15,6 +15,7 @@ export default defineConfig({
         spineWidth: fromRoot('./guides/paperback-spine-width/index.html'),
         bleedVsNoBleed: fromRoot('./guides/bleed-vs-no-bleed/index.html'),
         hardcoverCoverSize: fromRoot('./guides/hardcover-cover-size/index.html'),
+        kdp300Dpi: fromRoot('./guides/kdp-300-dpi/index.html'),
       },
     },
   },

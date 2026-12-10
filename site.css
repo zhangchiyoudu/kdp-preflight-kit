@@ -41,7 +41,7 @@ button:disabled { cursor: default; }
 .privacy-line svg { flex-shrink: 0; }
 .privacy-line strong { font-weight: 650; color: var(--ink); }
 .hero-figure { margin: 0; width: 100%; }
-.hero-figure > img { width: 100%; height: auto; display: block; }
+.hero-figure > img { width: 100%; height: auto; aspect-ratio: 640 / 450; display: block; }
 .hero-figure figcaption { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 9px; margin: 4px 8px 0; font: 10px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .hero-figure figcaption i { font-style: normal; }
 .ink-chips { display: flex; gap: 3px; }
@@ -113,6 +113,8 @@ button:disabled { cursor: default; }
   .notes-grid, .guides-grid { grid-template-columns: 1fr; gap: 12px; }
   .guides-grid > :last-child:nth-child(odd) { grid-column: auto; }
   .size-actions button { min-height: 44px; min-width: 56px; padding: 10px 14px; font-size: 13px; }
+  .decoder-item summary { min-height: 48px; padding: 14px 18px; }
+  .decoder-jump { min-height: 44px; padding: 10px 14px; font-size: 13px; }
 }
 @media (max-width: 660px) {
   .page-shell { width: 90%; }

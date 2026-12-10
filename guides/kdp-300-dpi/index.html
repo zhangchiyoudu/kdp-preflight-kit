@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP 300 DPI Image Resolution: Pixel Size Chart by Trim and Why Exports Look Blurry | The Proof Desk</title>
+  <meta name="description" content="Amazon KDP 300 DPI pixel size chart by trim and cover, how effective DPI is calculated at printed size, why '300 DPI' exports still print blurry, and official 300–600 DPI / 650 MB guidelines." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-300-dpi/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP 300 DPI Image Resolution: Pixel Size Chart &amp; Effective DPI Guide" />
+  <meta property="og:description" content="300 DPI is measured at printed size, not by a file header tag. Exact 300 DPI pixel chart for KDP trims and covers plus free local image DPI checking." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-300-dpi/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="%BASE_URL%mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP 300 DPI: The Pixel Size Your Images Need at Printed Size, and Why a '300 DPI' Export Can Still Print Blurry",
+        "description": "Pixel size chart for Amazon KDP 300 DPI interior pages and covers, effective DPI math at printed dimensions, common Canva/AI export pitfalls, and official KDP 300–600 DPI guidance.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-300-dpi/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP 300 DPI Image Resolution", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-300-dpi/" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="%BASE_URL%mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP</a>
+        <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+        <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+        <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+        <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover</a>
+        <a class="nav-cta" href="%BASE_URL%?trim=square&view=right&pages=32&bleed=1#workbench">Check Image DPI →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP 300 DPI Image Resolution</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP Image Resolution Reference</p>
+      <h1>KDP 300 DPI: The Pixel Size Your Images Need at Printed Size, and Why a “300 DPI” Export Can Still Print Blurry</h1>
+      <p class="lead">Amazon KDP requires a minimum of <strong>300 DPI at the actual printed size</strong> — not whatever DPI number is stamped into a file header or PDF export dialog. When an image is stretched larger on a book page, its <strong>effective DPI drops</strong> even if it looks sharp on a phone or laptop screen.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%?trim=square&view=right&pages=32&bleed=1#workbench">Check 8.5″ × 8.5″ Page Images (300 DPI) →</a>
+        <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=300#workbench">Check 6″ × 9″ Cover Image (300p White)</a>
+      </div>
+      <p class="privacy-note">100% browser-side inspection: drop 1–60 raw PNG, JPEG, or WebP images locally — your artwork never leaves your device.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="pixel-chart">
+        <h2 id="pixel-chart">1. KDP 300 DPI Minimum Pixel Size Chart by Trim &amp; Cover</h2>
+        <p>Required pixels at 300 DPI equal <strong>printed inches × 300</strong> (rounded up to the next whole pixel). Remember that full-bleed interior pages add <code>+0.125″</code> to width and <code>+0.25″</code> to height, and paperback covers add <code>0.125″</code> bleed on all four outer edges plus the spine width:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Page / Cover Setup</th>
+                <th>Printed Size (in)</th>
+                <th>Minimum 300 DPI Pixels</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>6″ × 9″ interior, No Bleed</strong></td>
+                <td><code>6 × 9</code></td>
+                <td><code>1800 × 2700 px</code></td>
+              </tr>
+              <tr>
+                <td><strong>6″ × 9″ interior, With Bleed</strong></td>
+                <td><code>6.125 × 9.25</code></td>
+                <td><code>1838 × 2775 px</code></td>
+              </tr>
+              <tr>
+                <td><strong>8″ × 10″ interior, With Bleed</strong></td>
+                <td><code>8.125 × 10.25</code></td>
+                <td><code>2438 × 3075 px</code></td>
+              </tr>
+              <tr>
+                <td><strong>8.5″ × 8.5″ interior, With Bleed</strong></td>
+                <td><code>8.625 × 8.75</code></td>
+                <td><code>2588 × 2625 px</code></td>
+              </tr>
+              <tr>
+                <td><strong>8.5″ × 11″ interior, With Bleed</strong></td>
+                <td><code>8.625 × 11.25</code></td>
+                <td><code>2588 × 3375 px</code></td>
+              </tr>
+              <tr>
+                <td><strong>6″ × 9″ paperback full-wrap cover, 300p B&amp;W White</strong> (spine <code>0.6756″</code>)</td>
+                <td><code>12.9256 × 9.25</code></td>
+                <td><code>3878 × 2775 px</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout" style="margin-top:16px;">
+          <p class="callout-title">Official KDP Resolution Range &amp; File-Size Cap</p>
+          <p>Per <a href="https://kdp.amazon.com/en_US/help/topic/G201857950" target="_blank" rel="noreferrer">KDP Paperback Submission Guidelines ↗</a>, all cover and manuscript images should be placed at a <strong>minimum of 300 DPI</strong>. KDP sets no hard upper DPI limit, but recommends a <strong>maximum of 600 DPI</strong> to keep total upload size under the <strong>650 MB</strong> cap and prevent processing timeouts.</p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="effective-dpi">
+        <h2 id="effective-dpi">2. Effective DPI: Why Screen Previews Lie</h2>
+        <p>Print resolution depends on how many real pixels cover each printed inch on paper:</p>
+        <p><code>Effective DPI = min(Image Width px ÷ Printed Width in, Image Height px ÷ Printed Height in)</code></p>
+        <ul>
+          <li><strong>Full-page picture book example:</strong> A <code>1024 × 1024 px</code> illustration looks crisp on a phone screen. Stretch it to fill an <code>8.625″ × 8.75″</code> full-bleed page and you get <code>1024 ÷ 8.625 ≈ 119 DPI</code> horizontally and <code>1024 ÷ 8.75 ≈ 117 DPI</code> vertically — an <strong>effective resolution of ~117 DPI</strong>, well below KDP’s 300 DPI floor.</li>
+          <li><strong>Chapter spot-art example:</strong> That same <code>1024 × 1024 px</code> image only reaches 300 DPI if you place it at roughly <strong><code>3.4″ × 3.4″</code> or smaller</strong> on the page.</li>
+          <li><strong>Why Canva doesn’t ask for DPI on PDF export:</strong> Canva exports vector text sharply, while embedded raster photos print at whatever pixel count they actually have divided by the size you dragged them to on the canvas. Setting your Canva canvas in exact 300 DPI pixels (e.g., <code>2588 × 2625 px</code>) prevents inch-rounding mismatches, but you still need high-pixel source art inside that canvas.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="three-myths">
+        <h2 id="three-myths">3. Three Common KDP Image Resolution Traps</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Common Trap</th>
+                <th>What Actually Happens</th>
+                <th>How to Fix It</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Trusting a file’s “72 DPI” or “300 DPI” metadata tag</strong></td>
+                <td>A <code>2588 × 2625 px</code> PNG tagged 72 DPI prints at a true 300 DPI on an <code>8.625″ × 8.75″</code> page; a <code>900 × 900 px</code> file tagged 300 DPI prints blurry at <code>~103 DPI</code>.</td>
+                <td>Check actual pixel dimensions against printed inches (or drop raw PNG/JPG files into the workbench before assembling your PDF).</td>
+              </tr>
+              <tr>
+                <td><strong>2. Enlarging a small image in Canva, Word, or InDesign</strong></td>
+                <td>Dragging a corner handle larger spreads the same pixels across more inches, lowering effective DPI without adding detail.</td>
+                <td>Start from higher-pixel source artwork or print the illustration smaller (e.g., chapter ornament instead of full-page bleed).</td>
+              </tr>
+              <tr>
+                <td><strong>3. Expecting “Export as PDF Print (300 DPI)” to rescue low-res art</strong></td>
+                <td>PDF Print export stamps a 300 DPI target, or resamples pixels up, which cannot recover missing fine lines or painterly texture.</td>
+                <td>Verify raw pixel counts before layout, and inspect a printed proof copy before approving live distribution.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="cover-dpi">
+        <h2 id="cover-dpi">4. Cover DPI &amp; Aspect Ratio Mismatches</h2>
+        <p>Full-wrap covers fail KDP validation when either pixel density falls below 300 DPI or the image aspect ratio does not match the full-wrap sheet (<code>Back + Spine + Front + 0.25″ bleed</code>). Programmatic JPG-to-PDF scripts or stretched front-cover files often trigger KDP “DPI / distortion” errors because the PDF page box and pixel ratio disagree. Check both <strong>effective DPI (≥ 300)</strong> and <strong>aspect ratio fit</strong> before exporting your single-page cover PDF.</p>
+        <div class="callout" style="margin-top:16px;">
+          <p class="callout-title">What The Proof Desk Does (and Does Not) Check</p>
+          <p>The Proof Desk checks the pixel dimensions of PNG, JPEG and WebP image files you drop in (1–60 at a time) against the target size for your selected trim, bleed setting or cover, and reports the effective DPI and whether the aspect ratio matches. For PDF manuscripts it checks each page's page-box size only; it does not extract or measure images embedded inside a PDF. It does not judge sharpness, compression artifacts or upscaling quality.</p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%?trim=square&view=right&pages=32&bleed=1#workbench">
+            <span>Free Local Tool</span>
+            <strong>KDP Image 300 DPI &amp; PDF Preflight Workbench</strong>
+            <p>Drop 1–60 PNG, JPEG, or WebP page files to check effective DPI and aspect ratio against any trim or full-wrap cover — 100% locally in your browser.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/canva-kdp-bleed/">
+            <span>Canva Workflow</span>
+            <strong>Canva KDP Template Size &amp; Bleed</strong>
+            <p>Exact 300 DPI Canva pixel dimensions for 6 KDP trims and print-ready PDF export settings.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/8-5x8-5-bleed-size/">
+            <span>Square Picture Books</span>
+            <strong>KDP 8.5″ × 8.5″ Bleed &amp; Pixel Chart</strong>
+            <p>No-bleed vs. 2588 × 2625 px full-bleed dimensions, 2-page spreads, and 32p cover math.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/bleed-vs-no-bleed/">
+            <span>Bleed &amp; Margins</span>
+            <strong>KDP Bleed vs No Bleed &amp; Gutter Chart</strong>
+            <p>Side-by-side No Bleed vs. Bleed sizes, 24–828p inside gutters, and coloring book rules.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/paperback-spine-width/">
+            <span>Paperback Covers</span>
+            <strong>Paperback Spine Width Formula</strong>
+            <p>All 4 paper multipliers, 79 → 80 even-page rounding, 0.0625″ spine text margin, and barcode placement.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/hardcover-cover-size/">
+            <span>Hardcover (Case Laminate)</span>
+            <strong>KDP Hardcover Cover Size (5 Trims)</strong>
+            <p>15 mm wrap, 10 mm hinge, 75 vs 76 page discrepancy, odd-page spine table, and preview calculator.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Template</a>
+      <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+      <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+      <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover Size</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI Resolution</a>
+    </div>
+  </footer>
+</body>
+</html>

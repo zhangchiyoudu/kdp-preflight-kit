@@ -1,7 +1,156 @@
-import type { AnyTrim, Geometry, PageView } from './geometry'
+import type { AnyTrim, Geometry, PageView, PdfDiagnosis } from './geometry'
 
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
+const fmtIn4 = (n: number) => n.toFixed(4)
+const fmtSigned4 = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(4)}`
 const fmtMm = (n: number) => (Math.round((n + 1e-9) * 100) / 100).toFixed(2)
+
+export type PdfReportRow = {
+  pageNumber: number
+  boxRead: string
+  readError?: string
+  diagnosis: PdfDiagnosis | null
+}
+
+export type PdfReportMeta = {
+  trim: AnyTrim
+  geometry: Geometry
+  pages: number
+  bleed: boolean
+  bindingEligibility: string
+  inspectedPages: number
+  totalPages: number
+  uncheckedPages: number
+  failedPages: number[]
+  partial: boolean
+  coverMultiPageWarning: boolean
+}
+
+function csvCell(value: string | number): string {
+  const str = String(value)
+  if (/[",\r\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`
+  return str
+}
+
+function pdfRowStatusAndNote(row: PdfReportRow): { status: string; note: string } {
+  if (row.readError || !row.diagnosis) {
+    return { status: 'READ_ERROR', note: row.readError ?? 'Page failed to read' }
+  }
+  const d = row.diagnosis
+  if (d.exactMatch) return { status: 'EXACT', note: 'Matches target within 0.005 in' }
+  if (d.nearMatch) return { status: 'NEAR', note: 'Minor delta (within 0.020 in)' }
+  if (d.missingBleed) return { status: 'MISMATCH', note: 'Missing 0.125 in outer bleed (matches trim size)' }
+  if (d.looksLikeSpread) return { status: 'MISMATCH', note: '2-page spread detected (KDP expects single pages)' }
+  if (d.rotated) return { status: 'MISMATCH', note: 'Rotated orientation' }
+  return { status: 'MISMATCH', note: 'Page dimensions differ from target' }
+}
+
+/**
+ * Generates an RFC-4180 local CSV preflight report containing measurements only.
+ * Filenames, manuscript text, and thumbnails are omitted by default for privacy.
+ */
+export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta): string {
+  const header = [
+    'page_number',
+    'measured_box',
+    'expected_width',
+    'expected_height',
+    'actual_width',
+    'actual_height',
+    'unit',
+    'width_delta',
+    'height_delta',
+    'status',
+    'note',
+    'binding_eligibility',
+    'inspected_pages',
+    'total_pages',
+    'failed_pages',
+    'scan_state',
+  ]
+  const expectedW = fmtIn4(meta.geometry.width)
+  const expectedH = fmtIn4(meta.geometry.height)
+  const failedList = meta.failedPages.length > 0 ? meta.failedPages.join(';') : 'none'
+  const scanState = meta.partial ? 'PARTIAL' : meta.uncheckedPages > 0 ? 'CAPPED' : 'COMPLETE'
+
+  const lines = [header.join(',')]
+  for (const row of rows) {
+    const { status, note } = pdfRowStatusAndNote(row)
+    const d = row.diagnosis
+    lines.push([
+      row.pageNumber,
+      row.boxRead,
+      expectedW,
+      expectedH,
+      d ? fmtIn4(d.widthIn) : '',
+      d ? fmtIn4(d.heightIn) : '',
+      'in',
+      d ? fmtSigned4(d.widthDelta) : '',
+      d ? fmtSigned4(d.heightDelta) : '',
+      status,
+      note,
+      meta.bindingEligibility,
+      meta.inspectedPages,
+      meta.totalPages,
+      failedList,
+      scanState,
+    ].map(csvCell).join(','))
+  }
+  return `${lines.join('\r\n')}\r\n`
+}
+
+/**
+ * Generates a human-readable plain-text local preflight report (measurements only;
+ * filenames, manuscript text, and thumbnails omitted by default).
+ */
+export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta): string {
+  const { geometry, trim, pages, bleed } = meta
+  const exactCount = rows.filter(r => !r.readError && r.diagnosis?.exactMatch).length
+  const nearCount = rows.filter(r => !r.readError && r.diagnosis?.nearMatch).length
+  const mismatchCount = rows.filter(r => !r.readError && r.diagnosis && !r.diagnosis.exactMatch && !r.diagnosis.nearMatch).length
+  const failedCount = meta.failedPages.length
+  const scanState = meta.partial
+    ? `PARTIAL (cancelled after ${meta.inspectedPages}/${meta.totalPages} pages)`
+    : meta.uncheckedPages > 0
+      ? `CAPPED (inspected P1-P${meta.inspectedPages} of ${meta.totalPages}; ${meta.uncheckedPages} unchecked)`
+      : `COMPLETE (${meta.inspectedPages}/${meta.totalPages} pages)`
+  const modeDesc = geometry.hardcover
+    ? `Hardcover Case Laminate Preview (LTR) · Spine ${fmtMm(geometry.hardcover.spineMm)} mm`
+    : geometry.view === 'cover'
+      ? `Paperback Full-Wrap Cover (${geometry.direction.toUpperCase()}) · Spine ${fmtIn(geometry.spineWidth)} in`
+      : `Paperback Interior (${geometry.direction.toUpperCase()}) · ${bleed ? 'With 0.125 in Bleed' : 'No Bleed'}`
+
+  const headerLines = [
+    'The Proof Desk — Local KDP PDF Page-Dimension Preflight Report',
+    'Privacy: Generated 100% locally in your browser (filename, text, and thumbnails omitted).',
+    `Setup: ${trim.width} x ${trim.height} in · ${modeDesc} · ${pages}p`,
+    `Expected Page Box: ${fmtIn4(geometry.width)} x ${fmtIn4(geometry.height)} in (CropBox / visible page box via PDF.js)`,
+    `Binding Eligibility: ${meta.bindingEligibility}`,
+    `Scan State: ${scanState}`,
+    `Summary: Exact ${exactCount} | Near ${nearCount} | Mismatch ${mismatchCount} | Read Error ${failedCount}`,
+    `Failed Pages: ${failedCount > 0 ? meta.failedPages.map(p => `P${p}`).join(', ') : 'None'}`,
+  ]
+  if (meta.coverMultiPageWarning) {
+    headerLines.push(`Cover Warning: Loaded PDF has ${meta.totalPages} pages; KDP full-wrap covers must be 1 continuous spread page.`)
+  }
+  headerLines.push(
+    'Scope: Measures visible PDF page box (CropBox) only; verify original MediaBox, fonts, live margins, and bleed artwork in KDP Print Previewer.',
+    '',
+    'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus\tnote',
+  )
+
+  const rowLines = rows.map(row => {
+    const { status, note } = pdfRowStatusAndNote(row)
+    const d = row.diagnosis
+    const expected = `${fmtIn4(geometry.width)}x${fmtIn4(geometry.height)}`
+    const actual = d ? `${fmtIn4(d.widthIn)}x${fmtIn4(d.heightIn)}` : 'N/A'
+    const dw = d ? fmtSigned4(d.widthDelta) : 'N/A'
+    const dh = d ? fmtSigned4(d.heightDelta) : 'N/A'
+    return `P${row.pageNumber}\t${row.boxRead}\t${expected}\t${actual}\tin\t${dw}\t${dh}\t${status}\t${note}`
+  })
+
+  return `${[...headerLines, ...rowLines].join('\n')}\n`
+}
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256)
@@ -229,6 +378,8 @@ export function render300DpiTemplateCanvas(
       height - wrap - 0.18,
     )
   } else if (view === 'cover') {
+    const isRtl = geometry.direction === 'rtl'
+    const dirLabel = isRtl ? 'RTL' : 'LTR'
     const spineX = bleedIn + trimWidth
     // Red 0.125" outer bleed zone
     ctx.fillStyle = 'rgba(207, 51, 37, 0.24)'
@@ -267,10 +418,11 @@ export function render300DpiTemplateCanvas(
     }
 
     // Back & front safe margins (0.125" inset inside trim)
+    // LTR: Back | Spine | Front. RTL (Hebrew, Yiddish, Japanese): Front | Spine | Back.
     const inset = 0.125
     const panels = [
-      { x: bleedIn + inset, w: trimWidth - 2 * inset, title: 'BACK COVER (LTR)' },
-      { x: spineX + spineWidth + inset, w: trimWidth - 2 * inset, title: 'FRONT COVER (LTR)' },
+      { x: bleedIn + inset, w: trimWidth - 2 * inset, title: isRtl ? 'FRONT COVER (RTL)' : 'BACK COVER (LTR)' },
+      { x: spineX + spineWidth + inset, w: trimWidth - 2 * inset, title: isRtl ? 'BACK COVER (RTL)' : 'FRONT COVER (LTR)' },
     ]
     for (const panel of panels) {
       const safeY = bleedIn + inset
@@ -292,12 +444,14 @@ export function render300DpiTemplateCanvas(
       ctx.fillText('Keep live text inside dashed amber box & off spine folds', panel.x + panel.w / 2, height * 0.42 + 0.58)
     }
 
-    // ISBN barcode box (2.0" × 1.2" on lower right of back cover for LTR reading)
+    // ISBN barcode box (2.0" × 1.2"):
+    // LTR: lower-right of left-hand back cover (0.25" from spine).
+    // RTL: mirrored x' = W - x - bcW -> lower-left of right-hand back cover (0.25" from spine).
     const bcW = 2.0
     const bcH = 1.2
-    const bcX = spineX - 0.25 - bcW
+    const bcX = isRtl ? spineX + spineWidth + 0.25 : spineX - 0.25 - bcW
     const bcY = height - bleedIn - 0.25 - bcH
-    if (bcX > bleedIn + 0.1 && bcY > bleedIn + 0.1) {
+    if (bcX > bleedIn + 0.1 && bcX + bcW < width - bleedIn - 0.1 && bcY > bleedIn + 0.1) {
       ctx.fillStyle = '#ffffff'
       ctx.fillRect(bcX, bcY, bcW, bcH)
       ctx.strokeStyle = '#193c32'
@@ -307,11 +461,11 @@ export function render300DpiTemplateCanvas(
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.font = '700 0.19px "SFMono-Regular", Consolas, monospace'
-      ctx.fillText('ISBN BARCODE (LTR)', bcX + bcW / 2, bcY + bcH / 2 - 0.18)
+      ctx.fillText(`ISBN BARCODE (${dirLabel})`, bcX + bcW / 2, bcY + bcH / 2 - 0.18)
       ctx.font = '500 0.13px "Helvetica Neue", Arial, sans-serif'
       ctx.fillStyle = '#526159'
       ctx.fillText('2.0" × 1.2" KDP zone (min 1.4"×0.8")', bcX + bcW / 2, bcY + bcH / 2 + 0.08)
-      ctx.fillText('Mirror for RTL books', bcX + bcW / 2, bcY + bcH / 2 + 0.3)
+      ctx.fillText(isRtl ? 'Right-hand back cover · near spine' : 'Left-hand back cover · near spine', bcX + bcW / 2, bcY + bcH / 2 + 0.3)
     }
 
     // Footer metadata line
@@ -320,11 +474,12 @@ export function render300DpiTemplateCanvas(
     ctx.fillStyle = 'rgba(25, 60, 50, 0.58)'
     ctx.font = '600 0.125px "SFMono-Regular", Consolas, monospace'
     ctx.fillText(
-      `KDP Cover Template (LTR) · ${pageTag} ${geometry.paper.label.split(' ')[0]} · Spine ${fmtIn(spineWidth)}" · Set canvas ${fmtIn(width)}"×${fmtIn(height)}" (${geometry.targetWidth}×${geometry.targetHeight} px @ 300 DPI)`,
+      `KDP Cover Template (${dirLabel}) · ${pageTag} ${geometry.paper.label.split(' ')[0]} · Spine ${fmtIn(spineWidth)}" · Set canvas ${fmtIn(width)}"×${fmtIn(height)}" (${geometry.targetWidth}×${geometry.targetHeight} px @ 300 DPI)`,
       width / 2,
       height - bleedIn - 0.18,
     )
   } else {
+    const isRtl = geometry.direction === 'rtl'
     const sides: ('left' | 'right')[] = view === 'spread' ? ['left', 'right'] : [view]
     sides.forEach((side, i) => {
       const x = i * pageWidth
@@ -384,7 +539,11 @@ export function render300DpiTemplateCanvas(
       ctx.fillStyle = 'rgba(25, 60, 50, 0.5)'
       ctx.font = '700 0.28px Georgia, serif'
       ctx.fillText(
-        view === 'spread' ? (left ? 'LEFT PAGE (VERSO)' : 'RIGHT PAGE (RECTO)') : `${side.toUpperCase()} PAGE TEMPLATE`,
+        view === 'spread'
+          ? (isRtl
+              ? (left ? 'LEFT PAGE (ODD · RTL)' : 'RIGHT PAGE (EVEN · RTL)')
+              : (left ? 'LEFT PAGE (VERSO)' : 'RIGHT PAGE (RECTO)'))
+          : `${side.toUpperCase()} PAGE TEMPLATE${isRtl ? ' (RTL)' : ''}`,
         cx,
         cy - 0.35,
       )

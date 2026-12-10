@@ -36,6 +36,7 @@ export const hardcoverPaperStocks = [
 ] as const
 
 export type BindingType = 'paperback' | 'hardcover'
+export type ReadingDirection = 'ltr' | 'rtl'
 export type Trim = (typeof trims)[number]
 export type HardcoverTrim = (typeof hardcoverTrims)[number]
 export type AnyTrim = Trim | HardcoverTrim
@@ -172,7 +173,9 @@ export function pageGeometry(
   pages: number,
   paper: PaperStock | HardcoverPaperStock = paperStocks[0],
   binding: BindingType = 'paperback',
+  direction: ReadingDirection = 'ltr',
 ) {
+  const effectiveDirection: ReadingDirection = binding === 'hardcover' ? 'ltr' : direction
   const printedPages = printedPageCount(pages, binding)
   const pageLimits = pageRangeFor(trim, paper, view, binding)
 
@@ -216,6 +219,7 @@ export function pageGeometry(
 
     return {
       binding,
+      direction: effectiveDirection,
       width,
       height,
       pageWidth: frontBoardWidthIn + wrapIn,
@@ -244,6 +248,7 @@ export function pageGeometry(
     const height = Number((trim.height + 2 * bleed).toFixed(4))
     return {
       binding,
+      direction: effectiveDirection,
       width,
       height,
       pageWidth: trim.width + bleed,
@@ -270,6 +275,7 @@ export function pageGeometry(
   const height = trim.height + 2 * bleed
   return {
     binding,
+    direction: effectiveDirection,
     width,
     height,
     pageWidth,
@@ -350,8 +356,10 @@ export function parseSetupFromSearch(search: string) {
   const params = new URLSearchParams(search)
   const rawBinding = params.get('binding')
   const rawTrimParam = params.get('trim')
+  const rawDir = params.get('dir')
   const isHardcover = rawBinding === 'hardcover' || Boolean(rawTrimParam?.startsWith('hc-'))
   const binding: BindingType = isHardcover ? 'hardcover' : 'paperback'
+  const direction: ReadingDirection = !isHardcover && rawDir === 'rtl' ? 'rtl' : 'ltr'
 
   if (binding === 'hardcover') {
     const hcTrim = hardcoverTrims.find(t => t.id === rawTrimParam) ?? hardcoverTrims[1] // default 6x9
@@ -364,6 +372,7 @@ export function parseSetupFromSearch(search: string) {
     const pagesAdjusted = Boolean(pageCheck && !pageCheck.valid)
     return {
       binding,
+      direction: 'ltr' as ReadingDirection,
       trim: undefined as Trim | undefined,
       hcTrim,
       view: 'cover' as PageView,
@@ -393,6 +402,7 @@ export function parseSetupFromSearch(search: string) {
   const bleed = rawBleed === '0' ? false : rawBleed === '1' ? true : undefined
   return {
     binding,
+    direction,
     trim,
     hcTrim: hardcoverTrims[1],
     view,
@@ -406,6 +416,7 @@ export function parseSetupFromSearch(search: string) {
 
 export function buildSetupSearch(setup: {
   binding?: BindingType
+  direction?: ReadingDirection
   trimId: AnyTrim['id']
   view: PageView
   bleed: boolean
@@ -427,6 +438,9 @@ export function buildSetupSearch(setup: {
     params.set('paper', setup.paperId)
   } else {
     params.set('bleed', setup.bleed ? '1' : '0')
+  }
+  if (setup.direction === 'rtl') {
+    params.set('dir', 'rtl')
   }
   return `?${params.toString()}`
 }

@@ -5,6 +5,7 @@ export type PdfPageMeta = {
   widthIn: number
   heightIn: number
   boxRead: 'CropBox / visible page box'
+  readError?: string
 }
 
 export type LoadedPdfBook = {
@@ -12,9 +13,17 @@ export type LoadedPdfBook = {
   totalPages: number
   inspectedPages: number
   uncheckedPages: number
+  failedPages: number[]
+  partial: boolean
   pages: PdfPageMeta[]
   renderPage: (pageNumber: number) => Promise<HTMLCanvasElement>
   destroy: () => Promise<void>
+}
+
+export type LoadPdfOptions = {
+  maxPages?: number
+  signal?: AbortSignal
+  onProgress?: (done: number, total: number) => void
 }
 
 let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null
@@ -35,9 +44,19 @@ async function getPdfJs() {
 
 /**
  * Reads physical page dimensions across up to 828 pages (the KDP paperback maximum)
- * without rasterizing them; canvases are rendered lazily on demand with an LRU cap of 12.
+ * in UI-friendly batches without rasterizing them. Supports cancellation (returning
+ * partial results) and per-page error isolation; canvases are rendered lazily on demand.
  */
-export async function loadPdfBook(file: File, maxPages = 828): Promise<LoadedPdfBook> {
+export async function loadPdfBook(
+  file: File,
+  maxPagesOrOptions: number | LoadPdfOptions = 828,
+): Promise<LoadedPdfBook> {
+  const options: LoadPdfOptions = typeof maxPagesOrOptions === 'number'
+    ? { maxPages: maxPagesOrOptions }
+    : maxPagesOrOptions
+  const maxPages = options.maxPages ?? 828
+  const { signal, onProgress } = options
+
   const pdfjs = await getPdfJs()
   const bytes = new Uint8Array(await file.arrayBuffer())
   const loadingTask = pdfjs.getDocument({
@@ -46,17 +65,47 @@ export async function loadPdfBook(file: File, maxPages = 828): Promise<LoadedPdf
   })
   const doc: PDFDocumentProxy = await loadingTask.promise
   const totalPages = doc.numPages
-  const count = Math.min(totalPages, maxPages)
+  const targetCount = Math.min(totalPages, maxPages)
   const pages: PdfPageMeta[] = []
-  for (let p = 1; p <= count; p++) {
-    const page = await doc.getPage(p)
-    const viewport = page.getViewport({ scale: 1 })
-    pages.push({
-      pageNumber: p,
-      widthIn: Number((viewport.width / 72).toFixed(4)),
-      heightIn: Number((viewport.height / 72).toFixed(4)),
-      boxRead: 'CropBox / visible page box',
-    })
+  const failedPages: number[] = []
+  let partial = false
+
+  onProgress?.(0, targetCount)
+
+  const batchSize = 25
+  for (let p = 1; p <= targetCount; p++) {
+    if (signal?.aborted) {
+      partial = true
+      break
+    }
+    try {
+      const page = await doc.getPage(p)
+      const viewport = page.getViewport({ scale: 1 })
+      if (!Number.isFinite(viewport.width) || !Number.isFinite(viewport.height) || viewport.width <= 0 || viewport.height <= 0) {
+        throw new Error('Invalid page box dimensions')
+      }
+      pages.push({
+        pageNumber: p,
+        widthIn: Number((viewport.width / 72).toFixed(4)),
+        heightIn: Number((viewport.height / 72).toFixed(4)),
+        boxRead: 'CropBox / visible page box',
+      })
+    } catch {
+      failedPages.push(p)
+      pages.push({
+        pageNumber: p,
+        widthIn: 0,
+        heightIn: 0,
+        boxRead: 'CropBox / visible page box',
+        readError: 'Page failed to read',
+      })
+    }
+    if (p % batchSize === 0 || p === targetCount) {
+      onProgress?.(p, targetCount)
+      if (p < targetCount) {
+        await new Promise<void>(resolve => window.setTimeout(resolve, 0))
+      }
+    }
   }
 
   const cache = new Map<number, HTMLCanvasElement>()
@@ -95,11 +144,14 @@ export async function loadPdfBook(file: File, maxPages = 828): Promise<LoadedPdf
     }
   }
 
+  const inspectedPages = pages.length
   return {
     fileName: file.name,
     totalPages,
-    inspectedPages: count,
-    uncheckedPages: Math.max(0, totalPages - count),
+    inspectedPages,
+    uncheckedPages: Math.max(0, totalPages - inspectedPages),
+    failedPages,
+    partial,
     pages,
     renderPage,
     destroy,

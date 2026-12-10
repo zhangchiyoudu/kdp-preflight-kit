@@ -21,11 +21,12 @@ import type {
   PageView,
   PaperStock,
   PdfDiagnosis,
+  ReadingDirection,
   Trim,
 } from './geometry'
 import { loadPdfBook } from './pdfPreflight'
 import type { LoadedPdfBook } from './pdfPreflight'
-import { canvasToDpiPngBlob, render300DpiTemplateCanvas } from './exporters'
+import { buildPdfPreflightCsv, buildPdfPreflightTxt, canvasToDpiPngBlob, render300DpiTemplateCanvas } from './exporters'
 import type { FounderFeature } from './Founder'
 import sampleUrl from './sample.svg'
 import './workbench.css'
@@ -272,10 +273,12 @@ function drawSheetInches(
       }
     }
     if (guides.safe) {
+      const isRtl = geometry.direction === 'rtl'
+      const dirLabel = isRtl ? 'RTL' : 'LTR'
       const inset = 0.125
       const coverPanels = [
-        { x: bleed + inset, w: trimWidth - 2 * inset },
-        { x: spineX + spineWidth + inset, w: trimWidth - 2 * inset },
+        { x: bleed + inset, w: trimWidth - 2 * inset, label: isRtl ? 'FRONT COVER (RTL)' : 'BACK COVER' },
+        { x: spineX + spineWidth + inset, w: trimWidth - 2 * inset, label: isRtl ? 'BACK COVER (RTL)' : 'FRONT COVER' },
       ]
       for (const panel of coverPanels) {
         const safeY = bleed + inset
@@ -288,13 +291,32 @@ function drawSheetInches(
         ctx.setLineDash([0.095, 0.07])
         ctx.strokeRect(panel.x, safeY, panel.w, safeH)
         ctx.setLineDash([])
+
+        // Subtle panel tag so LTR vs RTL panel order is immediately clear
+        ctx.fillStyle = 'rgba(255,253,246,.82)'
+        const tagW = Math.min(panel.w - 0.2, 2.2)
+        const tagH = 0.3
+        const tagX = panel.x + (panel.w - tagW) / 2
+        const tagY = safeY + 0.14
+        if (tagW > 0.9) {
+          ctx.fillRect(tagX, tagY, tagW, tagH)
+          ctx.fillStyle = '#193c32'
+          ctx.font = '600 0.14px "SFMono-Regular", Consolas, monospace'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(panel.label, panel.x + panel.w / 2, tagY + tagH / 2)
+          ctx.textAlign = 'left'
+          ctx.textBaseline = 'alphabetic'
+        }
       }
-      // KDP reserved ISBN barcode area (LTR): 2.0" × 1.2" on lower-right of back cover (0.25" from bottom trim and spine)
+      // KDP reserved ISBN barcode area: 2.0" × 1.2"
+      // LTR: lower-right of left-hand back cover (0.25" from spine).
+      // RTL: mirrored x' = W - x - bcW -> lower-left of right-hand back cover (0.25" from spine).
       const bcW = 2.0
       const bcH = 1.2
-      const bcX = spineX - 0.25 - bcW
+      const bcX = isRtl ? spineX + spineWidth + 0.25 : spineX - 0.25 - bcW
       const bcY = height - bleed - 0.25 - bcH
-      if (bcX > bleed + 0.1 && bcY > bleed + 0.1) {
+      if (bcX > bleed + 0.1 && bcX + bcW < width - bleed - 0.1 && bcY > bleed + 0.1) {
         ctx.fillStyle = 'rgba(255,253,246,.88)'
         ctx.fillRect(bcX, bcY, bcW, bcH)
         ctx.strokeStyle = '#193c32'
@@ -304,7 +326,7 @@ function drawSheetInches(
         ctx.font = '600 0.19px "SFMono-Regular", Consolas, monospace'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText('ISBN BARCODE (LTR)', bcX + bcW / 2, bcY + bcH / 2 - 0.16)
+        ctx.fillText(`ISBN BARCODE (${dirLabel})`, bcX + bcW / 2, bcY + bcH / 2 - 0.16)
         ctx.font = '500 0.135px "Helvetica Neue", Arial, sans-serif'
         ctx.fillStyle = '#526159'
         ctx.fillText('2.0" × 1.2" (min 1.4"×0.8")', bcX + bcW / 2, bcY + bcH / 2 + 0.15)
@@ -484,16 +506,17 @@ function renderProofReportCanvas(
   ctx.lineTo(reportW, fy)
   ctx.stroke()
 
+  const dirLabel = geometry.direction.toUpperCase()
   const viewLabel = geometry.hardcover
     ? 'Hardcover Case Laminate Preview (LTR)'
     : view === 'cover'
-      ? 'Full-Wrap Cover + Spine (LTR)'
-      : view === 'spread' ? '2-Page Spread' : view === 'left' ? 'Single (Left)' : 'Single (Right)'
+      ? `Full-Wrap Cover + Spine (${dirLabel})`
+      : view === 'spread' ? `2-Page Spread (${dirLabel})` : view === 'left' ? `Single Left (${dirLabel})` : `Single Right (${dirLabel})`
   const pageTag = geometry.printedPages !== pages ? `${pages}→${geometry.printedPages}p` : `${pages}p`
   const trimSummary = geometry.hardcover
     ? `Hardcover ${trim.width}" × ${trim.height}"  ·  ${pages}p ${geometry.paper.label.split(' ')[0]}  ·  Spine ${fmtMm(geometry.hardcover.spineMm)} mm (${fmtIn(geometry.spineWidth)}")`
     : view === 'cover'
-      ? `Cover ${trim.width}" × ${trim.height}"  ·  ${pageTag} ${geometry.paper.label.split(' ')[0]}  ·  Spine ${fmtIn(geometry.spineWidth)}"`
+      ? `Cover (${dirLabel}) ${trim.width}" × ${trim.height}"  ·  ${pageTag} ${geometry.paper.label.split(' ')[0]}  ·  Spine ${fmtIn(geometry.spineWidth)}"`
       : `Trim ${trim.width}" × ${trim.height}"  ·  ${bleed ? 'With Bleed' : 'No Bleed'}  ·  ${viewLabel}  ·  ${pages}p (${geometry.gutter}" gutter)`
   const fileLabel = `Artwork: ${artwork.name.length > 48 ? artwork.name.slice(0, 45) + '…' : artwork.name}`
 
@@ -529,7 +552,7 @@ function renderProofReportCanvas(
     : view === 'cover'
       ? [
           { color: 'rgba(207,51,37,.78)', label: 'Red: 0.125" outer cover bleed' },
-          { color: '#ab680a', label: 'Amber: Safe margin + LTR ISBN 2"×1.2"' },
+          { color: '#ab680a', label: `Amber: Safe margin + ${dirLabel} ISBN 2"×1.2"` },
           { color: 'rgba(24,62,57,.5)', label: `Spine ${fmtIn(geometry.spineWidth)}" (${geometry.spineTextAllowed ? '≥80 printed p · 0.0625" margin' : '<80 printed p no text'})` },
         ]
       : [
@@ -574,6 +597,7 @@ export default function Workbench({
 }) {
   const initialSetup = parseSetupFromSearch(typeof window !== 'undefined' ? window.location.search : '')
   const [binding, setBinding] = useState<BindingType>(initialSetup.binding)
+  const [direction, setDirection] = useState<ReadingDirection>(initialSetup.direction)
   const [trim, setTrim] = useState<Trim>(initialSetup.trim ?? trims[0])
   const [hcTrim, setHcTrim] = useState<HardcoverTrim>(initialSetup.hcTrim)
   const [bleed, setBleed] = useState(initialSetup.bleed ?? true)
@@ -594,9 +618,11 @@ export default function Workbench({
   const [error, setError] = useState(initialSetup.pagesAdjusted ? 'Preset link page count was adjusted to match KDP trim/paper limits.' : '')
   const [dragging, setDragging] = useState(false)
   const [pending, setPending] = useState(false)
+  const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null)
   const [exportStatus, setExportStatus] = useState('')
   const batchRef = useRef<BatchPage[]>([])
   const pdfRef = useRef<LoadedPdfBook | null>(null)
+  const scanAbortRef = useRef<AbortController | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -608,19 +634,24 @@ export default function Workbench({
 
   const activeTrim: AnyTrim = binding === 'hardcover' ? hcTrim : trim
   const activePaper: PaperStock | HardcoverPaperStock = binding === 'hardcover' ? hcPaper : paper
+  // KDP hardcover (Case Laminate) is LTR only; RTL applies only to supported paperbacks (Hebrew, Yiddish, Japanese).
+  const effectiveDirection: ReadingDirection = binding === 'hardcover' ? 'ltr' : direction
 
   // In hardcover mode, this calculator covers full-wrap Case Laminate covers only.
-  // In multi-page paperback interior mode (PDF or image batch), alternate recto (odd = right) / verso (even = left).
+  // In multi-page paperback interior mode (PDF or image batch), alternate recto/verso:
+  // LTR: odd pages on right (gutter left); RTL: odd pages on left (gutter right).
   const effectiveView: PageView = binding === 'hardcover'
     ? 'cover'
     : (pdfBook && pdfBook.pages.length > 1 || batch.length > 1) && (view === 'right' || view === 'left')
-      ? ((activeIndex + 1) % 2 === 1 ? 'right' : 'left')
+      ? (effectiveDirection === 'rtl'
+          ? ((activeIndex + 1) % 2 === 1 ? 'left' : 'right')
+          : ((activeIndex + 1) % 2 === 1 ? 'right' : 'left'))
       : view
 
   const pageValidation = validatePageCount(pages, activeTrim, activePaper, effectiveView, binding)
   const coverMultiPageWarning = effectiveView === 'cover' && Boolean(pdfBook && pdfBook.totalPages > 1)
   const interiorPageCountDrift = effectiveView !== 'cover' && Boolean(pdfBook && pdfBook.totalPages !== pages)
-  const geometry = pageGeometry(activeTrim, bleed, effectiveView, pages, activePaper, binding)
+  const geometry = pageGeometry(activeTrim, bleed, effectiveView, pages, activePaper, binding, effectiveDirection)
   const target = numberPair(geometry.targetWidth, geometry.targetHeight)
 
   // Live notices recomputed from the current mode so switching trim/paper/view/binding never leaves stale alerts.
@@ -629,8 +660,13 @@ export default function Workbench({
     if (coverMultiPageWarning) {
       liveNotices.push(`KDP full-wrap covers must be a single continuous 1-page spread PDF (this file has ${pdfBook.totalPages} pages). Kept your ${pages}-page interior setting for spine width.`)
     }
-    if (pdfBook.uncheckedPages > 0) {
+    if (pdfBook.partial) {
+      liveNotices.push(`Partial scan: cancelled after inspecting P1–P${pdfBook.inspectedPages} of ${pdfBook.totalPages} pages.`)
+    } else if (pdfBook.uncheckedPages > 0) {
       liveNotices.push(`Inspected P1–P${pdfBook.inspectedPages} of ${pdfBook.totalPages} pages. Pages ${pdfBook.inspectedPages + 1}–${pdfBook.totalPages} were not inspected.`)
+    }
+    if (pdfBook.failedPages.length > 0) {
+      liveNotices.push(`Failed to read ${pdfBook.failedPages.length} page(s): ${pdfBook.failedPages.slice(0, 12).map(p => `P${p}`).join(', ')}${pdfBook.failedPages.length > 12 ? '…' : ''}.`)
     }
     if (!pageValidation.valid) {
       liveNotices.push(`Binding eligibility: ${pageValidation.reason}`)
@@ -641,7 +677,7 @@ export default function Workbench({
   const combinedAlert = [error, ...liveNotices].filter(Boolean).join(' ')
   const activePdfMeta = pdfBook ? (pdfBook.pages[activeIndex] ?? null) : null
   const activeBatchPage = !pdfBook ? (batch[activeIndex] ?? null) : null
-  const artwork: Artwork | null = activePdfMeta && pdfCanvas
+  const artwork: Artwork | null = activePdfMeta && !activePdfMeta.readError && pdfCanvas
     ? {
         source: pdfCanvas,
         naturalWidth: pdfCanvas.width,
@@ -660,13 +696,18 @@ export default function Workbench({
         }
       : sampleArt
 
-  const pdfDiagnosis = activePdfMeta ? diagnosePdfPage(activePdfMeta.widthIn, activePdfMeta.heightIn, geometry) : null
+  const pdfDiagnosis = activePdfMeta && !activePdfMeta.readError
+    ? diagnosePdfPage(activePdfMeta.widthIn, activePdfMeta.heightIn, geometry)
+    : null
   const imgDiagnosis = !activePdfMeta && artwork ? diagnose(artwork.naturalWidth, artwork.naturalHeight, geometry) : null
 
   const pdfBatchDiagnostics = pdfBook
     ? pdfBook.pages.map((p, idx) => {
+        if (p.readError) {
+          return { pageNumber: p.pageNumber, idx, boxRead: p.boxRead, readError: p.readError, result: null as PdfDiagnosis | null, pass: false, near: false }
+        }
         const result = diagnosePdfPage(p.widthIn, p.heightIn, geometry)
-        return { pageNumber: p.pageNumber, idx, result, pass: result.exactMatch, near: result.nearMatch }
+        return { pageNumber: p.pageNumber, idx, boxRead: p.boxRead, readError: undefined, result, pass: result.exactMatch, near: result.nearMatch }
       })
     : []
 
@@ -679,10 +720,11 @@ export default function Workbench({
 
   const totalChecked = pdfBook ? pdfBatchDiagnostics.length : imgBatchDiagnostics.length
   const nearCount = pdfBook ? pdfBatchDiagnostics.filter(item => item.near).length : 0
+  const failedReadCount = pdfBook ? pdfBatchDiagnostics.filter(item => Boolean(item.readError)).length : 0
   const mismatchCount = pdfBook
-    ? pdfBatchDiagnostics.filter(item => !item.pass && !item.near).length
+    ? pdfBatchDiagnostics.filter(item => !item.pass && !item.near && !item.readError).length
     : imgBatchDiagnostics.filter(item => !item.pass).length
-  const flaggedCount = nearCount + mismatchCount
+  const flaggedCount = nearCount + mismatchCount + failedReadCount
 
   const visiblePdfBatch = flaggedOnly && flaggedCount > 0 ? pdfBatchDiagnostics.filter(i => !i.pass) : pdfBatchDiagnostics
   const visibleImgBatch = flaggedOnly && flaggedCount > 0 ? imgBatchDiagnostics.filter(i => !i.pass) : imgBatchDiagnostics
@@ -755,13 +797,14 @@ export default function Workbench({
 
   useEffect(() => {
     return () => {
+      scanAbortRef.current?.abort()
       batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
       void pdfRef.current?.destroy()
     }
   }, [])
 
   useEffect(() => {
-    if (!pdfBook || !activePdfMeta) {
+    if (!pdfBook || !activePdfMeta || activePdfMeta.readError) {
       setPdfCanvas(null)
       return
     }
@@ -777,7 +820,7 @@ export default function Workbench({
       setPending(false)
     })
     return () => { cancelled = true }
-  }, [pdfBook, activePdfMeta?.pageNumber])
+  }, [pdfBook, activePdfMeta?.pageNumber, activePdfMeta?.readError])
 
   useEffect(() => {
     if (flaggedCount === 0 && flaggedOnly) setFlaggedOnly(false)
@@ -790,13 +833,13 @@ export default function Workbench({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const currentGeometry = pageGeometry(activeTrim, bleed, effectiveView, pages, activePaper, binding)
+    const currentGeometry = pageGeometry(activeTrim, bleed, effectiveView, pages, activePaper, binding, effectiveDirection)
     const redraw = () => paintSheet(canvas, artwork, currentGeometry, guides)
     redraw()
     const observer = new ResizeObserver(redraw)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [artwork, activeTrim, bleed, effectiveView, pages, activePaper, binding, guides, zoom])
+  }, [artwork, activeTrim, bleed, effectiveView, pages, activePaper, binding, effectiveDirection, guides, zoom])
 
   function switchBinding(nextBinding: BindingType) {
     if (nextBinding === binding) return
@@ -816,12 +859,20 @@ export default function Workbench({
 
     const pdfCandidate = raw.find(isPdfFile)
     if (pdfCandidate) {
+      scanAbortRef.current?.abort()
+      const controller = new AbortController()
+      scanAbortRef.current = controller
       setPending(true)
+      setScanProgress({ done: 0, total: 0 })
       setError('')
       setExportStatus('')
       setSharePreviewOpen(false)
       try {
-        const loaded = await loadPdfBook(pdfCandidate, maxPdfPages)
+        const loaded = await loadPdfBook(pdfCandidate, {
+          maxPages: maxPdfPages,
+          signal: controller.signal,
+          onProgress: (done, total) => setScanProgress({ done, total }),
+        })
         batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
         setBatch([])
         await pdfRef.current?.destroy()
@@ -836,14 +887,18 @@ export default function Workbench({
           setPageText(String(nextPages))
         }
         const checkView: PageView = isCoverMode ? 'cover' : view
-        const checkGeom = pageGeometry(activeTrim, bleed, checkView, nextPages, activePaper, binding)
-        const firstFlagged = loaded.pages.findIndex(p => !diagnosePdfPage(p.widthIn, p.heightIn, checkGeom).exactMatch)
+        const checkGeom = pageGeometry(activeTrim, bleed, checkView, nextPages, activePaper, binding, effectiveDirection)
+        const firstFlagged = loaded.pages.findIndex(p => Boolean(p.readError) || !diagnosePdfPage(p.widthIn, p.heightIn, checkGeom).exactMatch)
         setActiveIndex(firstFlagged >= 0 ? firstFlagged : 0)
         setFlaggedOnly(false)
         setZoom(1)
+        setPending(false)
       } catch {
         setPending(false)
         setError('Could not read this PDF. Make sure it is not password-protected or corrupted.')
+      } finally {
+        if (scanAbortRef.current === controller) scanAbortRef.current = null
+        setScanProgress(null)
       }
       return
     }
@@ -892,6 +947,8 @@ export default function Workbench({
   }
 
   function loadSample() {
+    scanAbortRef.current?.abort()
+    setScanProgress(null)
     batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
     void pdfRef.current?.destroy()
     setPdfBook(null)
@@ -902,6 +959,7 @@ export default function Workbench({
     setSharePreviewOpen(false)
     setZoom(1)
     setBinding('paperback')
+    setDirection('ltr')
     setTrim(trims[0])
     setHcTrim(hardcoverTrims[1])
     setPaper(paperStocks[0])
@@ -914,6 +972,86 @@ export default function Workbench({
     setError('')
     setExportStatus('')
     stageRef.current?.scrollTo(0, 0)
+  }
+
+  function cancelPdfScan() {
+    scanAbortRef.current?.abort()
+  }
+
+  function currentBindingEligibilityLabel() {
+    if (coverMultiPageWarning && pdfBook) {
+      return `Invalid cover file (${pdfBook.totalPages}p; KDP requires 1 continuous spread)`
+    }
+    if (!pageValidation.valid) {
+      return `Out of range (${pages}p; allowed ${pageValidation.min}-${pageValidation.max}p)`
+    }
+    if (interiorPageCountDrift && pdfBook) {
+      return `Valid manual setting (${pages}p within ${pageValidation.min}-${pageValidation.max}p; PDF has ${pdfBook.totalPages}p)`
+    }
+    return `Valid (${pages}p within ${pageValidation.min}-${pageValidation.max}p)`
+  }
+
+  function downloadLocalReport(format: 'csv' | 'txt') {
+    if (pdfBook) {
+      const rows = pdfBatchDiagnostics.map(item => ({
+        pageNumber: item.pageNumber,
+        boxRead: item.boxRead,
+        readError: item.readError,
+        diagnosis: item.result,
+      }))
+      const meta = {
+        trim: activeTrim,
+        geometry,
+        pages,
+        bleed,
+        bindingEligibility: currentBindingEligibilityLabel(),
+        inspectedPages: pdfBook.inspectedPages,
+        totalPages: pdfBook.totalPages,
+        uncheckedPages: pdfBook.uncheckedPages,
+        failedPages: pdfBook.failedPages,
+        partial: pdfBook.partial,
+        coverMultiPageWarning,
+      }
+      const content = format === 'csv' ? buildPdfPreflightCsv(rows, meta) : buildPdfPreflightTxt(rows, meta)
+      const mime = format === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8'
+      const dirSuffix = effectiveDirection === 'rtl' ? '-rtl' : ''
+      const partialSuffix = pdfBook.partial ? '-partial' : ''
+      const filename = `kdp-preflight-report-${activeTrim.width}x${activeTrim.height}-${pages}p${dirSuffix}${partialSuffix}.${format}`
+      const blob = new Blob([content], { type: mime })
+      triggerBlobDownload(blob, filename, name =>
+        setExportStatus(`Saved local ${format.toUpperCase()} report (${rows.length} pages · filename omitted): ${name}`),
+      )
+      return
+    }
+    if (imgBatchDiagnostics.length === 0) return
+    const eligibility = currentBindingEligibilityLabel()
+    if (format === 'csv') {
+      const header = 'page_number,measured_box,expected_px,actual_px,effective_dpi,ratio_fit,status,binding_eligibility,inspected_pages,total_pages'
+      const lines = [header, ...imgBatchDiagnostics.map(({ idx, page, result, pass }) =>
+        `${idx + 1},Raster pixels,${geometry.targetWidth}x${geometry.targetHeight},${page.image.naturalWidth}x${page.image.naturalHeight},${Math.floor(result.dpi)},${result.matchesShape ? 'yes' : 'no'},${pass ? 'PASS' : 'FLAGGED'},"${eligibility.replace(/"/g, '""')}",${batch.length},${batch.length}`,
+      )]
+      const blob = new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' })
+      triggerBlobDownload(blob, `kdp-image-preflight-${activeTrim.width}x${activeTrim.height}-${batch.length}p.csv`, name =>
+        setExportStatus(`Saved local CSV report (${batch.length} images · filenames omitted): ${name}`),
+      )
+    } else {
+      const lines = [
+        'The Proof Desk — Local KDP Image Preflight Report',
+        'Privacy: Generated 100% locally in your browser (filenames omitted).',
+        `Setup: ${activeTrim.width} x ${activeTrim.height} in · Target ${target} px @ 300 DPI`,
+        `Binding Eligibility: ${eligibility}`,
+        `Checked: ${batch.length} | Pass: ${batch.length - flaggedCount} | Flagged: ${flaggedCount}`,
+        '',
+        'page_number\tactual_px\teffective_dpi\tratio_fit\tstatus',
+        ...imgBatchDiagnostics.map(({ idx, page, result, pass }) =>
+          `P${idx + 1}\t${page.image.naturalWidth}x${page.image.naturalHeight}\t${Math.floor(result.dpi)}\t${result.matchesShape ? 'yes' : 'no'}\t${pass ? 'PASS' : 'FLAGGED'}`,
+        ),
+      ]
+      const blob = new Blob([`${lines.join('\n')}\n`], { type: 'text/plain;charset=utf-8' })
+      triggerBlobDownload(blob, `kdp-image-preflight-${activeTrim.width}x${activeTrim.height}-${batch.length}p.txt`, name =>
+        setExportStatus(`Saved local TXT report (${batch.length} images · filenames omitted): ${name}`),
+      )
+    }
   }
 
   function clampPagesToValid() {
@@ -953,9 +1091,10 @@ export default function Workbench({
       setError('Could not render 300 DPI template PNG in this browser.')
       return
     }
+    const dirSuffix = effectiveDirection === 'rtl' ? '-rtl' : ''
     const modeTag = binding === 'hardcover'
       ? `hardcover-ref-${pages}p-${activePaper.id}`
-      : effectiveView === 'cover' ? `cover-${pages}p-${activePaper.id}` : `${bleed ? 'bleed' : 'nobleed'}-${effectiveView}`
+      : effectiveView === 'cover' ? `cover-${pages}p-${activePaper.id}${dirSuffix}` : `${bleed ? 'bleed' : 'nobleed'}-${effectiveView}${dirSuffix}`
     const filename = `kdp-template-300dpi-${activeTrim.width}x${activeTrim.height}-${modeTag}-${geometry.targetWidth}x${geometry.targetHeight}.png`
     const sizeNote = geometry.hardcover
       ? `${fmtMm(geometry.hardcover.fullWidthMm)} × ${fmtMm(geometry.hardcover.fullHeightMm)} mm (${fmtIn(geometry.width)}″ × ${fmtIn(geometry.height)}″) · Reference preview only`
@@ -973,7 +1112,7 @@ export default function Workbench({
   }
 
   function buildCurrentPresetUrl() {
-    const search = buildSetupSearch({ binding, trimId: activeTrim.id, view: effectiveView, bleed, pages, paperId: activePaper.id })
+    const search = buildSetupSearch({ binding, direction: effectiveDirection, trimId: activeTrim.id, view: effectiveView, bleed, pages, paperId: activePaper.id })
     return {
       search,
       url: typeof window !== 'undefined'
@@ -999,11 +1138,12 @@ export default function Workbench({
 
   function buildAnonymousShareText() {
     const { url } = buildCurrentPresetUrl()
+    const dirNote = effectiveDirection === 'rtl' ? ', RTL' : ''
     const setupLine = geometry.hardcover
       ? `${activeTrim.width}" × ${activeTrim.height}" Hardcover Preview (${pages}p, ${activePaper.label}, spine ${fmtMm(geometry.hardcover.spineMm)} mm)`
       : effectiveView === 'cover'
-        ? `${activeTrim.width}" × ${activeTrim.height}" Cover (${pages}p${geometry.printedPages !== pages ? ` → ${geometry.printedPages} printed` : ''}, ${activePaper.label}, spine ${fmtIn(geometry.spineWidth)}")`
-        : `${activeTrim.width}" × ${activeTrim.height}" ${bleed ? 'With 0.125" Bleed' : 'No Bleed'} (${pages}p)`
+        ? `${activeTrim.width}" × ${activeTrim.height}" Cover (${pages}p${geometry.printedPages !== pages ? ` → ${geometry.printedPages} printed` : ''}, ${activePaper.label}${dirNote}, spine ${fmtIn(geometry.spineWidth)}")`
+        : `${activeTrim.width}" × ${activeTrim.height}" ${bleed ? 'With 0.125" Bleed' : 'No Bleed'} (${pages}p${dirNote})`
     if (pdfBook) {
       const flaggedNums = pdfBatchDiagnostics.filter(d => !d.pass).map(d => `P${d.pageNumber}`)
       const uncheckedNote = pdfBook.uncheckedPages > 0
@@ -1058,7 +1198,8 @@ export default function Workbench({
         ? `Hardcover Preview · Spine ${fmtMm(geometry.hardcover.spineMm)} mm`
         : effectiveView === 'cover' ? `Cover · Spine ${fmtIn(geometry.spineWidth)}"` : bleed ? 'With Bleed' : 'No Bleed'
       const header = `KDP PDF Page-Dimension Audit — ${pdfBook.fileName} (${pdfBook.inspectedPages}/${pdfBook.totalPages} checked · Box: CropBox / visible page box)\nTarget: ${activeTrim.width}" × ${activeTrim.height}" (${modeDesc}) → ${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}"`
-      const lines = pdfBatchDiagnostics.map(({ pageNumber, result }) => {
+      const lines = pdfBatchDiagnostics.map(({ pageNumber, result, readError }) => {
+        if (readError || !result) return `P${pageNumber} — N/A — READ_ERROR (${readError ?? 'Page failed to read'})`
         const dims = `${fmtIn(result.widthIn)}" × ${fmtIn(result.heightIn)}" (Δ ${fmtDelta(result.widthDelta)} W, ${fmtDelta(result.heightDelta)} H)`
         const status = result.exactMatch
           ? 'EXACT'
@@ -1121,7 +1262,13 @@ export default function Workbench({
     : effectiveView === 'cover'
       ? [
           { key: 'trim', name: 'Outer bleed', hint: '0.125″ wrap bleed (required)' },
-          { key: 'safe', name: 'Safe & ISBN (LTR)', hint: '0.125″ inset · 2″×1.2″ back-right (min 1.4″×0.8″; mirror for RTL)' },
+          {
+            key: 'safe',
+            name: `Safe & ISBN (${effectiveDirection.toUpperCase()})`,
+            hint: effectiveDirection === 'rtl'
+              ? '0.125″ inset · 2″×1.2″ barcode on right-hand back cover (lower-left near spine)'
+              : '0.125″ inset · 2″×1.2″ barcode on left-hand back cover (lower-right near spine)',
+          },
           {
             key: 'gutter',
             name: 'Spine fold',
@@ -1177,15 +1324,27 @@ export default function Workbench({
           </label>
         )}
         {binding === 'paperback' && (
+          <fieldset>
+            <legend>Reading direction</legend>
+            <div className="wb-toggle">
+              <button type="button" aria-pressed={direction === 'ltr'} onClick={() => { setDirection('ltr'); setError('') }}>LTR</button>
+              <button type="button" aria-pressed={direction === 'rtl'} onClick={() => { setDirection('rtl'); setError('') }}>RTL (HE/YI/JA)</button>
+            </div>
+            {direction === 'rtl' && (
+              <small>KDP paperback RTL (Hebrew, Yiddish, Japanese): Front | Spine | Back; odd pages sit left.</small>
+            )}
+          </fieldset>
+        )}
+        {binding === 'paperback' && (
           <label className="wb-field">Page view
             <select value={view} onChange={e => { setView(e.target.value as PageView); setError('') }}>
               <option value="right">Single page · right</option>
               <option value="left">Single page · left</option>
               <option value="spread">2-page spread</option>
-              <option value="cover">Full-wrap cover + spine (LTR)</option>
+              <option value="cover">Full-wrap cover + spine ({effectiveDirection.toUpperCase()})</option>
             </select>
             {(pdfBook && pdfBook.pages.length > 1 || batch.length > 1) && (view === 'right' || view === 'left') &&
-              <small>Auto-alternating spine side: P{activeIndex + 1} ({effectiveView === 'right' ? 'odd · right' : 'even · left'})</small>}
+              <small>Auto-alternating spine ({effectiveDirection.toUpperCase()}): P{activeIndex + 1} ({effectiveView === 'right' ? 'right · gutter left' : 'left · gutter right'})</small>}
           </label>
         )}
         {binding === 'hardcover' ? (
@@ -1297,16 +1456,29 @@ export default function Workbench({
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M3 16h14"/></svg>Proof PNG
           </button>
         </div>
+        {scanProgress && (
+          <div className="wb-scan-bar" role="status" aria-live="polite">
+            <span>
+              {scanProgress.total > 0
+                ? `Scanning PDF page boxes locally: ${scanProgress.done} / ${scanProgress.total} pages…`
+                : 'Opening PDF locally in your browser…'}
+            </span>
+            <button type="button" className="wb-scan-cancel" onClick={cancelPdfScan}>Cancel scan</button>
+          </div>
+        )}
         {(pdfBook || batch.length > 1) && <div className="wb-batch" aria-label="Multi-page preflight summary">
           <div className="wb-batch-head">
             <div className="wb-batch-summary">
               <strong>
                 {pdfBook
-                  ? `PDF page-dimension check · ${pdfBook.inspectedPages}/${pdfBook.totalPages} pages`
+                  ? `PDF page-dimension check · ${pdfBook.inspectedPages}/${pdfBook.totalPages} pages${pdfBook.partial ? ' (Partial)' : ''}`
                   : `Batch check · ${batch.length} pages`}
                 {' · '}{totalChecked - flaggedCount} {pdfBook ? 'exact' : 'pass'}
                 {nearCount > 0 && <>{' · '}<span className="wb-batch-near">{nearCount} near</span></>}
                 {' · '}<span className={mismatchCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>{mismatchCount} {pdfBook ? 'mismatched' : 'flagged'}</span>
+                {pdfBook && pdfBook.failedPages.length > 0 && (
+                  <>{' · '}<span className="wb-batch-warn">{pdfBook.failedPages.length} failed to read</span></>
+                )}
                 {pdfBook && pdfBook.uncheckedPages > 0 && (
                   <>{' · '}<span className="wb-batch-warn">{pdfBook.uncheckedPages} unchecked (P{pdfBook.inspectedPages + 1}–P{pdfBook.totalPages})</span></>
                 )}
@@ -1332,6 +1504,8 @@ export default function Workbench({
               >
                 {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
               </button>
+              <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('csv')}>Export CSV</button>
+              <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('txt')}>Export TXT</button>
               <button type="button" className="wb-batch-filter" onClick={() => { void copyAuditSummary() }}>Copy detailed report</button>
             </div>
           </div>
@@ -1346,13 +1520,15 @@ export default function Workbench({
           )}
           <div className="wb-batch-list" role="list">
             {pdfBook
-              ? visiblePdfBatch.map(({ pageNumber, idx, result, pass, near }) => <button key={pageNumber} type="button" role="listitem"
+              ? visiblePdfBatch.map(({ pageNumber, idx, result, readError, pass, near }) => <button key={pageNumber} type="button" role="listitem"
                   aria-current={idx === activeIndex ? 'page' : undefined}
                   className={'wb-page-chip ' + (pass ? 'wb-chip-pass' : near ? 'wb-chip-warn' : 'wb-chip-fail') + (idx === activeIndex ? ' wb-chip-active' : '')}
                   onClick={() => { setActiveIndex(idx); setExportStatus('') }}
-                  title={`Page ${pageNumber} · ${fmtIn(result.widthIn)}" × ${fmtIn(result.heightIn)}" (Δ ${fmtDelta(result.widthDelta)} W, ${fmtDelta(result.heightDelta)} H)`}>
+                  title={readError || !result
+                    ? `Page ${pageNumber} · ${readError ?? 'Failed to read'}`
+                    : `Page ${pageNumber} · ${fmtIn(result.widthIn)}" × ${fmtIn(result.heightIn)}" (Δ ${fmtDelta(result.widthDelta)} W, ${fmtDelta(result.heightDelta)} H)`}>
                   <span>P{pageNumber}</span>
-                  <small>{pdfFlagLabel(result)}</small>
+                  <small>{readError || !result ? '! Read err' : pdfFlagLabel(result)}</small>
                 </button>)
               : visibleImgBatch.map(({ page, idx, result, pass }) => <button key={page.id} type="button" role="listitem"
                   aria-current={idx === activeIndex ? 'page' : undefined}
@@ -1366,14 +1542,14 @@ export default function Workbench({
           {flaggedCount > 0 && (
             <div className="wb-batch-upsell">
               <span>
-                Found {flaggedCount} page{flaggedCount === 1 ? '' : 's'} differing from your target KDP dimensions (page-dimension check only).
+                Found {flaggedCount} page{flaggedCount === 1 ? '' : 's'} differing from your target KDP dimensions (page-dimension check only; page-box adjustments require existing bleed artwork).
               </span>
               <button
                 type="button"
                 className="wb-upsell-btn"
                 onClick={() => onRequestWaitlist ? onRequestWaitlist('pdf') : document.getElementById('founder')?.scrollIntoView({ behavior: 'smooth' })}
               >
-                Notify me when batch PDF export is ready →
+                Notify me when page-box calibration &amp; export is ready →
               </button>
               <small>Planned price: $19 per book. No payment today.</small>
             </div>
@@ -1395,13 +1571,18 @@ export default function Workbench({
                 : <>
                     {fmtIn(geometry.width)} × {fmtIn(geometry.height)} in{' '}
                     {effectiveView === 'cover'
-                      ? `· LTR full-wrap cover (${fmtIn(geometry.spineWidth)}″ spine${geometry.printedPages !== pages ? `, ${pages}→${geometry.printedPages} printed p` : ''})`
-                      : effectiveView === 'spread' ? '· full spread' : '· single page'}
+                      ? `· ${effectiveDirection.toUpperCase()} full-wrap cover (${fmtIn(geometry.spineWidth)}″ spine${geometry.printedPages !== pages ? `, ${pages}→${geometry.printedPages} printed p` : ''})`
+                      : effectiveView === 'spread' ? `· full spread (${effectiveDirection.toUpperCase()})` : `· single page (${effectiveDirection.toUpperCase()})`}
                   </>}
             </small>
           </div>
           <div className="wb-checks" aria-live="polite">
-            {pdfDiagnosis && activePdfMeta ? <>
+            {activePdfMeta?.readError ? <>
+              <div className="wb-status-line">
+                <span className="wb-fail">! Read error (P{activePdfMeta.pageNumber})</span>
+              </div>
+              <small>{activePdfMeta.readError}</small>
+            </> : pdfDiagnosis && activePdfMeta ? <>
               <div className="wb-status-line">
                 {coverMultiPageWarning && pdfBook && (
                   <span className="wb-fail">! Cover must be 1 page (found {pdfBook.totalPages})</span>
@@ -1454,7 +1635,13 @@ export default function Workbench({
         )}
         {artwork?.sample && binding === 'paperback' && trim.id === 'square' && effectiveView === 'right' && bleed && <p className="wb-caption">Sample proof · Inspect the ear and the caption along the trim line — or drop your own KDP PDF/PNG above.</p>}
         {effectiveView === 'spread' && <p className="wb-caption">Use the spread to inspect the binding. Prepare separate single pages for your final KDP interior PDF.</p>}
-        {binding === 'paperback' && effectiveView === 'cover' && <p className="wb-caption">Left-to-right (LTR) wrap: back cover on left, front cover on right (mirror barcode/panels for RTL books). Keep words off spine folds, leave 0.0625″ margin on both sides of spine text, and keep the 2.0″ × 1.2″ ISBN zone clear.</p>}
+        {binding === 'paperback' && effectiveView === 'cover' && (
+          <p className="wb-caption">
+            {effectiveDirection === 'rtl'
+              ? 'Right-to-left (RTL) paperback wrap (KDP supports Hebrew, Yiddish & Japanese): front cover on left, back cover on right, ISBN barcode at lower-left of back cover near spine. Keep words off spine folds and leave 0.0625″ clear margin on both sides of spine text.'
+              : 'Left-to-right (LTR) wrap: back cover on left, front cover on right (switch to RTL above for Hebrew, Yiddish, or Japanese paperbacks). Keep words off spine folds, leave 0.0625″ margin on both sides of spine text, and keep the 2.0″ × 1.2″ ISBN zone clear.'}
+          </p>
+        )}
         {binding === 'hardcover' && <p className="wb-caption"><strong>Hardcover Case Laminate Preview (LTR):</strong> Dimensions match KDP US Cover Calculator outputs (15 mm wrap, 10 mm hinge inside boards, 76–550 pages, exact odd page counts; note KDP Help lists 0.51″ / 15 mm and 75–550p). Because KDP’s official downloaded hardcover PDF template can differ by ~0.003″ in page-box rounding, use this view for layout sizing and always verify final print files against <a href="https://kdp.amazon.com/cover-calculator" target="_blank" rel="noreferrer">KDP’s official Cover Calculator ↗</a>.</p>}
       </div>
     </div>

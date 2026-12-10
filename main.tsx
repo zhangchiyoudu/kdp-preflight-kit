@@ -1,4 +1,4 @@
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import Workbench from './Workbench'
 import type { WorkbenchPreset } from './Workbench'
@@ -100,6 +100,12 @@ const guideLinks = [
     desc: 'All 5 KDP US Case Laminate trim sizes, resolving the 0.51″ vs 15 mm wrap and 75 vs 76 page discrepancies, odd-page spine table, and preview calculator.',
     href: `${import.meta.env.BASE_URL}guides/hardcover-cover-size/`,
   },
+  {
+    tag: '300 DPI Resolution',
+    title: 'KDP 300 DPI Image Resolution & Pixel Size Chart',
+    desc: 'Effective DPI at printed size, 300 DPI pixel chart by trim & cover, why "300 DPI" exports still print blurry, and official 300–600 DPI / 650 MB rules.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-300-dpi/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {
@@ -128,7 +134,7 @@ function Hero() {
       <a className="primary-action inline-flex items-center gap-3" href="#workbench">Audit your PDF or page free <Arrow /></a>
       <p className="privacy-line"><svg aria-hidden="true" width="18" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M10 2 17 5v6c0 4-3 7-7 9-4-2-7-5-7-9V5z"/><path d="m6.5 11 2.2 2.2 4.5-5"/></svg><span><strong>100% Client-Side Browser Processing</strong> — Your unpublished PDFs and book illustrations never leave your device.</span></p>
     </div>
-    <figure className="hero-figure"><img src={proofSheet} alt="A moonlit hare on a picture-book proof sheet with crop marks." fetchPriority="high" /><figcaption><span>Sample proof <i>/</i> The Moonlit Hare</span><span className="ink-chips" aria-hidden="true"><i/><i/><i/><i/></span></figcaption></figure>
+    <figure className="hero-figure"><img src={proofSheet} width={640} height={450} alt="A moonlit hare on a picture-book proof sheet with crop marks." fetchPriority="high" /><figcaption><span>Sample proof <i>/</i> The Moonlit Hare</span><span className="ink-chips" aria-hidden="true"><i/><i/><i/><i/></span></figcaption></figure>
   </section>
 }
 
@@ -219,6 +225,22 @@ function PrintNotes({ onPickPreset }: { onPickPreset: (trimId: Trim['id'], view:
 function App() {
   const [preset, setPreset] = useState<WorkbenchPreset | null>(null)
   const [waitlistReq, setWaitlistReq] = useState<WaitlistRequest | null>(null)
+
+  useEffect(() => {
+    const hash = window.location.hash
+    if (!hash || hash.length <= 1) return
+    const targetId = decodeURIComponent(hash.slice(1))
+    let innerRaf = 0
+    const outerRaf = window.requestAnimationFrame(() => {
+      innerRaf = window.requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'auto', block: 'start' })
+      })
+    })
+    return () => {
+      window.cancelAnimationFrame(outerRaf)
+      window.cancelAnimationFrame(innerRaf)
+    }
+  }, [])
 
   function pickPreset(trimId: Trim['id'], view: PageView) {
     setPreset({ trimId, view, token: Date.now() })
