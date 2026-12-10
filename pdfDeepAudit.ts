@@ -65,6 +65,45 @@ export type CoverageGap =
   | 'STREAM_OPS_BUDGET_EXCEEDED'
   | 'FORM_DEPTH_EXCEEDED'
   | 'UNSUPPORTED_STREAM_FILTER'
+  | 'STRUCTURE_BUDGET_EXCEEDED'
+  | 'MALFORMED_STRUCTURE'
+
+export type XfaKind = 'none' | 'stream' | 'array'
+
+export type AnnotationBreakdown = {
+  total: number
+  bySubtype: Record<string, number>
+  linkedWidgetCount: number
+}
+
+export type PageStructureAudit = {
+  annotations: AnnotationBreakdown
+  ocgUsed: boolean
+  transparencyDeclared: boolean
+  transparencyUsed: boolean
+}
+
+export type PdfStructureSummary = {
+  encryption: 'none' | 'encrypted'
+  permissions: 'not_applicable' | 'unknown'
+  acroFormPresent: boolean
+  acroFormEmpty: boolean
+  acroFormFieldCount: number
+  xfa: XfaKind
+  outlinesPresent: boolean
+  outlineCount: number
+  ocgDeclaredCount: number
+  ocgUsedPages: number[]
+  annotationTotal: number
+  annotationBySubtype: Record<string, number>
+  annotationPages: number[]
+  linkedWidgetCount: number
+  transparencyDeclaredPages: number[]
+  transparencyUsedPages: number[]
+  partial: boolean
+  budgetExceeded: boolean
+  malformed: boolean
+}
 
 export type PageDeepAudit = {
   pageNumber: number
@@ -79,6 +118,7 @@ export type PageDeepAudit = {
   lowPpiCount: number
   minRasterPpi: number | null
   coverageGaps: CoverageGap[]
+  structure: PageStructureAudit
   readError?: string
 }
 
@@ -94,6 +134,7 @@ export type DeepFontImageReport = {
   lowPpiPlacements: ImagePlacementEntry[]
   totalRasterPlacements: number
   totalMaskPlacements: number
+  structure: PdfStructureSummary
 }
 
 type Mat6 = [number, number, number, number, number, number]
@@ -103,6 +144,8 @@ const MAX_DECODED_BYTES_PER_PAGE = 2 * 1024 * 1024 // 2 MiB decoded content stre
 const MAX_OPS_PER_PAGE = 50000
 const MAX_FORM_DEPTH = 8
 const MAX_Q_DEPTH = 64
+const MAX_STRUCT_NODES = 10000
+const MAX_STRUCT_DEPTH = 32
 
 function mulMatrix(m: Mat6, c: Mat6): Mat6 {
   return [
@@ -476,6 +519,259 @@ type GState = {
   fillTilingPattern: boolean
   strokeTilingPattern: boolean
   textRenderMode: number
+  fillAlphaLt1: boolean
+  strokeAlphaLt1: boolean
+  nonNormalBlend: boolean
+  hasGsSMask: boolean
+}
+
+function isTransparencyGroup(dict: PDFDict | undefined, context: PDFDocument['context']): boolean {
+  if (!dict) return false
+  const grp = lookupDict(dict.get(PDFName.of('Group')), context)
+  if (!grp) return false
+  return lookupName(grp.get(PDFName.of('S')), context) === 'Transparency'
+}
+
+function hasValidSoftMaskEntry(dict: PDFDict | undefined, context: PDFDocument['context']): boolean {
+  if (!dict) return false
+  const raw = dict.get(PDFName.of('SMask'))
+  if (raw === undefined) return false
+  const resolved = raw instanceof PDFRef ? context.lookup(raw) : raw
+  if (!resolved) return false
+  if (resolved instanceof PDFName && resolved.decodeText() === 'None') return false
+  return resolved instanceof PDFDict || resolved instanceof PDFStream
+}
+
+function isNonNormalBlendMode(raw: unknown, context: PDFDocument['context']): boolean {
+  if (raw === undefined) return false
+  const resolved = raw instanceof PDFRef ? context.lookup(raw) : raw
+  if (resolved instanceof PDFName) {
+    const nm = resolved.decodeText()
+    return nm !== 'Normal' && nm !== 'Compatible'
+  }
+  if (resolved instanceof PDFArray) {
+    for (let k = 0; k < resolved.size(); k++) {
+      const nm = lookupName(resolved.get(k), context)
+      if (nm && nm !== 'Normal' && nm !== 'Compatible') return true
+    }
+  }
+  return false
+}
+
+function inspectExtGStateFlags(gsDict: PDFDict, context: PDFDocument['context']): {
+  caSet: boolean
+  caLt1: boolean
+  CASet: boolean
+  CALt1: boolean
+  bmSet: boolean
+  bmNonNormal: boolean
+  smaskSet: boolean
+  smaskValid: boolean
+} {
+  const caRaw = gsDict.get(PDFName.of('ca'))
+  const caVal = caRaw !== undefined ? lookupNumber(caRaw, context) : null
+  const CARaw = gsDict.get(PDFName.of('CA'))
+  const CAVal = CARaw !== undefined ? lookupNumber(CARaw, context) : null
+  const bmRaw = gsDict.get(PDFName.of('BM'))
+  const smaskRaw = gsDict.get(PDFName.of('SMask'))
+  return {
+    caSet: caVal !== null,
+    caLt1: caVal !== null && caVal < 1,
+    CASet: CAVal !== null,
+    CALt1: CAVal !== null && CAVal < 1,
+    bmSet: bmRaw !== undefined,
+    bmNonNormal: bmRaw !== undefined && isNonNormalBlendMode(bmRaw, context),
+    smaskSet: smaskRaw !== undefined,
+    smaskValid: smaskRaw !== undefined && hasValidSoftMaskEntry(gsDict, context),
+  }
+}
+
+function inspectCatalogStructure(doc: PDFDocument): {
+  acroFormPresent: boolean
+  acroFormEmpty: boolean
+  acroFormFieldCount: number
+  xfa: XfaKind
+  linkedWidgetDicts: Set<PDFDict>
+  outlinesPresent: boolean
+  outlineCount: number
+  ocgDeclaredCount: number
+  budgetExceeded: boolean
+  malformed: boolean
+} {
+  const context = doc.context
+  const catalog = doc.catalog
+  const linkedWidgetDicts = new Set<PDFDict>()
+  let budgetExceeded = false
+  let malformed = false
+
+  // 1. AcroForm & XFA
+  let acroFormPresent = false
+  let acroFormEmpty = false
+  let acroFormFieldCount = 0
+  let xfa: XfaKind = 'none'
+  try {
+    const rawAcro = catalog.get(PDFName.of('AcroForm'))
+    if (rawAcro !== undefined) {
+      const acroDict = lookupDict(rawAcro, context)
+      if (!acroDict) {
+        malformed = true
+      } else {
+        acroFormPresent = true
+        const rawXfa = acroDict.get(PDFName.of('XFA'))
+        if (rawXfa !== undefined) {
+          const resolvedXfa = rawXfa instanceof PDFRef ? context.lookup(rawXfa) : rawXfa
+          if (resolvedXfa instanceof PDFStream) {
+            xfa = 'stream'
+          } else if (resolvedXfa instanceof PDFArray && resolvedXfa.size() > 0) {
+            xfa = 'array'
+          }
+        }
+        const rawFields = acroDict.get(PDFName.of('Fields'))
+        const fieldsArr = rawFields !== undefined ? lookupArray(rawFields, context) : undefined
+        if (rawFields !== undefined && !fieldsArr) {
+          malformed = true
+        } else if (fieldsArr && fieldsArr.size() > 0) {
+          const visitedFields = new Set<PDFDict>()
+          let nodes = 0
+          const walkField = (node: PDFDict, depth: number) => {
+            if (visitedFields.has(node)) return
+            if (nodes >= MAX_STRUCT_NODES || depth > MAX_STRUCT_DEPTH) {
+              budgetExceeded = true
+              return
+            }
+            visitedFields.add(node)
+            nodes++
+
+            const kidsArr = lookupArray(node.get(PDFName.of('Kids')), context)
+            const childDicts: PDFDict[] = []
+            if (kidsArr) {
+              for (let k = 0; k < kidsArr.size(); k++) {
+                const cd = lookupDict(kidsArr.get(k), context)
+                if (cd) childDicts.push(cd)
+              }
+            }
+            const fieldKids = childDicts.filter(cd => {
+              const sub = lookupName(cd.get(PDFName.of('Subtype')), context)
+              const hasFieldKeys =
+                cd.get(PDFName.of('T')) !== undefined ||
+                cd.get(PDFName.of('FT')) !== undefined ||
+                cd.get(PDFName.of('Kids')) !== undefined
+              return sub !== 'Widget' || hasFieldKeys
+            })
+            if (fieldKids.length > 0) {
+              for (const fk of fieldKids) walkField(fk, depth + 1)
+            } else {
+              // Terminal field (may be merged with a Widget or own pure Widget kids)
+              acroFormFieldCount++
+              if (lookupName(node.get(PDFName.of('Subtype')), context) === 'Widget') {
+                linkedWidgetDicts.add(node)
+              }
+              for (const cd of childDicts) {
+                if (lookupName(cd.get(PDFName.of('Subtype')), context) === 'Widget') {
+                  linkedWidgetDicts.add(cd)
+                }
+              }
+            }
+          }
+          for (let k = 0; k < fieldsArr.size(); k++) {
+            const fd = lookupDict(fieldsArr.get(k), context)
+            if (fd) walkField(fd, 0)
+          }
+        }
+        if (acroFormFieldCount === 0 && xfa === 'none') {
+          acroFormEmpty = true
+        }
+      }
+    }
+  } catch {
+    malformed = true
+  }
+
+  // 2. Outlines (Bookmarks) — traverse First/Next with dedup (ignores negative /Count)
+  let outlinesPresent = false
+  let outlineCount = 0
+  try {
+    const rawOutlines = catalog.get(PDFName.of('Outlines'))
+    if (rawOutlines !== undefined) {
+      const outlinesDict = lookupDict(rawOutlines, context)
+      if (!outlinesDict) {
+        malformed = true
+      } else {
+        outlinesPresent = true
+        const firstRaw = outlinesDict.get(PDFName.of('First'))
+        const firstDict = firstRaw !== undefined ? lookupDict(firstRaw, context) : undefined
+        if (firstDict) {
+          const visitedOutlines = new Set<PDFDict>()
+          const stack: { node: PDFDict; depth: number }[] = [{ node: firstDict, depth: 0 }]
+          while (stack.length > 0) {
+            if (visitedOutlines.size >= MAX_STRUCT_NODES) {
+              budgetExceeded = true
+              break
+            }
+            const cur = stack.pop()!
+            if (visitedOutlines.has(cur.node)) continue
+            if (cur.depth > MAX_STRUCT_DEPTH) {
+              budgetExceeded = true
+              continue
+            }
+            visitedOutlines.add(cur.node)
+            outlineCount++
+            const nextDict = lookupDict(cur.node.get(PDFName.of('Next')), context)
+            if (nextDict && !visitedOutlines.has(nextDict)) {
+              stack.push({ node: nextDict, depth: cur.depth })
+            }
+            const childDict = lookupDict(cur.node.get(PDFName.of('First')), context)
+            if (childDict && !visitedOutlines.has(childDict)) {
+              stack.push({ node: childDict, depth: cur.depth + 1 })
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    malformed = true
+  }
+
+  // 3. Optional Content Groups (Layers)
+  let ocgDeclaredCount = 0
+  try {
+    const rawOcProps = catalog.get(PDFName.of('OCProperties'))
+    if (rawOcProps !== undefined) {
+      const ocProps = lookupDict(rawOcProps, context)
+      if (!ocProps) {
+        malformed = true
+      } else {
+        const ocgsArr = lookupArray(ocProps.get(PDFName.of('OCGs')), context)
+        if (ocgsArr) {
+          const uniqueOcgs = new Set<PDFDict>()
+          for (let k = 0; k < ocgsArr.size(); k++) {
+            if (uniqueOcgs.size >= MAX_STRUCT_NODES) {
+              budgetExceeded = true
+              break
+            }
+            const od = lookupDict(ocgsArr.get(k), context)
+            if (od) uniqueOcgs.add(od)
+          }
+          ocgDeclaredCount = uniqueOcgs.size
+        }
+      }
+    }
+  } catch {
+    malformed = true
+  }
+
+  return {
+    acroFormPresent,
+    acroFormEmpty,
+    acroFormFieldCount,
+    xfa,
+    linkedWidgetDicts,
+    outlinesPresent,
+    outlineCount,
+    ocgDeclaredCount,
+    budgetExceeded,
+    malformed,
+  }
 }
 
 export async function inspectPdfFontsAndImagesFromBytes(
@@ -496,6 +792,15 @@ export async function inspectPdfFontsAndImagesFromBytes(
   const totalPages = pdfPages.length
   const targetCount = Math.min(totalPages, maxPages)
 
+  const catalogStruct = inspectCatalogStructure(doc)
+  const docAnnotBySubtype: Record<string, number> = {}
+  const docAnnotPages: number[] = []
+  let docAnnotTotal = 0
+  let docLinkedWidgets = 0
+  const docOcgUsedPages: number[] = []
+  const docTransparencyDeclaredPages: number[] = []
+  const docTransparencyUsedPages: number[] = []
+
   const fontRegistry = new Map<string, FontAuditEntry>()
   const pageAudits: PageDeepAudit[] = []
   const failedPages: number[] = []
@@ -503,7 +808,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
   let totalRasterPlacements = 0
   let totalMaskPlacements = 0
   let partial = false
-  let anyCoverageGap = false
+  let anyCoverageGap = catalogStruct.budgetExceeded || catalogStruct.malformed
 
   options.onProgress?.(0, targetCount)
 
@@ -566,16 +871,67 @@ export async function inspectPdfFontsAndImagesFromBytes(
         gaps,
       }
 
+      const pageAnnotBySubtype: Record<string, number> = {}
+      let pageAnnotTotal = 0
+      let pageLinkedWidgets = 0
       const annots = lookupArray(pageNode.get(PDFName.of('Annots')), context)
-      if (annots) {
+      if (annots && annots.size() > 0) {
+        const seenAnnots = new Set<PDFDict>()
         for (let a = 0; a < annots.size(); a++) {
           const ad = lookupDict(annots.get(a), context)
-          if (ad && ad.get(PDFName.of('AP')) !== undefined) {
+          if (!ad || seenAnnots.has(ad)) continue
+          seenAnnots.add(ad)
+          if (ad.get(PDFName.of('AP')) !== undefined) {
             gaps.add('ANNOTATION_AP')
-            break
+          }
+          const sub = lookupName(ad.get(PDFName.of('Subtype')), context) ?? 'Other'
+          pageAnnotBySubtype[sub] = (pageAnnotBySubtype[sub] ?? 0) + 1
+          pageAnnotTotal++
+          if (sub === 'Widget' && catalogStruct.linkedWidgetDicts.has(ad)) {
+            pageLinkedWidgets++
           }
         }
       }
+
+      const pageHasTransparencyGroup = isTransparencyGroup(pageNode, context)
+      let pageTransparencyDeclared = pageHasTransparencyGroup
+      let pageTransparencyUsed = false
+      let pageHasAnyPaint = false
+      let pageOcgUsed = false
+
+      const scanResourcesForDeclaredTransparency = (res: PDFDict | undefined) => {
+        if (!res || pageTransparencyDeclared) return
+        const gsMap = lookupDict(res.get(PDFName.of('ExtGState')), context)
+        if (gsMap) {
+          for (const [, v] of gsMap.entries()) {
+            const gd = lookupDict(v, context)
+            if (!gd) continue
+            const fl = inspectExtGStateFlags(gd, context)
+            if (fl.caLt1 || fl.CALt1 || fl.bmNonNormal || fl.smaskValid) {
+              pageTransparencyDeclared = true
+              return
+            }
+          }
+        }
+        const xoMap = lookupDict(res.get(PDFName.of('XObject')), context)
+        if (xoMap) {
+          for (const [, v] of xoMap.entries()) {
+            const obj = v instanceof PDFRef ? context.lookup(v) : v
+            if (!(obj instanceof PDFStream)) continue
+            const st = lookupName(obj.dict.get(PDFName.of('Subtype')), context)
+            if (st === 'Form' && isTransparencyGroup(obj.dict, context)) {
+              pageTransparencyDeclared = true
+              return
+            }
+            if (st === 'Image' && hasValidSoftMaskEntry(obj.dict, context)) {
+              pageTransparencyDeclared = true
+              return
+            }
+          }
+        }
+      }
+
+      scanResourcesForDeclaredTransparency(pageResources)
 
       const registerDeclaredFontsInResources = (res: PDFDict | undefined) => {
         if (!res) return
@@ -690,31 +1046,58 @@ export async function inspectPdfFontsAndImagesFromBytes(
         depth: number,
         activeForms: Set<PDFStream>,
         initialGraphicsState: {
+          font: ActiveFontState
           fillTilingPattern: boolean
           strokeTilingPattern: boolean
           textRenderMode: number
+          fillAlphaLt1: boolean
+          strokeAlphaLt1: boolean
+          nonNormalBlend: boolean
+          hasGsSMask: boolean
         } = {
+          font: null,
           fillTilingPattern: false,
           strokeTilingPattern: false,
           textRenderMode: 0,
+          fillAlphaLt1: false,
+          strokeAlphaLt1: false,
+          nonNormalBlend: false,
+          hasGsSMask: false,
         },
       ) => {
         const stack: GState[] = []
         let state: GState = {
           ctm: initialCtm,
-          font: null,
+          font: initialGraphicsState.font,
           fillTilingPattern: initialGraphicsState.fillTilingPattern,
           strokeTilingPattern: initialGraphicsState.strokeTilingPattern,
           textRenderMode: initialGraphicsState.textRenderMode,
+          fillAlphaLt1: initialGraphicsState.fillAlphaLt1,
+          strokeAlphaLt1: initialGraphicsState.strokeAlphaLt1,
+          nonNormalBlend: initialGraphicsState.nonNormalBlend,
+          hasGsSMask: initialGraphicsState.hasGsSMask,
         }
         const fontMap = res ? lookupDict(res.get(PDFName.of('Font')), context) : undefined
         const xobjMap = res ? lookupDict(res.get(PDFName.of('XObject')), context) : undefined
         const patMap = res ? lookupDict(res.get(PDFName.of('Pattern')), context) : undefined
+        const extGsMap = res ? lookupDict(res.get(PDFName.of('ExtGState')), context) : undefined
+        const propsMap = res ? lookupDict(res.get(PDFName.of('Properties')), context) : undefined
 
         const markCurrentFontDrawn = () => {
           const tr = state.textRenderMode
           const textFills = tr === 0 || tr === 2 || tr === 4 || tr === 6
           const textStrokes = tr === 1 || tr === 2 || tr === 5 || tr === 6
+          if (textFills || textStrokes) {
+            pageHasAnyPaint = true
+            if (
+              (textFills && state.fillAlphaLt1) ||
+              (textStrokes && state.strokeAlphaLt1) ||
+              state.nonNormalBlend ||
+              state.hasGsSMask
+            ) {
+              pageTransparencyUsed = true
+            }
+          }
           if ((textFills && state.fillTilingPattern) || (textStrokes && state.strokeTilingPattern)) {
             gaps.add('TILING_PATTERN')
           }
@@ -741,6 +1124,10 @@ export async function inspectPdfFontsAndImagesFromBytes(
                   fillTilingPattern: state.fillTilingPattern,
                   strokeTilingPattern: state.strokeTilingPattern,
                   textRenderMode: state.textRenderMode,
+                  fillAlphaLt1: state.fillAlphaLt1,
+                  strokeAlphaLt1: state.strokeAlphaLt1,
+                  nonNormalBlend: state.nonNormalBlend,
+                  hasGsSMask: state.hasGsSMask,
                 })
               }
             } else if (op === 'Q') {
@@ -758,6 +1145,35 @@ export async function inspectPdfFontsAndImagesFromBytes(
                   (tail[5] as { type: 'num'; value: number }).value,
                 ]
                 state.ctm = mulMatrix(m, state.ctm)
+              }
+            } else if (op === 'gs' && operands.length >= 1 && extGsMap) {
+              const nameTok = operands[operands.length - 1]
+              if (nameTok.type === 'name') {
+                const gsDict = lookupDict(extGsMap.get(PDFName.of(nameTok.value)), context)
+                if (gsDict) {
+                  const fl = inspectExtGStateFlags(gsDict, context)
+                  if (fl.caSet) state.fillAlphaLt1 = fl.caLt1
+                  if (fl.CASet) state.strokeAlphaLt1 = fl.CALt1
+                  if (fl.bmSet) state.nonNormalBlend = fl.bmNonNormal
+                  if (fl.smaskSet) state.hasGsSMask = fl.smaskValid
+                  if (fl.caLt1 || fl.CALt1 || fl.bmNonNormal || fl.smaskValid) {
+                    pageTransparencyDeclared = true
+                  }
+                }
+              }
+            } else if (op === 'BDC' && operands.length >= 2) {
+              const tagTok = operands[operands.length - 2]
+              const propTok = operands[operands.length - 1]
+              if (tagTok.type === 'name' && tagTok.value === 'OC') {
+                if (propTok.type === 'name' && propsMap) {
+                  const propDict = lookupDict(propsMap.get(PDFName.of(propTok.value)), context)
+                  const pType = propDict ? lookupName(propDict.get(PDFName.of('Type')), context) : null
+                  if (pType === 'OCG' || pType === 'OCMD') {
+                    pageOcgUsed = true
+                  }
+                } else {
+                  pageOcgUsed = true
+                }
               }
             } else if (op === 'Tf' && operands.length >= 2 && fontMap) {
               const nameTok = operands[operands.length - 2]
@@ -805,11 +1221,19 @@ export async function inspectPdfFontsAndImagesFromBytes(
               const last = operands[operands.length - 1]
               state.strokeTilingPattern = Boolean(last?.type === 'name' && isTilingPatternName(last.value, patMap))
             } else if (op === 'f' || op === 'F' || op === 'f*') {
+              pageHasAnyPaint = true
               if (state.fillTilingPattern) gaps.add('TILING_PATTERN')
+              if (state.fillAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) pageTransparencyUsed = true
             } else if (op === 'S' || op === 's') {
+              pageHasAnyPaint = true
               if (state.strokeTilingPattern) gaps.add('TILING_PATTERN')
+              if (state.strokeAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) pageTransparencyUsed = true
             } else if (op === 'B' || op === 'B*' || op === 'b' || op === 'b*') {
+              pageHasAnyPaint = true
               if (state.fillTilingPattern || state.strokeTilingPattern) gaps.add('TILING_PATTERN')
+              if (state.fillAlphaLt1 || state.strokeAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) {
+                pageTransparencyUsed = true
+              }
             } else if (op === 'Do' && operands.length >= 1 && xobjMap) {
               const nameTok = operands[operands.length - 1]
               if (nameTok.type !== 'name') return
@@ -819,21 +1243,38 @@ export async function inspectPdfFontsAndImagesFromBytes(
               if (!(xObj instanceof PDFStream)) return
               const subtype = lookupName(xObj.dict.get(PDFName.of('Subtype')), context)
               if (subtype === 'Image') {
+                pageHasAnyPaint = true
+                if (hasValidSoftMaskEntry(xObj.dict, context)) {
+                  pageTransparencyDeclared = true
+                  pageTransparencyUsed = true
+                } else if (state.fillAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) {
+                  pageTransparencyUsed = true
+                }
                 recordImagePlacement(nameTok.value, xObj.dict, state.ctm)
               } else if (subtype === 'Form') {
                 if (depth >= MAX_FORM_DEPTH || activeForms.has(xObj)) {
                   gaps.add('FORM_DEPTH_EXCEEDED')
                   return
                 }
+                if (isTransparencyGroup(xObj.dict, context)) {
+                  pageTransparencyDeclared = true
+                  pageTransparencyUsed = true
+                }
                 const formMatrix = parseFormMatrix(xObj.dict, context)
                 const formCtm = mulMatrix(formMatrix, state.ctm)
                 const formRes = lookupDict(xObj.dict.get(PDFName.of('Resources')), context) ?? res
                 registerDeclaredFontsInResources(formRes)
+                scanResourcesForDeclaredTransparency(formRes)
                 activeForms.add(xObj)
                 traverseStreams([xObj], formRes, formCtm, depth + 1, activeForms, {
+                  font: state.font,
                   fillTilingPattern: state.fillTilingPattern,
                   strokeTilingPattern: state.strokeTilingPattern,
                   textRenderMode: state.textRenderMode,
+                  fillAlphaLt1: state.fillAlphaLt1,
+                  strokeAlphaLt1: state.strokeAlphaLt1,
+                  nonNormalBlend: state.nonNormalBlend,
+                  hasGsSMask: state.hasGsSMask,
                 })
                 activeForms.delete(xObj)
               }
@@ -844,6 +1285,22 @@ export async function inspectPdfFontsAndImagesFromBytes(
 
       const pageStreams = extractPageStreams(pageNode, context)
       traverseStreams(pageStreams, pageResources, IDENTITY, 0, new Set())
+
+      if (pageHasTransparencyGroup && pageHasAnyPaint) {
+        pageTransparencyUsed = true
+      }
+
+      if (pageAnnotTotal > 0) {
+        docAnnotTotal += pageAnnotTotal
+        docLinkedWidgets += pageLinkedWidgets
+        docAnnotPages.push(pageNumber)
+        for (const [k, v] of Object.entries(pageAnnotBySubtype)) {
+          docAnnotBySubtype[k] = (docAnnotBySubtype[k] ?? 0) + v
+        }
+      }
+      if (pageOcgUsed) docOcgUsedPages.push(pageNumber)
+      if (pageTransparencyDeclared) docTransparencyDeclaredPages.push(pageNumber)
+      if (pageTransparencyUsed) docTransparencyUsedPages.push(pageNumber)
 
       const rasterRawPpis = placements
         .filter(p => p.kind === 'RASTER' && p.rawMinPpi !== null)
@@ -863,6 +1320,16 @@ export async function inspectPdfFontsAndImagesFromBytes(
         lowPpiCount,
         minRasterPpi,
         coverageGaps: gapList,
+        structure: {
+          annotations: {
+            total: pageAnnotTotal,
+            bySubtype: pageAnnotBySubtype,
+            linkedWidgetCount: pageLinkedWidgets,
+          },
+          ocgUsed: pageOcgUsed,
+          transparencyDeclared: pageTransparencyDeclared,
+          transparencyUsed: pageTransparencyUsed,
+        },
       })
     } catch {
       failedPages.push(pageNumber)
@@ -876,6 +1343,12 @@ export async function inspectPdfFontsAndImagesFromBytes(
         lowPpiCount: 0,
         minRasterPpi: null,
         coverageGaps: [],
+        structure: {
+          annotations: { total: 0, bySubtype: {}, linkedWidgetCount: 0 },
+          ocgUsed: false,
+          transparencyDeclared: false,
+          transparencyUsed: false,
+        },
         readError: 'Failed to audit page fonts/images',
       })
     }
@@ -900,17 +1373,47 @@ export async function inspectPdfFontsAndImagesFromBytes(
     return rank(a) - rank(b) || a.baseFont.localeCompare(b.baseFont)
   })
 
+  const structurePartial =
+    partial ||
+    catalogStruct.budgetExceeded ||
+    catalogStruct.malformed ||
+    failedPages.length > 0 ||
+    pageAudits.length < totalPages
+
+  const structure: PdfStructureSummary = {
+    encryption: 'none',
+    permissions: 'not_applicable',
+    acroFormPresent: catalogStruct.acroFormPresent,
+    acroFormEmpty: catalogStruct.acroFormEmpty,
+    acroFormFieldCount: catalogStruct.acroFormFieldCount,
+    xfa: catalogStruct.xfa,
+    outlinesPresent: catalogStruct.outlinesPresent,
+    outlineCount: catalogStruct.outlineCount,
+    ocgDeclaredCount: catalogStruct.ocgDeclaredCount,
+    ocgUsedPages: docOcgUsedPages,
+    annotationTotal: docAnnotTotal,
+    annotationBySubtype: docAnnotBySubtype,
+    annotationPages: docAnnotPages,
+    linkedWidgetCount: docLinkedWidgets,
+    transparencyDeclaredPages: docTransparencyDeclaredPages,
+    transparencyUsedPages: docTransparencyUsedPages,
+    partial: structurePartial,
+    budgetExceeded: catalogStruct.budgetExceeded,
+    malformed: catalogStruct.malformed,
+  }
+
   return {
     totalPages,
     inspectedPages: pageAudits.length,
     uncheckedPages: Math.max(0, totalPages - pageAudits.length),
     failedPages,
-    partial: partial || anyCoverageGap,
+    partial: partial || anyCoverageGap || catalogStruct.budgetExceeded || catalogStruct.malformed,
     hasCoverageGaps: anyCoverageGap,
     fonts,
     pages: pageAudits,
     lowPpiPlacements: allLowPpi,
     totalRasterPlacements,
     totalMaskPlacements,
+    structure,
   }
 }

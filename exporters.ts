@@ -1,6 +1,6 @@
 import type { AnyTrim, Geometry, PageView, PdfDiagnosis } from './geometry'
 import type { PageBoxInspection } from './pdfBoxParser'
-import type { FontAuditEntry, PageDeepAudit } from './pdfDeepAudit'
+import type { FontAuditEntry, PageDeepAudit, PdfStructureSummary } from './pdfDeepAudit'
 
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
 const fmtIn4 = (n: number) => n.toFixed(4)
@@ -42,6 +42,7 @@ export type PdfReportMeta = {
     totalRasterPlacements: number
     totalMaskPlacements: number
     lowPpiCount: number
+    structure?: PdfStructureSummary | null
   } | null
 }
 
@@ -115,6 +116,10 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
           'low_ppi_images',
           'min_raster_ppi',
           'coverage_gaps',
+          'annotations_count',
+          'annotation_subtypes',
+          'transparency_state',
+          'ocg_used',
           'deep_scan_state',
           'deep_unchecked_pages',
         ]
@@ -181,6 +186,15 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
     if (hasDeep) {
       if (dp) {
         const rasterCount = dp.imagePlacements.filter(p => p.kind === 'RASTER').length
+        const annotSubtypes = Object.entries(dp.structure.annotations.bySubtype)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([k, v]) => `${k}:${v}`)
+          .join(';')
+        const transpState = dp.structure.transparencyUsed
+          ? 'USED'
+          : dp.structure.transparencyDeclared
+            ? 'DECLARED_ONLY'
+            : 'NONE'
         baseCols.push(
           dp.unembeddedFontsUsed.length > 0 ? dp.unembeddedFontsUsed.join(';') : 'none',
           dp.unembeddedFontsSelectedOnly.length > 0 ? dp.unembeddedFontsSelectedOnly.join(';') : 'none',
@@ -189,11 +203,15 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
           dp.lowPpiCount,
           dp.minRasterPpi !== null ? String(dp.minRasterPpi) : '',
           dp.coverageGaps.length > 0 ? dp.coverageGaps.join(';') : 'NONE',
+          dp.structure.annotations.total,
+          annotSubtypes || 'none',
+          transpState,
+          dp.structure.ocgUsed ? 'YES' : 'NO',
           deepScanState,
           meta.deepScan?.uncheckedPages ?? 0,
         )
       } else {
-        baseCols.push('unscanned', 'unscanned', 'unscanned', '', '', '', 'UNSCANNED', deepScanState, meta.deepScan?.uncheckedPages ?? 0)
+        baseCols.push('unscanned', 'unscanned', 'unscanned', '', '', '', 'UNSCANNED', '', 'unscanned', 'UNSCANNED', 'UNSCANNED', deepScanState, meta.deepScan?.uncheckedPages ?? 0)
       }
     }
     lines.push(baseCols.map(csvCell).join(','))
@@ -251,6 +269,18 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
       `Fonts: ${meta.deepScan.fonts.length} total | ${unembeddedDrawn.length} NOT_EMBEDDED drawn (${unembeddedDrawn.map(f => f.baseFont).join(', ') || 'None'}) | ${unembeddedUnused.length} NOT_EMBEDDED unused/selected-only (${unembeddedUnused.map(f => f.baseFont).join(', ') || 'None'})`,
       `Embedded Images: ${meta.deepScan.totalRasterPlacements} raster placements (${meta.deepScan.lowPpiCount} below 300 PPI) | ${meta.deepScan.totalMaskPlacements} mask placements`,
     )
+    const st = meta.deepScan.structure
+    if (st) {
+      const subParts = Object.entries(st.annotationBySubtype)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k}:${v}`)
+        .join(', ')
+      const declaredOnlyTransp = st.transparencyDeclaredPages.filter(p => !st.transparencyUsedPages.includes(p))
+      const fmtPages = (arr: number[]) => (arr.length > 0 ? arr.slice(0, 12).map(p => `P${p}`).join(', ') + (arr.length > 12 ? '…' : '') : 'None')
+      headerLines.push(
+        `PDF Structure (KDP G202145060 · counts/types only, text/URLs/titles omitted): Encryption ${st.encryption} (permissions: ${st.permissions}) | Outlines/Bookmarks: ${st.outlineCount} | AcroForm terminal fields: ${st.acroFormFieldCount}${st.acroFormPresent && st.acroFormEmpty ? ' (empty AcroForm)' : ''} | XFA: ${st.xfa} | Annotations: ${st.annotationTotal}${subParts ? ` (${subParts}${st.linkedWidgetCount > 0 ? `; ${st.linkedWidgetCount} linked to AcroForm` : ''})` : ''} | OCG layers declared: ${st.ocgDeclaredCount} (used: ${fmtPages(st.ocgUsedPages)}) | Transparency used: ${fmtPages(st.transparencyUsedPages)} (declared-only: ${fmtPages(declaredOnlyTransp)})${st.partial ? ' | PARTIAL' : ''}`,
+      )
+    }
   }
   if (meta.coverMultiPageWarning) {
     headerLines.push(`Cover Warning: Loaded PDF has ${meta.totalPages} pages; KDP full-wrap covers must be 1 continuous spread page.`)
@@ -261,7 +291,7 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
     [
       'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus',
       ...(hasBoxes ? ['media_box_in\tcrop_box_in\ttrim_box_in\tbleed_box_in\tbox_sources\trotate_unit\tbox_flags'] : []),
-      ...(hasDeep ? ['unembedded_fonts\tlow_ppi_images\tmin_raster_ppi\tcoverage_gaps'] : []),
+      ...(hasDeep ? ['unembedded_fonts\tlow_ppi_images\tmin_raster_ppi\tannotations\ttransparency\tcoverage_gaps'] : []),
       'note',
     ].join('\t'),
   )
@@ -299,14 +329,21 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
           ...dp.unembeddedFontsSelectedOnly.map(f => `${f}(selected-only)`),
           ...dp.unembeddedFontsDeclaredOnly.map(f => `${f}(declared-only)`),
         ]
+        const transpState = dp.structure.transparencyUsed
+          ? 'USED'
+          : dp.structure.transparencyDeclared
+            ? 'DECLARED_ONLY'
+            : 'NONE'
         cols.push(
           unemb.length > 0 ? unemb.join(';') : 'none',
           String(dp.lowPpiCount),
           dp.minRasterPpi !== null ? String(dp.minRasterPpi) : 'N/A',
+          String(dp.structure.annotations.total),
+          transpState,
           dp.coverageGaps.length > 0 ? dp.coverageGaps.join(';') : 'NONE',
         )
       } else {
-        cols.push('UNSCANNED', 'UNSCANNED', 'N/A', 'UNSCANNED')
+        cols.push('UNSCANNED', 'UNSCANNED', 'N/A', 'UNSCANNED', 'UNSCANNED', 'UNSCANNED')
       }
     }
     cols.push(note)

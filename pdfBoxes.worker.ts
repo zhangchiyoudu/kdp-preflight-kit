@@ -27,7 +27,13 @@ self.onmessage = async (event: MessageEvent<StartMsg | CancelMsg>) => {
       : await inspectPdfBoxesFromBytes(bytes, opts)
     self.postMessage({ type: 'done', report })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to inspect PDF internals'
+    const rawMsg = err instanceof Error ? err.message : 'Failed to inspect PDF internals'
+    const isEncrypted =
+      (err instanceof Error && err.name === 'EncryptedPDFError') ||
+      /encrypted/i.test(rawMsg)
+    const message = isEncrypted
+      ? 'Encrypted or password-protected PDF detected (permissions: unknown). Amazon KDP requires unlocked, unencrypted PDFs — remove password/security restrictions and re-export.'
+      : `Could not parse PDF internals: ${rawMsg}`
     self.postMessage({ type: 'error', message })
   }
 }

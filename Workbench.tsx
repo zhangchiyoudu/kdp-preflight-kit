@@ -1358,6 +1358,7 @@ export default function Workbench({
               totalRasterPlacements: deepReport.totalRasterPlacements,
               totalMaskPlacements: deepReport.totalMaskPlacements,
               lowPpiCount: deepReport.lowPpiPlacements.length,
+              structure: deepReport.structure,
             }
           : null,
       }
@@ -1901,10 +1902,19 @@ export default function Workbench({
             boxFailedCount > 0 ? `${boxFailedCount} failed` : '',
           ].filter(Boolean).join(' · ')
           const deepIncompletePages = Boolean(deepReport && (deepReport.uncheckedPages > 0 || deepReport.inspectedPages < deepReport.totalPages))
-          const deepIsPartial = Boolean(deepReport && (deepReport.partial || deepIncompletePages || deepReport.hasCoverageGaps))
+          const deepIsPartial = Boolean(deepReport && (deepReport.partial || deepIncompletePages || deepReport.hasCoverageGaps || deepReport.structure.partial))
+          const st = deepReport?.structure ?? null
+          const structFlagsCount = st
+            ? (st.outlineCount > 0 ? 1 : 0) +
+              (st.annotationTotal > 0 ? 1 : 0) +
+              (st.acroFormFieldCount > 0 || st.xfa !== 'none' ? 1 : 0) +
+              (st.ocgDeclaredCount > 0 ? 1 : 0) +
+              (st.transparencyUsedPages.length > 0 ? 1 : 0)
+            : 0
           const deepIssueParts = [
             lowPpiCount > 0 ? `${lowPpiCount} low PPI` : '',
             unembeddedDrawnCount > 0 ? `${unembeddedDrawnCount} font${unembeddedDrawnCount === 1 ? '' : 's'}` : '',
+            structFlagsCount > 0 ? `${structFlagsCount} PDF flag${structFlagsCount === 1 ? '' : 's'}` : '',
             deepFailedCount > 0 ? `${deepFailedCount} failed` : '',
           ].filter(Boolean).join(' · ')
 
@@ -1939,7 +1949,7 @@ export default function Workbench({
                         ? `Partial · ${boxReport.inspectedPages}/${boxReport.totalPages} pages checked${boxIssueParts ? ` · ${boxIssueParts}` : ''}`
                         : (boxIssueParts || '✓ Pass')}
                   </span>
-                  <span className={'wb-strip-pill ' + (!deepReport ? '' : (lowPpiCount > 0 || unembeddedDrawnCount > 0 || deepFailedCount > 0) ? 'is-fail' : deepIsPartial ? 'is-warn' : 'is-ok')}>
+                  <span className={'wb-strip-pill ' + (!deepReport ? '' : (lowPpiCount > 0 || unembeddedDrawnCount > 0 || deepFailedCount > 0) ? 'is-fail' : (deepIsPartial || structFlagsCount > 0) ? 'is-warn' : 'is-ok')}>
                     Fonts &amp; images: {!deepReport
                       ? 'Not checked'
                       : deepIsPartial
@@ -2184,12 +2194,15 @@ export default function Workbench({
           )}
           {pdfBook && deepReport && (() => {
             const activeLowImages = activeDeepMeta ? activeDeepMeta.imagePlacements.filter(img => img.below300) : []
-            const hasDeepAlerts = unembeddedDrawnCount > 0 || lowPpiCount > 0 || Boolean(activeDeepMeta?.coverageGaps.length)
+            const st = deepReport.structure
+            const declaredOnlyTranspPages = st.transparencyDeclaredPages.filter(p => !st.transparencyUsedPages.includes(p))
+            const annotSubEntries = Object.entries(st.annotationBySubtype).sort(([a], [b]) => a.localeCompare(b))
+            const hasDeepAlerts = unembeddedDrawnCount > 0 || lowPpiCount > 0 || structFlagsCount > 0 || Boolean(activeDeepMeta?.coverageGaps.length)
             return (
-            <div className="wb-box-panel wb-deep-panel" aria-label="PDF fonts and embedded image PPI inspection">
+            <div className="wb-box-panel wb-deep-panel" aria-label="PDF fonts, embedded image PPI and structure inspection">
               <div className="wb-box-head">
                 <strong>
-                  Fonts &amp; Embedded Images ({deepReport.inspectedPages}/{deepReport.totalPages}p{deepReport.partial ? ' · Partial' : ''})
+                  Fonts, Images &amp; Structure ({deepReport.inspectedPages}/{deepReport.totalPages}p{deepReport.partial ? ' · Partial' : ''})
                   {' · '}
                   <span className={unembeddedDrawnCount > 0 ? 'wb-batch-warn' : deepIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>
                     {unembeddedDrawnCount} unembedded drawn font{unembeddedDrawnCount === 1 ? '' : 's'}
@@ -2200,6 +2213,10 @@ export default function Workbench({
                   {' · '}
                   <span className={lowPpiCount > 0 ? 'wb-batch-warn' : deepIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>
                     {lowPpiCount} image placement{lowPpiCount === 1 ? '' : 's'} &lt; 300 PPI
+                  </span>
+                  {' · '}
+                  <span className={structFlagsCount > 0 ? 'wb-batch-near' : deepIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>
+                    {structFlagsCount} KDP structure flag{structFlagsCount === 1 ? '' : 's'}
                   </span>
                   {' · '}
                   <span>{deepReport.totalRasterPlacements} raster / {deepReport.totalMaskPlacements} mask</span>
@@ -2227,7 +2244,48 @@ export default function Workbench({
                 </p>
               )}
               <details className="wb-tech-details" open={hasDeepAlerts}>
-                <summary>View font &amp; image details (P{activePdfMeta?.pageNumber ?? 1} · {deepReport.fonts.length} fonts)</summary>
+                <summary>View font, image &amp; structure details (P{activePdfMeta?.pageNumber ?? 1} · {deepReport.fonts.length} fonts · {structFlagsCount} structure flags)</summary>
+              <div className="wb-box-grid" style={{ marginTop: 8 }}>
+                <div className="wb-box-card">
+                  <strong>Bookmarks &amp; Annotations</strong>
+                  <code className={(st.outlineCount > 0 || st.annotationTotal > 0) ? 'wb-batch-near' : ''}>
+                    {st.outlineCount} outline{st.outlineCount === 1 ? '' : 's'} · {st.annotationTotal} annotation{st.annotationTotal === 1 ? '' : 's'}
+                  </code>
+                  <small>
+                    {annotSubEntries.length > 0
+                      ? `${annotSubEntries.map(([k, v]) => `${k}: ${v}`).join(', ')}${st.linkedWidgetCount > 0 ? ` (${st.linkedWidgetCount} linked to AcroForm)` : ''} · P${st.annotationPages.slice(0, 6).join(', P')}${st.annotationPages.length > 6 ? '…' : ''}`
+                      : 'No annotations or comments found (empty arrays ignored).'}
+                  </small>
+                </div>
+                <div className="wb-box-card">
+                  <strong>Forms (AcroForm / XFA)</strong>
+                  <code className={(st.acroFormFieldCount > 0 || st.xfa !== 'none') ? 'wb-batch-near' : ''}>
+                    {st.acroFormFieldCount} field{st.acroFormFieldCount === 1 ? '' : 's'} · XFA: {st.xfa}
+                  </code>
+                  <small>
+                    {st.acroFormPresent && st.acroFormEmpty
+                      ? 'Empty AcroForm container (0 fields, no XFA).'
+                      : (st.acroFormFieldCount > 0 || st.xfa !== 'none')
+                        ? 'KDP requires static print PDFs without interactive form fields.'
+                        : 'No interactive form fields or XFA packets found.'}
+                  </small>
+                </div>
+                <div className="wb-box-card">
+                  <strong>Layers (OCG) &amp; Transparency</strong>
+                  <code className={(st.ocgDeclaredCount > 0 || st.transparencyUsedPages.length > 0) ? 'wb-batch-near' : ''}>
+                    {st.ocgDeclaredCount} OCG declared · {st.transparencyUsedPages.length}p transparency used
+                  </code>
+                  <small>
+                    {st.ocgUsedPages.length > 0 ? `OCG used: P${st.ocgUsedPages.slice(0, 6).join(', P')}${st.ocgUsedPages.length > 6 ? '…' : ''}. ` : ''}
+                    {st.transparencyUsedPages.length > 0
+                      ? `Transparency used: P${st.transparencyUsedPages.slice(0, 6).join(', P')}${st.transparencyUsedPages.length > 6 ? '…' : ''}. `
+                      : ''}
+                    {declaredOnlyTranspPages.length > 0
+                      ? `Declared only (not drawn): P${declaredOnlyTranspPages.slice(0, 6).join(', P')}${declaredOnlyTranspPages.length > 6 ? '…' : ''}.`
+                      : (st.ocgDeclaredCount === 0 && st.transparencyUsedPages.length === 0 ? 'No OCG layers or active transparency detected.' : 'Flatten layers & transparency in your source app before upload.')}
+                  </small>
+                </div>
+              </div>
               {deepReport.fonts.length > 0 && (
                 <div className="wb-deep-list" style={{ marginTop: 8 }}>
                   {deepReport.fonts.map(f => {
@@ -2282,7 +2340,7 @@ export default function Workbench({
                 <p className="wb-box-note" style={{ marginTop: 8 }}>Page P{activePdfMeta?.pageNumber} was not included in the partial font/image scan.</p>
               )}
               <p className="wb-box-note" style={{ marginTop: 8 }}>
-                Scope: Checks PDF font embedding streams (KDP recommends full embedding and also accepts Embedded Subset; verify licensing &amp; missing glyphs separately) and per-placement raster PPI via CTM without decoding image pixels. Does not judge visual sharpness, compression artifacts, or inline/tiling/annotation artwork.
+                Scope: Checks PDF font embedding streams (KDP recommends full embedding and also accepts Embedded Subset; verify licensing &amp; missing glyphs separately), per-placement raster PPI via CTM without decoding image pixels, and KDP G202145060 print-readiness structure flags (bookmarks, annotations, AcroForm/XFA, OCG layers, declared vs. used transparency — counts and types only; comment bodies, URLs, bookmark titles, and field values are omitted). Does not rewrite PDFs or judge visual sharpness.
               </p>
               </details>
             </div>

@@ -2,7 +2,19 @@ import type { DeepBoxReport } from './pdfBoxParser'
 import type { DeepFontImageReport } from './pdfDeepAudit'
 
 export type { BoxSource, DeepBoxReport, DisplayRectIn, PageBoxFlag, PageBoxInspection, ParsedBox, RawRect } from './pdfBoxParser'
-export type { CoverageGap, DeepFontImageReport, FontAuditEntry, FontEmbedStatus, ImagePlacementEntry, ImagePlacementKind, PageDeepAudit } from './pdfDeepAudit'
+export type {
+  AnnotationBreakdown,
+  CoverageGap,
+  DeepFontImageReport,
+  FontAuditEntry,
+  FontEmbedStatus,
+  ImagePlacementEntry,
+  ImagePlacementKind,
+  PageDeepAudit,
+  PageStructureAudit,
+  PdfStructureSummary,
+  XfaKind,
+} from './pdfDeepAudit'
 
 export class BoxInspectorLoadError extends Error {
   constructor(message: string) {
