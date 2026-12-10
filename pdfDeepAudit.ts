@@ -470,7 +470,12 @@ function parseFormMatrix(formDict: PDFDict, context: PDFDocument['context']): Ma
 }
 
 type ActiveFontState = { refOrDict: unknown; resName: string } | null
-type GState = { ctm: Mat6; font: ActiveFontState }
+type GState = {
+  ctm: Mat6
+  font: ActiveFontState
+  fillTilingPattern: boolean
+  strokeTilingPattern: boolean
+}
 
 export async function inspectPdfFontsAndImagesFromBytes(
   bytes: Uint8Array,
@@ -685,12 +690,13 @@ export async function inspectPdfFontsAndImagesFromBytes(
         activeForms: Set<PDFStream>,
       ) => {
         const stack: GState[] = []
-        let state: GState = { ctm: initialCtm, font: null }
+        let state: GState = { ctm: initialCtm, font: null, fillTilingPattern: false, strokeTilingPattern: false }
         const fontMap = res ? lookupDict(res.get(PDFName.of('Font')), context) : undefined
         const xobjMap = res ? lookupDict(res.get(PDFName.of('XObject')), context) : undefined
         const patMap = res ? lookupDict(res.get(PDFName.of('Pattern')), context) : undefined
 
         const markCurrentFontDrawn = () => {
+          if (state.fillTilingPattern) gaps.add('TILING_PATTERN')
           if (!state.font) return
           const entry = registerFont(state.font.refOrDict, state.font.resName, pageNumber, 'used')
           if (entry.status === 'NOT_EMBEDDED') {
@@ -707,7 +713,14 @@ export async function inspectPdfFontsAndImagesFromBytes(
           if (!decoded) continue
           scanContentStream(decoded, budget, (op, operands) => {
             if (op === 'q') {
-              if (stack.length < MAX_Q_DEPTH) stack.push({ ctm: state.ctm, font: state.font })
+              if (stack.length < MAX_Q_DEPTH) {
+                stack.push({
+                  ctm: state.ctm,
+                  font: state.font,
+                  fillTilingPattern: state.fillTilingPattern,
+                  strokeTilingPattern: state.strokeTilingPattern,
+                })
+              }
             } else if (op === 'Q') {
               const prev = stack.pop()
               if (prev) state = prev
@@ -749,11 +762,28 @@ export async function inspectPdfFontsAndImagesFromBytes(
               if (last && last.type === 'arr' && last.hasNonEmptyStr) {
                 markCurrentFontDrawn()
               }
-            } else if ((op === 'scn' || op === 'SCN') && operands.length >= 1 && patMap) {
+            } else if (op === 'g' || op === 'rg' || op === 'k' || op === 'sc') {
+              state.fillTilingPattern = false
+            } else if (op === 'G' || op === 'RG' || op === 'K' || op === 'SC') {
+              state.strokeTilingPattern = false
+            } else if (op === 'cs') {
               const last = operands[operands.length - 1]
-              if (last.type === 'name' && isTilingPatternName(last.value, patMap)) {
-                gaps.add('TILING_PATTERN')
-              }
+              if (!(last?.type === 'name' && last.value === 'Pattern')) state.fillTilingPattern = false
+            } else if (op === 'CS') {
+              const last = operands[operands.length - 1]
+              if (!(last?.type === 'name' && last.value === 'Pattern')) state.strokeTilingPattern = false
+            } else if (op === 'scn') {
+              const last = operands[operands.length - 1]
+              state.fillTilingPattern = Boolean(last?.type === 'name' && isTilingPatternName(last.value, patMap))
+            } else if (op === 'SCN') {
+              const last = operands[operands.length - 1]
+              state.strokeTilingPattern = Boolean(last?.type === 'name' && isTilingPatternName(last.value, patMap))
+            } else if (op === 'f' || op === 'F' || op === 'f*') {
+              if (state.fillTilingPattern) gaps.add('TILING_PATTERN')
+            } else if (op === 'S' || op === 's') {
+              if (state.strokeTilingPattern) gaps.add('TILING_PATTERN')
+            } else if (op === 'B' || op === 'B*' || op === 'b' || op === 'b*') {
+              if (state.fillTilingPattern || state.strokeTilingPattern) gaps.add('TILING_PATTERN')
             } else if (op === 'Do' && operands.length >= 1 && xobjMap) {
               const nameTok = operands[operands.length - 1]
               if (nameTok.type !== 'name') return

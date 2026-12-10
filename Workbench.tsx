@@ -780,7 +780,114 @@ export default function Workbench({
     : imgBatchDiagnostics.filter(item => !item.pass).length
   const flaggedCount = nearCount + mismatchCount + failedReadCount
 
-  const visiblePdfBatch = flaggedOnly && flaggedCount > 0 ? pdfBatchDiagnostics.filter(i => !i.pass) : pdfBatchDiagnostics
+  // Unified cross-layer issue summary so page-size, print-box, font, and low-PPI issues are NEVER split across hidden sections.
+  type ActionableIssue = {
+    key: string
+    pageNumber: number
+    idx: number
+    severity: 'error' | 'warn'
+    label: string
+    chipTag: string
+  }
+  const boxByPageMap = new Map<number, PageBoxInspection>()
+  if (boxReport) {
+    for (const bp of boxReport.pages) boxByPageMap.set(bp.pageNumber, bp)
+  }
+  const deepByPageMap = new Map<number, PageDeepAudit>()
+  if (deepReport) {
+    for (const dp of deepReport.pages) deepByPageMap.set(dp.pageNumber, dp)
+  }
+
+  const actionableIssues: ActionableIssue[] = []
+  const pageExtraIssueTag = new Map<number, { severity: 'error' | 'warn'; tag: string }>()
+  if (pdfBook) {
+    for (const item of pdfBatchDiagnostics) {
+      const pNum = item.pageNumber
+      if (item.readError) {
+        actionableIssues.push({
+          key: `read-${pNum}`,
+          pageNumber: pNum,
+          idx: item.idx,
+          severity: 'error',
+          label: `Page ${pNum} could not be read (${item.readError}).`,
+          chipTag: '! Read err',
+        })
+      } else if (item.result && !item.pass) {
+        const d = item.result
+        const desc = d.missingBleed
+          ? `Page ${pNum} is missing 0.125″ outer bleed (${fmtIn(d.widthIn)}″ × ${fmtIn(d.heightIn)}″ vs ${fmtIn(geometry.width)}″ × ${fmtIn(geometry.height)}″).`
+          : d.looksLikeSpread
+            ? `Page ${pNum} looks like a 2-page spread (${fmtIn(d.widthIn)}″ × ${fmtIn(d.heightIn)}″) — KDP expects single pages.`
+            : Math.abs(d.widthDelta) >= Math.abs(d.heightDelta)
+              ? `Page ${pNum} is ${fmtDelta(d.widthDelta)} ${d.widthDelta > 0 ? 'wider' : 'narrower'} than target (${fmtIn(d.widthIn)}″ × ${fmtIn(d.heightIn)}″).`
+              : `Page ${pNum} is ${fmtDelta(d.heightDelta)} ${d.heightDelta > 0 ? 'taller' : 'shorter'} than target (${fmtIn(d.widthIn)}″ × ${fmtIn(d.heightIn)}″).`
+        actionableIssues.push({
+          key: `size-${pNum}`,
+          pageNumber: pNum,
+          idx: item.idx,
+          severity: d.nearMatch ? 'warn' : 'error',
+          label: desc,
+          chipTag: pdfFlagLabel(d),
+        })
+      }
+      const bp = boxByPageMap.get(pNum)
+      if (bp && bp.severity !== 'ok') {
+        const isErr = bp.severity === 'error'
+        actionableIssues.push({
+          key: `box-${pNum}`,
+          pageNumber: pNum,
+          idx: item.idx,
+          severity: isErr ? 'error' : 'warn',
+          label: isErr
+            ? `Page ${pNum} has a PDF page-box error (${bp.flags.join(', ')}).`
+            : `Page ${pNum} has a larger MediaBox (${bp.mediaBox.widthIn}×${bp.mediaBox.heightIn}″) hidden behind CropBox.`,
+          chipTag: isErr ? '! Box err' : '~ Hidden box',
+        })
+        if (!pageExtraIssueTag.has(pNum) || isErr) {
+          pageExtraIssueTag.set(pNum, { severity: isErr ? 'error' : 'warn', tag: isErr ? '! Box err' : '~ Hidden box' })
+        }
+      }
+      const dp = deepByPageMap.get(pNum)
+      if (dp) {
+        if (dp.lowPpiCount > 0 && dp.minRasterPpi !== null) {
+          const worst = dp.imagePlacements.find(img => img.below300)
+          const sizeNote = worst && worst.printedWidthIn !== null && worst.printedHeightIn !== null
+            ? ` at ${fmtIn(worst.printedWidthIn)}″ × ${fmtIn(worst.printedHeightIn)}″`
+            : ''
+          actionableIssues.push({
+            key: `ppi-${pNum}`,
+            pageNumber: pNum,
+            idx: item.idx,
+            severity: 'error',
+            label: `Page ${pNum} has a ${dp.minRasterPpi} PPI image${sizeNote} — use a higher-resolution image or print it smaller.`,
+            chipTag: `! ${dp.minRasterPpi} PPI`,
+          })
+          pageExtraIssueTag.set(pNum, { severity: 'error', tag: `! ${dp.minRasterPpi} PPI` })
+        }
+        if (dp.unembeddedFontsUsed.length > 0) {
+          actionableIssues.push({
+            key: `font-${pNum}`,
+            pageNumber: pNum,
+            idx: item.idx,
+            severity: 'error',
+            label: `Page ${pNum} draws unembedded font ${dp.unembeddedFontsUsed.join(', ')} — embed fonts before uploading to KDP.`,
+            chipTag: '! Font',
+          })
+          if (!pageExtraIssueTag.has(pNum)) {
+            pageExtraIssueTag.set(pNum, { severity: 'error', tag: '! Font' })
+          }
+        }
+      }
+    }
+  }
+
+  const unifiedFlaggedPages = new Set(actionableIssues.map(a => a.pageNumber))
+  const unifiedIssuePageCount = pdfBook ? unifiedFlaggedPages.size : flaggedCount
+  const firstActionableIssue = actionableIssues[0] ?? null
+
+  const visiblePdfBatch = flaggedOnly && unifiedIssuePageCount > 0
+    ? pdfBatchDiagnostics.filter(i => unifiedFlaggedPages.has(i.pageNumber))
+    : pdfBatchDiagnostics
   const visibleImgBatch = flaggedOnly && flaggedCount > 0 ? imgBatchDiagnostics.filter(i => !i.pass) : imgBatchDiagnostics
 
   useEffect(() => {
@@ -879,8 +986,8 @@ export default function Workbench({
   }, [pdfBook, activePdfMeta?.pageNumber, activePdfMeta?.readError])
 
   useEffect(() => {
-    if (flaggedCount === 0 && flaggedOnly) setFlaggedOnly(false)
-  }, [flaggedCount, flaggedOnly])
+    if (unifiedIssuePageCount === 0 && flaggedOnly) setFlaggedOnly(false)
+  }, [unifiedIssuePageCount, flaggedOnly])
 
   useEffect(() => {
     if (!pageValidation.valid && sharePreviewOpen) setSharePreviewOpen(false)
@@ -1712,12 +1819,21 @@ export default function Workbench({
             )}
           </div>
         )}
-        {(pdfBook || batch.length > 1) && <div className="wb-batch" aria-label="Multi-page preflight summary">
+        {(pdfBook || batch.length > 1) && (() => {
+          const boxErrors = boxReport ? boxReport.pages.filter(p => p.severity === 'error').length : 0
+          const boxAdvisories = boxReport ? boxReport.pages.filter(p => p.severity === 'advisory').length : 0
+          const unembeddedDrawnCount = deepReport ? deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0).length : 0
+          const unembeddedUnusedCount = deepReport ? deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length === 0).length : 0
+          const lowPpiCount = deepReport ? deepReport.lowPpiPlacements.length : 0
+          const exportMenuRefClose = (el: HTMLElement | null) => {
+            el?.closest('details')?.removeAttribute('open')
+          }
+          return <div className="wb-batch" aria-label="Multi-page preflight summary">
           <div className="wb-batch-head">
             <div className="wb-batch-summary">
               <strong>
                 {pdfBook
-                  ? `PDF page-dimension check · ${pdfBook.inspectedPages}/${pdfBook.totalPages} pages${pdfBook.partial ? ' (Partial)' : ''}`
+                  ? `PDF check · ${pdfBook.inspectedPages}/${pdfBook.totalPages} pages${pdfBook.partial ? ' (Partial)' : ''}`
                   : `Batch check · ${batch.length} pages`}
                 {' · '}{totalChecked - flaggedCount} {pdfBook ? 'exact' : 'pass'}
                 {nearCount > 0 && <>{' · '}<span className="wb-batch-near">{nearCount} near</span></>}
@@ -1729,6 +1845,19 @@ export default function Workbench({
                   <>{' · '}<span className="wb-batch-warn">{pdfBook.uncheckedPages} unchecked (P{pdfBook.inspectedPages + 1}–P{pdfBook.totalPages})</span></>
                 )}
               </strong>
+              {pdfBook && (
+                <div className="wb-status-strip" aria-label="Completed check status">
+                  <span className={'wb-strip-pill ' + (flaggedCount > 0 ? (mismatchCount + failedReadCount > 0 ? 'is-fail' : 'is-warn') : 'is-ok')}>
+                    Page size: {flaggedCount === 0 ? '✓ Exact' : `${flaggedCount} issue${flaggedCount === 1 ? '' : 's'}`}
+                  </span>
+                  <span className={'wb-strip-pill ' + (!boxReport ? '' : boxErrors > 0 ? 'is-fail' : boxAdvisories > 0 ? 'is-warn' : 'is-ok')}>
+                    Print boxes: {!boxReport ? 'Not checked' : boxErrors > 0 ? `${boxErrors} error${boxErrors === 1 ? '' : 's'}` : boxAdvisories > 0 ? `${boxAdvisories} advisory` : '✓ Pass'}
+                  </span>
+                  <span className={'wb-strip-pill ' + (!deepReport ? '' : (lowPpiCount > 0 || unembeddedDrawnCount > 0) ? 'is-fail' : deepReport.partial ? 'is-warn' : 'is-ok')}>
+                    Fonts &amp; images: {!deepReport ? 'Not checked' : (lowPpiCount === 0 && unembeddedDrawnCount === 0) ? (deepReport.partial ? 'Partial · 0 issues' : '✓ Pass') : [lowPpiCount > 0 ? `${lowPpiCount} low PPI` : '', unembeddedDrawnCount > 0 ? `${unembeddedDrawnCount} font${unembeddedDrawnCount === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+              )}
               <span className={'wb-eligibility ' + (!pageValidation.valid || coverMultiPageWarning ? 'wb-batch-warn' : 'wb-batch-ok')}>
                 {coverMultiPageWarning && pdfBook
                   ? `Cover file check: multi-page PDF (${pdfBook.totalPages}p) — KDP requires 1 continuous cover spread (spine kept at ${pages}p)`
@@ -1739,43 +1868,77 @@ export default function Workbench({
                       : `Binding eligibility: ✓ ${pages}p within KDP ${pageValidation.min}–${pageValidation.max}p range`}
               </span>
             </div>
-            <div className="wb-batch-actions">
-              {flaggedCount > 0 && <button type="button" className="wb-batch-filter" onClick={() => setFlaggedOnly(v => !v)}>{flaggedOnly ? `Show all (${totalChecked})` : `Show issues only (${flaggedCount})`}</button>}
+            <details className="wb-export-menu">
+              <summary>Export &amp; share ▾</summary>
+              <div className="wb-export-popover">
+                <button type="button" onClick={e => { downloadLocalReport('csv'); exportMenuRefClose(e.currentTarget) }}>Export CSV (offline)</button>
+                <button type="button" onClick={e => { downloadLocalReport('txt'); exportMenuRefClose(e.currentTarget) }}>Export TXT (offline)</button>
+                <button type="button" onClick={e => { void copyAuditSummary(); exportMenuRefClose(e.currentTarget) }}>Copy detailed report</button>
+                <button
+                  type="button"
+                  disabled={!pageValidation.valid}
+                  title={!pageValidation.valid ? 'Fix out-of-range page count above before generating a reproducible share link' : 'Preview and copy anonymous check summary + preset link'}
+                  onClick={e => { setSharePreviewOpen(v => !v); exportMenuRefClose(e.currentTarget) }}
+                >
+                  {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
+                </button>
+              </div>
+            </details>
+          </div>
+          {pdfBook && actionableIssues.length > 0 && (
+            <div className="wb-action-list" aria-label="Actionable issues to review">
+              {actionableIssues.slice(0, 5).map(issue => (
+                <div key={issue.key} className="wb-action-item">
+                  <span>{issue.label}</span>
+                  <button type="button" onClick={() => { setActiveIndex(issue.idx); setExportStatus('') }}>
+                    Review page {issue.pageNumber}
+                  </button>
+                </div>
+              ))}
+              {actionableIssues.length > 5 && (
+                <small style={{ color: '#55645c', fontSize: 11.5 }}>
+                  + {actionableIssues.length - 5} more issue{actionableIssues.length - 5 === 1 ? '' : 's'} — use “Show issues only” below to step through all flagged pages.
+                </small>
+              )}
+            </div>
+          )}
+          <div className="wb-check-actions">
+            {pdfBook && firstActionableIssue && (
               <button
                 type="button"
-                className="wb-batch-filter"
-                disabled={!pageValidation.valid}
-                title={!pageValidation.valid ? 'Fix out-of-range page count above before generating a reproducible share link' : 'Preview and copy anonymous check summary + preset link'}
-                onClick={() => setSharePreviewOpen(v => !v)}
+                className="wb-primary-review"
+                onClick={() => { setActiveIndex(firstActionableIssue.idx); setExportStatus('') }}
               >
-                {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
+                Review page {firstActionableIssue.pageNumber}
               </button>
-              {pdfBook && (
-                <>
-                  <button
-                    type="button"
-                    className="wb-batch-filter"
-                    disabled={Boolean(boxProgress)}
-                    onClick={() => { void runDeepBoxInspection() }}
-                    title="Inspect MediaBox, CropBox, TrimBox, BleedBox, Rotate & UserUnit locally in a Web Worker"
-                  >
-                    {boxProgress ? 'Scanning boxes…' : boxReport ? 'Re-scan print boxes' : 'Inspect print boxes'}
-                  </button>
-                  <button
-                    type="button"
-                    className="wb-batch-filter"
-                    disabled={Boolean(deepProgress)}
-                    onClick={() => { void runDeepFontImageAudit() }}
-                    title="Inspect PDF font embedding and per-placement embedded raster image effective PPI locally in a Web Worker"
-                  >
-                    {deepProgress ? 'Scanning fonts/PPI…' : deepReport ? 'Re-scan fonts & PPI' : 'Inspect fonts & image PPI'}
-                  </button>
-                </>
-              )}
-              <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('csv')}>Export CSV</button>
-              <button type="button" className="wb-batch-filter" onClick={() => downloadLocalReport('txt')}>Export TXT</button>
-              <button type="button" className="wb-batch-filter" onClick={() => { void copyAuditSummary() }}>Copy detailed report</button>
-            </div>
+            )}
+            {pdfBook && (
+              <>
+                <button
+                  type="button"
+                  className="wb-batch-filter"
+                  disabled={Boolean(boxProgress)}
+                  onClick={() => { void runDeepBoxInspection() }}
+                  title="Inspect MediaBox, CropBox, TrimBox, BleedBox, Rotate & UserUnit locally in a Web Worker"
+                >
+                  {boxProgress ? 'Checking print boxes…' : boxReport ? 'Re-check print boxes' : 'Check print boxes'}
+                </button>
+                <button
+                  type="button"
+                  className="wb-batch-filter"
+                  disabled={Boolean(deepProgress)}
+                  onClick={() => { void runDeepFontImageAudit() }}
+                  title="Inspect PDF font embedding and per-placement embedded raster image effective PPI locally in a Web Worker"
+                >
+                  {deepProgress ? 'Checking fonts & images…' : deepReport ? 'Re-check fonts & images' : 'Check fonts & images'}
+                </button>
+              </>
+            )}
+            {unifiedIssuePageCount > 0 && (
+              <button type="button" className="wb-batch-filter" onClick={() => setFlaggedOnly(v => !v)}>
+                {flaggedOnly ? `Show all (${totalChecked})` : `Show issues only (${unifiedIssuePageCount})`}
+              </button>
+            )}
           </div>
           {sharePreviewOpen && (
             <div className="wb-share-preview">
@@ -1788,16 +1951,29 @@ export default function Workbench({
           )}
           <div className="wb-batch-list" role="list">
             {pdfBook
-              ? visiblePdfBatch.map(({ pageNumber, idx, result, readError, pass, near }) => <button key={pageNumber} type="button" role="listitem"
-                  aria-current={idx === activeIndex ? 'page' : undefined}
-                  className={'wb-page-chip ' + (pass ? 'wb-chip-pass' : near ? 'wb-chip-warn' : 'wb-chip-fail') + (idx === activeIndex ? ' wb-chip-active' : '')}
-                  onClick={() => { setActiveIndex(idx); setExportStatus('') }}
-                  title={readError || !result
-                    ? `Page ${pageNumber} · ${readError ?? 'Failed to read'}`
-                    : `Page ${pageNumber} · ${fmtIn(result.widthIn)}" × ${fmtIn(result.heightIn)}" (Δ ${fmtDelta(result.widthDelta)} W, ${fmtDelta(result.heightDelta)} H)`}>
-                  <span>P{pageNumber}</span>
-                  <small>{readError || !result ? '! Read err' : pdfFlagLabel(result)}</small>
-                </button>)
+              ? visiblePdfBatch.map(({ pageNumber, idx, result, readError, pass, near }) => {
+                  const extra = pageExtraIssueTag.get(pageNumber)
+                  const chipClass = !pass
+                    ? (near ? 'wb-chip-warn' : 'wb-chip-fail')
+                    : extra
+                      ? (extra.severity === 'error' ? 'wb-chip-fail' : 'wb-chip-warn')
+                      : 'wb-chip-pass'
+                  const chipLabel = readError || !result
+                    ? '! Read err'
+                    : !pass
+                      ? pdfFlagLabel(result)
+                      : extra ? extra.tag : '✓ Exact'
+                  return <button key={pageNumber} type="button" role="listitem"
+                    aria-current={idx === activeIndex ? 'page' : undefined}
+                    className={'wb-page-chip ' + chipClass + (idx === activeIndex ? ' wb-chip-active' : '')}
+                    onClick={() => { setActiveIndex(idx); setExportStatus('') }}
+                    title={readError || !result
+                      ? `Page ${pageNumber} · ${readError ?? 'Failed to read'}`
+                      : `Page ${pageNumber} · ${fmtIn(result.widthIn)}" × ${fmtIn(result.heightIn)}" (Δ ${fmtDelta(result.widthDelta)} W, ${fmtDelta(result.heightDelta)} H)${extra ? ` · ${extra.tag}` : ''}`}>
+                    <span>P{pageNumber}</span>
+                    <small>{chipLabel}</small>
+                  </button>
+                })
               : visibleImgBatch.map(({ page, idx, result, pass }) => <button key={page.id} type="button" role="listitem"
                   aria-current={idx === activeIndex ? 'page' : undefined}
                   className={'wb-page-chip ' + (pass ? 'wb-chip-pass' : 'wb-chip-fail') + (idx === activeIndex ? ' wb-chip-active' : '')}
@@ -1811,14 +1987,14 @@ export default function Workbench({
             <div className="wb-box-panel" aria-label="PDF print page boxes inspection">
               <div className="wb-box-head">
                 <strong>
-                  Layer 2 · Print Page Boxes ({boxReport.inspectedPages}/{boxReport.totalPages}p{boxReport.partial ? ' · Partial' : ''})
+                  Print Page Boxes ({boxReport.inspectedPages}/{boxReport.totalPages}p{boxReport.partial ? ' · Partial' : ''})
                   {' · '}
-                  <span className={boxReport.pages.some(p => p.severity === 'error') ? 'wb-batch-warn' : 'wb-batch-ok'}>
-                    {boxReport.pages.filter(p => p.severity === 'error').length} box errors
+                  <span className={boxErrors > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                    {boxErrors} box error{boxErrors === 1 ? '' : 's'}
                   </span>
                   {' · '}
-                  <span className={boxReport.pages.some(p => p.severity === 'advisory') ? 'wb-batch-near' : 'wb-batch-ok'}>
-                    {boxReport.pages.filter(p => p.severity === 'advisory').length} hidden MediaBox advisories
+                  <span className={boxAdvisories > 0 ? 'wb-batch-near' : 'wb-batch-ok'}>
+                    {boxAdvisories} hidden MediaBox advisor{boxAdvisories === 1 ? 'y' : 'ies'}
                   </span>
                 </strong>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
@@ -1826,6 +2002,8 @@ export default function Workbench({
                   Overlay boxes on preview
                 </label>
               </div>
+              <details className="wb-tech-details" open={boxErrors > 0 || boxAdvisories > 0}>
+                <summary>View print boxes (P{activePdfMeta?.pageNumber ?? 1} coordinates &amp; sources)</summary>
               {activeBoxMeta ? (() => {
                 const trimDeltaW = activeBoxMeta.trimBox.source !== 'invalid' ? Number((activeBoxMeta.trimBox.widthIn - activeTrim.width).toFixed(4)) : 0
                 const trimDeltaH = activeBoxMeta.trimBox.source !== 'invalid' ? Number((activeBoxMeta.trimBox.heightIn - activeTrim.height).toFixed(4)) : 0
@@ -1843,7 +2021,7 @@ export default function Workbench({
                 const fmtRaw = (raw: [number, number, number, number] | null) =>
                   raw ? `[${raw.map(n => Number(n.toFixed(2))).join(', ')}]` : 'N/A'
                 return <>
-                  <div className="wb-box-grid">
+                  <div className="wb-box-grid" style={{ marginTop: 8 }}>
                     <div className="wb-box-card">
                       <strong><i className="wb-box-swatch" style={{ background: '#475569' }} />MediaBox ({activeBoxMeta.mediaBox.source})</strong>
                       <code>{activeBoxMeta.mediaBox.source === 'invalid' ? 'INVALID' : `${activeBoxMeta.mediaBox.widthIn.toFixed(4)}″ × ${activeBoxMeta.mediaBox.heightIn.toFixed(4)}″`}</code>
@@ -1869,26 +2047,27 @@ export default function Workbench({
                       </small>
                     </div>
                   </div>
-                  <p className={'wb-box-note ' + (activeBoxMeta.severity === 'error' ? 'wb-box-warn' : activeBoxMeta.severity === 'advisory' ? 'wb-box-advisory' : '')}>
+                  <p className={'wb-box-note ' + (activeBoxMeta.severity === 'error' ? 'wb-box-warn' : activeBoxMeta.severity === 'advisory' ? 'wb-box-advisory' : '')} style={{ marginTop: 8 }}>
                     <strong>P{activeBoxMeta.pageNumber}</strong> (Rotate {activeBoxMeta.rotate}° [{activeBoxMeta.rotateSource}] · UserUnit {activeBoxMeta.userUnit} [{activeBoxMeta.userUnitSource}]): {activeBoxMeta.summary}
                   </p>
-                  <p className="wb-box-note">
+                  <p className="wb-box-note" style={{ marginTop: 4 }}>
                     Note: Page-box coordinates measure PDF geometry only — they cannot verify whether artwork fills the bleed area or guarantee KDP acceptance. Turn off printer/crop marks in InDesign/Canva and inspect final files in KDP Print Previewer.
                   </p>
                 </>
               })() : (
-                <p className="wb-box-note">Page P{activePdfMeta?.pageNumber} was not included in the partial print-box scan. Click “Re-scan print boxes” to inspect all pages.</p>
+                <p className="wb-box-note">Page P{activePdfMeta?.pageNumber} was not included in the partial print-box scan. Click “Re-check print boxes” to inspect all pages.</p>
               )}
+              </details>
             </div>
           )}
           {pdfBook && deepReport && (() => {
-            const unembeddedDrawnCount = deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0).length
-            const unembeddedUnusedCount = deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length === 0).length
+            const activeLowImages = activeDeepMeta ? activeDeepMeta.imagePlacements.filter(img => img.below300) : []
+            const hasDeepAlerts = unembeddedDrawnCount > 0 || lowPpiCount > 0 || Boolean(activeDeepMeta?.coverageGaps.length)
             return (
             <div className="wb-box-panel wb-deep-panel" aria-label="PDF fonts and embedded image PPI inspection">
               <div className="wb-box-head">
                 <strong>
-                  Layer 3 · Fonts &amp; Embedded Image PPI ({deepReport.inspectedPages}/{deepReport.totalPages}p{deepReport.partial ? ' · Partial' : ''})
+                  Fonts &amp; Embedded Images ({deepReport.inspectedPages}/{deepReport.totalPages}p{deepReport.partial ? ' · Partial' : ''})
                   {' · '}
                   <span className={unembeddedDrawnCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
                     {unembeddedDrawnCount} unembedded drawn font{unembeddedDrawnCount === 1 ? '' : 's'}
@@ -1897,15 +2076,35 @@ export default function Workbench({
                     <>{' · '}<span className="wb-batch-near">{unembeddedUnusedCount} unused unembedded</span></>
                   )}
                   {' · '}
-                  <span className={deepReport.lowPpiPlacements.length > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
-                    {deepReport.lowPpiPlacements.length} image placement{deepReport.lowPpiPlacements.length === 1 ? '' : 's'} &lt; 300 PPI
+                  <span className={lowPpiCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                    {lowPpiCount} image placement{lowPpiCount === 1 ? '' : 's'} &lt; 300 PPI
                   </span>
                   {' · '}
                   <span>{deepReport.totalRasterPlacements} raster / {deepReport.totalMaskPlacements} mask</span>
                 </strong>
               </div>
+              {activeLowImages.length > 0 && (
+                <div className="wb-box-grid">
+                  {activeLowImages.map((img, idx) => (
+                    <div key={`low-${img.resourceName}-${idx}`} className="wb-box-card" style={{ borderColor: '#cf8f7d', background: '#fff9f5' }}>
+                      <strong className="wb-batch-warn">
+                        Page {img.pageNumber} · {img.minPpi} PPI{img.printedWidthIn !== null && img.printedHeightIn !== null ? ` at ${fmtIn(img.printedWidthIn)}″ × ${fmtIn(img.printedHeightIn)}″` : ''}
+                      </strong>
+                      <code>{img.ppiX} × {img.ppiY} PPI (&lt; 300) · {img.pixelWidth}×{img.pixelHeight} px</code>
+                      <small>Use a higher-resolution image or print it smaller.</small>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {activeDeepMeta && activeDeepMeta.coverageGaps.length > 0 && (
+                <p className="wb-box-note wb-box-advisory">
+                  P{activeDeepMeta.pageNumber} coverage gaps (report marked PARTIAL): {activeDeepMeta.coverageGaps.join(', ')}.
+                </p>
+              )}
+              <details className="wb-tech-details" open={hasDeepAlerts}>
+                <summary>View font &amp; image details (P{activePdfMeta?.pageNumber ?? 1} · {deepReport.fonts.length} fonts)</summary>
               {deepReport.fonts.length > 0 && (
-                <div className="wb-deep-list">
+                <div className="wb-deep-list" style={{ marginTop: 8 }}>
                   {deepReport.fonts.map(f => {
                     const isDrawnAlert = f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0
                     return (
@@ -1928,82 +2127,59 @@ export default function Workbench({
                   })}
                 </div>
               )}
-              {deepReport.lowPpiPlacements.length > 0 && (
-                <div className="wb-deep-jumps">
-                  <strong style={{ fontSize: 11.5 }}>Pages with embedded images &lt; 300 PPI:</strong>
-                  {Array.from(new Set(deepReport.lowPpiPlacements.map(p => p.pageNumber))).slice(0, 16).map(pNum => (
-                    <button
-                      key={pNum}
-                      type="button"
-                      className="wb-batch-filter"
-                      onClick={() => {
-                        const idx = pdfBook.pages.findIndex(pg => pg.pageNumber === pNum)
-                        if (idx >= 0) setActiveIndex(idx)
-                      }}
-                    >
-                      Jump P{pNum}
-                    </button>
-                  ))}
-                </div>
-              )}
               {activeDeepMeta ? (
-                <>
-                  {activeDeepMeta.imagePlacements.length > 0 ? (
-                    <div className="wb-box-grid">
-                      {activeDeepMeta.imagePlacements.map((img, idx) => (
-                        <div key={`${img.resourceName}-${idx}`} className="wb-box-card">
-                          <strong>
-                            P{img.pageNumber} · /{img.resourceName} ({img.kind})
-                          </strong>
-                          <code className={img.below300 ? 'wb-batch-warn' : ''}>
-                            {img.singular
-                              ? 'UNKNOWN (singular matrix)'
-                              : `${img.ppiX} × ${img.ppiY} PPI${img.below300 ? ' (< 300)' : ''}`}
-                          </code>
-                          <small>
-                            {img.pixelWidth}×{img.pixelHeight} px
-                            {img.printedWidthIn !== null && img.printedHeightIn !== null
-                              ? ` @ ${img.printedWidthIn}″ × ${img.printedHeightIn}″`
-                              : ''}
-                            {img.sheared ? ' · sheared' : ''}
-                          </small>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="wb-box-note">P{activeDeepMeta.pageNumber}: No image XObject placements found in page content stream.</p>
-                  )}
-                  {activeDeepMeta.coverageGaps.length > 0 && (
-                    <p className="wb-box-note wb-box-advisory">
-                      P{activeDeepMeta.pageNumber} coverage gaps (report marked PARTIAL): {activeDeepMeta.coverageGaps.join(', ')}.
-                    </p>
-                  )}
-                </>
+                activeDeepMeta.imagePlacements.length > 0 ? (
+                  <div className="wb-box-grid" style={{ marginTop: 8 }}>
+                    {activeDeepMeta.imagePlacements.map((img, idx) => (
+                      <div key={`${img.resourceName}-${idx}`} className="wb-box-card">
+                        <strong>
+                          P{img.pageNumber} · /{img.resourceName} ({img.kind})
+                        </strong>
+                        <code className={img.below300 ? 'wb-batch-warn' : ''}>
+                          {img.singular
+                            ? 'UNKNOWN (singular matrix)'
+                            : `${img.ppiX} × ${img.ppiY} PPI${img.below300 ? ' (< 300)' : ''}`}
+                        </code>
+                        <small>
+                          {img.pixelWidth}×{img.pixelHeight} px
+                          {img.printedWidthIn !== null && img.printedHeightIn !== null
+                            ? ` @ ${img.printedWidthIn}″ × ${img.printedHeightIn}″`
+                            : ''}
+                          {img.sheared ? ' · sheared' : ''}
+                        </small>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="wb-box-note" style={{ marginTop: 8 }}>P{activeDeepMeta.pageNumber}: No image XObject placements found in page content stream.</p>
+                )
               ) : (
-                <p className="wb-box-note">Page P{activePdfMeta?.pageNumber} was not included in the partial font/image scan.</p>
+                <p className="wb-box-note" style={{ marginTop: 8 }}>Page P{activePdfMeta?.pageNumber} was not included in the partial font/image scan.</p>
               )}
-              <p className="wb-box-note">
+              <p className="wb-box-note" style={{ marginTop: 8 }}>
                 Scope: Checks PDF font embedding streams (KDP recommends full embedding and also accepts Embedded Subset; verify licensing &amp; missing glyphs separately) and per-placement raster PPI via CTM without decoding image pixels. Does not judge visual sharpness, compression artifacts, or inline/tiling/annotation artwork.
               </p>
+              </details>
             </div>
             )
           })()}
           {flaggedCount > 0 && (
             <div className="wb-batch-upsell">
               <span>
-                Found {flaggedCount} page{flaggedCount === 1 ? '' : 's'} differing from your target KDP dimensions (page-dimension check only; page-box adjustments require existing bleed artwork).
+                Page-size mismatch on {flaggedCount} page{flaggedCount === 1 ? '' : 's'} (planned tool: page-box calibration when existing bleed artwork is present).
               </span>
               <button
                 type="button"
                 className="wb-upsell-btn"
                 onClick={() => onRequestWaitlist ? onRequestWaitlist('pdf') : document.getElementById('founder')?.scrollIntoView({ behavior: 'smooth' })}
               >
-                Notify me when page-box calibration &amp; export is ready →
+                Join free waitlist for page-box calibration →
               </button>
-              <small>Planned price: $19 per book. No payment today.</small>
+              <small>Planned feature · $19 per book · No payment today.</small>
             </div>
           )}
-        </div>}
+        </div>
+        })()}
         {exportStatus && <p role="status" className="wb-exported">✓ {exportStatus}</p>}
         {combinedAlert && <p role="alert" className="wb-error">{combinedAlert}</p>}
         <div className="wb-details">
