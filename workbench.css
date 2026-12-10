@@ -53,6 +53,7 @@
 .wb-exported { margin:0; padding:10px 18px 0; color:#25533b; font-size:12px; font-weight:600; }
 .wb-batch { padding:12px 18px; background:#f7f5eb; border-bottom:1px solid #cbd0c1; }
 .wb-batch-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px; font-size:12px; }
+.wb-batch-actions { display:flex; flex-wrap:wrap; gap:6px; }
 .wb-batch-warn { color:#963c2b; }
 .wb-batch-ok { color:#25533b; }
 .wb-batch-filter { border:1px solid #9ba89a; border-radius:3px; padding:3px 9px; background:#fffdf6; color:#193c32; font-size:11px; font-weight:600; }

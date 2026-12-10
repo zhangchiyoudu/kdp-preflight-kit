@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
-import { diagnose, pageGeometry, trims } from './geometry'
-import type { Geometry, PageView, Trim } from './geometry'
+import { diagnose, pageGeometry, paperStocks, trims } from './geometry'
+import type { Geometry, PageView, PaperStock, Trim } from './geometry'
 import sampleUrl from './sample.svg'
 import './workbench.css'
 
+export type WorkbenchPreset = { trimId: Trim['id']; view: PageView; token: number }
 type Guides = { trim: boolean; safe: boolean; gutter: boolean }
 type Artwork = { image: HTMLImageElement; name: string; sample: boolean }
 type BatchPage = { id: string; name: string; image: HTMLImageElement; url: string }
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 const maxBatchPages = 60
 const numberPair = (w: number, h: number) => `${w} × ${h}`
+const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
 
 function loadImageFile(file: File, index: number): Promise<BatchPage | null> {
   return new Promise(resolve => {
@@ -39,6 +41,78 @@ function drawSheetInches(
     const w = image.naturalWidth * fill
     const h = image.naturalHeight * fill
     ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h)
+  }
+  if (view === 'cover') {
+    const { trimWidth, spineWidth } = geometry
+    const spineX = bleed + trimWidth
+    if (guides.trim && bleed) {
+      ctx.fillStyle = 'rgba(207,51,37,.56)'
+      ctx.fillRect(0, 0, width, bleed)
+      ctx.fillRect(0, height - bleed, width, bleed)
+      ctx.fillRect(0, bleed, bleed, height - 2 * bleed)
+      ctx.fillRect(width - bleed, bleed, bleed, height - 2 * bleed)
+      ctx.strokeStyle = '#b3342d'
+      ctx.lineWidth = 1.4 * pixelRatio / scale
+      ctx.strokeRect(bleed, bleed, width - 2 * bleed, height - 2 * bleed)
+    }
+    if (guides.gutter) {
+      const bandWidth = Math.max(spineWidth, 0.04)
+      const bandX = spineX + (spineWidth - bandWidth) / 2
+      ctx.fillStyle = 'rgba(24,62,57,.28)'
+      ctx.fillRect(bandX, 0, bandWidth, height)
+      ctx.strokeStyle = '#193c32'
+      ctx.lineWidth = 1.2 * pixelRatio / scale
+      ctx.setLineDash([0.1, 0.08])
+      ctx.beginPath()
+      ctx.moveTo(spineX, 0)
+      ctx.lineTo(spineX, height)
+      ctx.moveTo(spineX + spineWidth, 0)
+      ctx.lineTo(spineX + spineWidth, height)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+    if (guides.safe) {
+      const inset = 0.125
+      const coverPanels = [
+        { x: bleed + inset, w: trimWidth - 2 * inset },
+        { x: spineX + spineWidth + inset, w: trimWidth - 2 * inset },
+      ]
+      for (const panel of coverPanels) {
+        const safeY = bleed + inset
+        const safeH = height - 2 * (bleed + inset)
+        ctx.strokeStyle = 'rgba(255,253,237,.9)'
+        ctx.lineWidth = 2.4 * pixelRatio / scale
+        ctx.strokeRect(panel.x, safeY, panel.w, safeH)
+        ctx.strokeStyle = '#ab680a'
+        ctx.lineWidth = 1.6 * pixelRatio / scale
+        ctx.setLineDash([0.095, 0.07])
+        ctx.strokeRect(panel.x, safeY, panel.w, safeH)
+        ctx.setLineDash([])
+      }
+      // KDP reserved ISBN barcode area: 2.0" × 1.2" on lower-right of back cover (0.25" from bottom trim and spine)
+      const bcW = 2.0
+      const bcH = 1.2
+      const bcX = spineX - 0.25 - bcW
+      const bcY = height - bleed - 0.25 - bcH
+      if (bcX > bleed + 0.1 && bcY > bleed + 0.1) {
+        ctx.fillStyle = 'rgba(255,253,246,.88)'
+        ctx.fillRect(bcX, bcY, bcW, bcH)
+        ctx.strokeStyle = '#193c32'
+        ctx.lineWidth = 1.3 * pixelRatio / scale
+        ctx.strokeRect(bcX, bcY, bcW, bcH)
+        ctx.fillStyle = '#193c32'
+        ctx.font = '600 0.2px "SFMono-Regular", Consolas, monospace'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('ISBN BARCODE', bcX + bcW / 2, bcY + bcH / 2 - 0.14)
+        ctx.font = '500 0.15px "Helvetica Neue", Arial, sans-serif'
+        ctx.fillStyle = '#526159'
+        ctx.fillText('2.0" × 1.2" KDP zone', bcX + bcW / 2, bcY + bcH / 2 + 0.16)
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'alphabetic'
+      }
+    }
+    return
   }
   const sides = view === 'spread' ? ['left', 'right'] : [view]
   sides.forEach((side, i) => {
@@ -131,7 +205,7 @@ function renderProofReportCanvas(
   const headerH = 84
   const footerH = 164
   const maxSheetW = reportW - pad * 2
-  const maxSheetH = view === 'spread' ? 820 : 1080
+  const maxSheetH = view === 'spread' || view === 'cover' ? 820 : 1080
   const sheetScale = Math.min(maxSheetW / geometry.width, maxSheetH / geometry.height)
   const sheetW = Math.round(geometry.width * sheetScale)
   const sheetH = Math.round(geometry.height * sheetScale)
@@ -204,8 +278,12 @@ function renderProofReportCanvas(
   ctx.lineTo(reportW, fy)
   ctx.stroke()
 
-  const viewLabel = view === 'spread' ? '2-Page Spread' : view === 'left' ? 'Single (Left)' : 'Single (Right)'
-  const trimSummary = `Trim ${trim.width}" × ${trim.height}"  ·  ${bleed ? 'With Bleed' : 'No Bleed'}  ·  ${viewLabel}  ·  ${pages}p (${geometry.gutter}" gutter)`
+  const viewLabel = view === 'cover'
+    ? 'Full-Wrap Cover + Spine'
+    : view === 'spread' ? '2-Page Spread' : view === 'left' ? 'Single (Left)' : 'Single (Right)'
+  const trimSummary = view === 'cover'
+    ? `Cover ${trim.width}" × ${trim.height}"  ·  ${pages}p ${geometry.paper.label.split(' ')[0]}  ·  Spine ${fmtIn(geometry.spineWidth)}"`
+    : `Trim ${trim.width}" × ${trim.height}"  ·  ${bleed ? 'With Bleed' : 'No Bleed'}  ·  ${viewLabel}  ·  ${pages}p (${geometry.gutter}" gutter)`
   const fileLabel = `Artwork: ${artwork.name.length > 48 ? artwork.name.slice(0, 45) + '…' : artwork.name}`
 
   ctx.fillStyle = '#193c32'
@@ -216,7 +294,7 @@ function renderProofReportCanvas(
   ctx.fillText(fileLabel, pad, fy + 76)
 
   // Right-aligned metrics
-  const targetStr = `Target 300 DPI: ${geometry.targetWidth} × ${geometry.targetHeight} px (${geometry.width}" × ${geometry.height}")`
+  const targetStr = `Target 300 DPI: ${geometry.targetWidth} × ${geometry.targetHeight} px (${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}")`
   const sourceStr = `Measured: ${artwork.image.naturalWidth} × ${artwork.image.naturalHeight} px · ${Math.floor(diagnosis.dpi)} DPI · ${diagnosis.matchesShape ? 'Aspect ratio fits' : 'Aspect ratio mismatch'}`
   ctx.textAlign = 'right'
   ctx.fillStyle = '#193c32'
@@ -229,11 +307,17 @@ function renderProofReportCanvas(
 
   // Legend row
   const ly = fy + 118
-  const legendItems = [
-    { color: 'rgba(207,51,37,.78)', label: 'Red zone: 0.125" Trim & Bleed cut-off' },
-    { color: '#ab680a', label: 'Amber dashed: 0.25" Safe margin inside trim' },
-    { color: 'rgba(24,62,57,.5)', label: `Green hatch: ${geometry.gutter}" Spine / gutter` },
-  ]
+  const legendItems = view === 'cover'
+    ? [
+        { color: 'rgba(207,51,37,.78)', label: 'Red: 0.125" outer cover bleed' },
+        { color: '#ab680a', label: 'Amber dashed: Cover safe margin + 2"×1.2" ISBN zone' },
+        { color: 'rgba(24,62,57,.5)', label: `Spine: ${fmtIn(geometry.spineWidth)}" (${geometry.spineTextAllowed ? 'spine text OK' : '<79p no spine text'})` },
+      ]
+    : [
+        { color: 'rgba(207,51,37,.78)', label: 'Red zone: 0.125" Trim & Bleed cut-off' },
+        { color: '#ab680a', label: 'Amber dashed: 0.25" Safe margin inside trim' },
+        { color: 'rgba(24,62,57,.5)', label: `Green hatch: ${geometry.gutter}" Spine / gutter` },
+      ]
   let lx = pad
   ctx.font = '500 15px "Helvetica Neue", Arial, sans-serif'
   for (const item of legendItems) {
@@ -253,10 +337,11 @@ function renderProofReportCanvas(
   return canvas
 }
 
-export default function Workbench() {
+export default function Workbench({ preset }: { preset?: WorkbenchPreset | null }) {
   const [trim, setTrim] = useState<Trim>(trims[0])
   const [bleed, setBleed] = useState(true)
   const [view, setView] = useState<PageView>('right')
+  const [paper, setPaper] = useState<PaperStock>(paperStocks[0])
   const [pageText, setPageText] = useState('32')
   const [pages, setPages] = useState(32)
   const [guides, setGuides] = useState<Guides>({ trim: true, safe: true, gutter: true })
@@ -273,7 +358,7 @@ export default function Workbench() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const geometry = pageGeometry(trim, bleed, view, pages)
+  const geometry = pageGeometry(trim, bleed, view, pages, paper)
   const target = numberPair(geometry.targetWidth, geometry.targetHeight)
   const activeBatchPage = batch[activeIndex] ?? null
   const artwork: Artwork | null = activeBatchPage
@@ -286,6 +371,15 @@ export default function Workbench() {
   })
   const flaggedCount = batchDiagnostics.filter(item => !item.pass).length
   const visibleBatch = flaggedOnly && flaggedCount > 0 ? batchDiagnostics.filter(item => !item.pass) : batchDiagnostics
+
+  useEffect(() => {
+    if (!preset) return
+    const nextTrim = trims.find(t => t.id === preset.trimId)
+    if (nextTrim) setTrim(nextTrim)
+    setView(preset.view)
+    setBleed(true)
+    setExportStatus('')
+  }, [preset])
 
   useEffect(() => {
     let current = true
@@ -320,13 +414,13 @@ export default function Workbench() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const currentGeometry = pageGeometry(trim, bleed, view, pages)
+    const currentGeometry = pageGeometry(trim, bleed, view, pages, paper)
     const redraw = () => paintSheet(canvas, artwork, currentGeometry, guides)
     redraw()
     const observer = new ResizeObserver(redraw)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [artwork, trim, bleed, view, pages, guides, zoom])
+  }, [artwork, trim, bleed, view, pages, paper, guides, zoom])
 
   async function chooseImages(list?: FileList | File[]) {
     const raw = list ? Array.from(list) : []
@@ -413,15 +507,39 @@ export default function Workbench() {
       triggerDownload(reportCanvas.toDataURL('image/png'))
     }
   }
-  const guideOptions = [
-    { key: 'trim', name: 'Trim & bleed', hint: bleed ? '0.125″ outside trim' : 'No bleed selected' },
-    { key: 'safe', name: 'Safe margin', hint: '0.25″ inside trim' },
-    { key: 'gutter', name: 'Spine / gutter', hint: `${geometry.gutter}″ inside margin` },
-  ] as const
+  async function copyAuditSummary() {
+    if (batchDiagnostics.length === 0) return
+    const header = `KDP Preflight Audit — ${trim.width}" × ${trim.height}" (${view === 'cover' ? `Cover · Spine ${fmtIn(geometry.spineWidth)}"` : bleed ? 'With Bleed' : 'No Bleed'}) · Target ${target} px @ 300 DPI`
+    const lines = batchDiagnostics.map(({ page, idx, result, pass }) => {
+      const dims = `${page.image.naturalWidth}×${page.image.naturalHeight} px`
+      const status = pass
+        ? `PASS (${Math.floor(result.dpi)} DPI)`
+        : `FLAGGED (${!result.enoughPixels ? `${Math.floor(result.dpi)} DPI` : 'Aspect ratio mismatch'})`
+      return `P${idx + 1} · ${page.name} — ${dims} — ${status}`
+    })
+    const summary = `${header}\nChecked: ${batch.length} · Pass: ${batch.length - flaggedCount} · Flagged: ${flaggedCount}\n\n${lines.join('\n')}`
+    try {
+      await navigator.clipboard.writeText(summary)
+      setExportStatus(`Copied ${batch.length}-page audit summary to clipboard`)
+    } catch {
+      setError('Clipboard unavailable in this browser. Select individual flagged pages to inspect.')
+    }
+  }
+  const guideOptions = view === 'cover'
+    ? [
+        { key: 'trim', name: 'Outer bleed', hint: '0.125″ wrap bleed (required)' },
+        { key: 'safe', name: 'Safe & barcode', hint: '0.125″ trim inset + 2″×1.2″ ISBN' },
+        { key: 'gutter', name: 'Spine fold', hint: `${fmtIn(geometry.spineWidth)}″ spine (${geometry.spineTextAllowed ? 'text OK' : '<79p no text'})` },
+      ] as const
+    : [
+        { key: 'trim', name: 'Trim & bleed', hint: bleed ? '0.125″ outside trim' : 'No bleed selected' },
+        { key: 'safe', name: 'Safe margin', hint: '0.25″ inside trim' },
+        { key: 'gutter', name: 'Spine / gutter', hint: `${geometry.gutter}″ inside margin` },
+      ] as const
 
   return <section className="wb" id="workbench" aria-labelledby="workbench-title">
     <div className="wb-heading">
-      <div><h2 id="workbench-title">Preflight workbench</h2><p>Check your artwork against the printed page.</p></div>
+      <div><h2 id="workbench-title">Preflight workbench</h2><p>Check interior pages, 2-page spreads, or full-wrap paperback covers against KDP print rules.</p></div>
       <a href="https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6" target="_blank" rel="noreferrer">KDP size guide ↗</a>
     </div>
     <div className="wb-shell">
@@ -429,33 +547,45 @@ export default function Workbench() {
         <h3>Book setup</h3>
         <label className="wb-field">Trim size
           <select value={trim.id} onChange={e => setTrim(trims.find(t => t.id === e.target.value) ?? trims[0])}>
-            {trims.map(t => <option key={t.id} value={t.id}>{t.width}″ × {t.height}″</option>)}
+            {trims.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
         </label>
-        <fieldset><legend>Bleed</legend><div className="wb-toggle">
-          <button type="button" aria-pressed={bleed} onClick={() => setBleed(true)}>With bleed</button>
-          <button type="button" aria-pressed={!bleed} onClick={() => setBleed(false)}>No bleed</button>
-        </div></fieldset>
         <label className="wb-field">Page view
           <select value={view} onChange={e => setView(e.target.value as PageView)}>
-            <option value="right">Single page · right</option><option value="left">Single page · left</option><option value="spread">2-page spread</option>
+            <option value="right">Single page · right</option>
+            <option value="left">Single page · left</option>
+            <option value="spread">2-page spread</option>
+            <option value="cover">Full-wrap cover + spine</option>
           </select>
         </label>
+        {view === 'cover' ? (
+          <label className="wb-field">Paper stock (spine width)
+            <select value={paper.id} onChange={e => setPaper(paperStocks.find(p => p.id === e.target.value) ?? paperStocks[0])}>
+              {paperStocks.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+            <small>{paper.thickness}″/page · Spine {fmtIn(geometry.spineWidth)}″ ({(geometry.spineWidth * 25.4).toFixed(1)} mm)</small>
+          </label>
+        ) : (
+          <fieldset><legend>Bleed</legend><div className="wb-toggle">
+            <button type="button" aria-pressed={bleed} onClick={() => setBleed(true)}>With bleed</button>
+            <button type="button" aria-pressed={!bleed} onClick={() => setBleed(false)}>No bleed</button>
+          </div></fieldset>
+        )}
         <label className="wb-field">Total pages
-          <input type="number" min={24} max={150} step={1} value={pageText} onChange={e => {
+          <input type="number" min={24} max={828} step={1} value={pageText} onChange={e => {
             setPageText(e.target.value)
             const value = e.target.valueAsNumber
-            if (Number.isInteger(value) && value >= 24 && value <= 150) setPages(value)
+            if (Number.isInteger(value) && value >= 24 && value <= 828) setPages(value)
           }} onBlur={() => {
-            const value = pageText ? Math.min(150, Math.max(24, Math.round(Number(pageText)))) : pages
+            const value = pageText ? Math.min(828, Math.max(24, Math.round(Number(pageText)))) : pages
             setPages(value)
             setPageText(String(value))
           }} />
-          <small>24–150 pages · {geometry.gutter}″ gutter</small>
+          <small>{view === 'cover' ? `24–828 pages · ${geometry.spineTextAllowed ? 'Spine text allowed (≥79p)' : 'No spine text under 79p'}` : `24–828 pages · ${geometry.gutter}″ gutter`}</small>
         </label>
         <fieldset className="wb-guides"><legend>Proofing layers</legend>
           {guideOptions.map(option => <label key={option.key} className={'wb-guide wb-' + option.key}>
-            <input type="checkbox" checked={guides[option.key]} disabled={option.key === 'trim' && !bleed}
+            <input type="checkbox" checked={guides[option.key]} disabled={option.key === 'trim' && view !== 'cover' && !bleed}
               onChange={e => setGuides({ ...guides, [option.key]: e.target.checked })} />
             <span>{option.name}<small>{option.hint}</small></span>
           </label>)}
@@ -476,7 +606,7 @@ export default function Workbench() {
           onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
           onDrop={dropImage}>
           <div className="wb-sheet-frame" style={{width: `${zoom * 100}%`}}>
-            <canvas ref={canvasRef} role="img" aria-label={`Print preview for ${view === 'spread' ? 'a spread' : 'the ' + view + ' page'} with selected trim, safe and gutter overlays`}
+            <canvas ref={canvasRef} role="img" aria-label={`Print preview for ${view === 'cover' ? 'a full-wrap cover with spine' : view === 'spread' ? 'a spread' : 'the ' + view + ' page'} with selected trim, safe and gutter overlays`}
               style={{ width: '100%', maxWidth: `${(geometry.width / geometry.height) * 372 * zoom}px`, aspectRatio: `${geometry.width} / ${geometry.height}` }} />
           </div>
           {dragging && <div className="wb-drop-caption">Drop to inspect this image</div>}
@@ -495,7 +625,10 @@ export default function Workbench() {
         {batch.length > 1 && <div className="wb-batch" aria-label="Batch page preflight summary">
           <div className="wb-batch-head">
             <strong>Batch check · {batch.length} pages · {batch.length - flaggedCount} pass · <span className={flaggedCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>{flaggedCount} flagged</span></strong>
-            {flaggedCount > 0 && <button type="button" className="wb-batch-filter" onClick={() => setFlaggedOnly(v => !v)}>{flaggedOnly ? `Show all (${batch.length})` : `Show flagged only (${flaggedCount})`}</button>}
+            <div className="wb-batch-actions">
+              {flaggedCount > 0 && <button type="button" className="wb-batch-filter" onClick={() => setFlaggedOnly(v => !v)}>{flaggedOnly ? `Show all (${batch.length})` : `Show flagged only (${flaggedCount})`}</button>}
+              <button type="button" className="wb-batch-filter" onClick={() => { void copyAuditSummary() }}>Copy audit summary</button>
+            </div>
           </div>
           <div className="wb-batch-list" role="list">
             {visibleBatch.map(({ page, idx, result, pass }) => <button key={page.id} type="button" role="listitem"
@@ -511,7 +644,11 @@ export default function Workbench() {
         {exportStatus && <p role="status" className="wb-exported">✓ {exportStatus}</p>}
         {error && <p role="alert" className="wb-error">{error}</p>}
         <div className="wb-details">
-          <div className="wb-spec"><span>Target at 300 DPI</span><strong>{target} px</strong><small>{numberPair(geometry.width, geometry.height)} inches {view === 'spread' ? '· full spread' : '· single page'}</small></div>
+          <div className="wb-spec">
+            <span>Target at 300 DPI</span>
+            <strong>{target} px</strong>
+            <small>{fmtIn(geometry.width)} × {fmtIn(geometry.height)} inches {view === 'cover' ? `· full-wrap cover (${fmtIn(geometry.spineWidth)}″ spine)` : view === 'spread' ? '· full spread' : '· single page'}</small>
+          </div>
           <div className="wb-checks" aria-live="polite">
             {diagnosis && artwork && <>
               <div className="wb-status-line">
@@ -526,6 +663,7 @@ export default function Workbench() {
           <p className="wb-notice">{!diagnosis.enoughPixels && `Use a higher-resolution original. `}{!diagnosis.matchesShape && `The preview crops the image to fill the sheet. Reframe your artwork. `}Aim for {target} px at 300 DPI.</p>}
         {artwork?.sample && trim.id === 'square' && view === 'right' && bleed && <p className="wb-caption">Sample proof · Inspect the ear and the caption along the trim line.</p>}
         {view === 'spread' && <p className="wb-caption">Use the spread to inspect the binding. Prepare separate interior pages for KDP.</p>}
+        {view === 'cover' && <p className="wb-caption">Back cover is on the left, front cover on the right. Keep text and artwork clear of the 2.0″ × 1.2″ ISBN barcode box and {fmtIn(geometry.spineWidth)}″ spine fold.</p>}
       </div>
     </div>
   </section>

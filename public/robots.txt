@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zhangchiyoudu.github.io/kdp-preflight-kit/sitemap.xml
