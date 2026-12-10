@@ -475,6 +475,7 @@ type GState = {
   font: ActiveFontState
   fillTilingPattern: boolean
   strokeTilingPattern: boolean
+  textRenderMode: number
 }
 
 export async function inspectPdfFontsAndImagesFromBytes(
@@ -688,24 +689,35 @@ export async function inspectPdfFontsAndImagesFromBytes(
         initialCtm: Mat6,
         depth: number,
         activeForms: Set<PDFStream>,
-        initialPatternState: { fillTilingPattern: boolean; strokeTilingPattern: boolean } = {
+        initialGraphicsState: {
+          fillTilingPattern: boolean
+          strokeTilingPattern: boolean
+          textRenderMode: number
+        } = {
           fillTilingPattern: false,
           strokeTilingPattern: false,
+          textRenderMode: 0,
         },
       ) => {
         const stack: GState[] = []
         let state: GState = {
           ctm: initialCtm,
           font: null,
-          fillTilingPattern: initialPatternState.fillTilingPattern,
-          strokeTilingPattern: initialPatternState.strokeTilingPattern,
+          fillTilingPattern: initialGraphicsState.fillTilingPattern,
+          strokeTilingPattern: initialGraphicsState.strokeTilingPattern,
+          textRenderMode: initialGraphicsState.textRenderMode,
         }
         const fontMap = res ? lookupDict(res.get(PDFName.of('Font')), context) : undefined
         const xobjMap = res ? lookupDict(res.get(PDFName.of('XObject')), context) : undefined
         const patMap = res ? lookupDict(res.get(PDFName.of('Pattern')), context) : undefined
 
         const markCurrentFontDrawn = () => {
-          if (state.fillTilingPattern) gaps.add('TILING_PATTERN')
+          const tr = state.textRenderMode
+          const textFills = tr === 0 || tr === 2 || tr === 4 || tr === 6
+          const textStrokes = tr === 1 || tr === 2 || tr === 5 || tr === 6
+          if ((textFills && state.fillTilingPattern) || (textStrokes && state.strokeTilingPattern)) {
+            gaps.add('TILING_PATTERN')
+          }
           if (!state.font) return
           const entry = registerFont(state.font.refOrDict, state.font.resName, pageNumber, 'used')
           if (entry.status === 'NOT_EMBEDDED') {
@@ -728,6 +740,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
                   font: state.font,
                   fillTilingPattern: state.fillTilingPattern,
                   strokeTilingPattern: state.strokeTilingPattern,
+                  textRenderMode: state.textRenderMode,
                 })
               }
             } else if (op === 'Q') {
@@ -760,6 +773,11 @@ export async function inspectPdfFontsAndImagesFromBytes(
                 } else {
                   state.font = null
                 }
+              }
+            } else if (op === 'Tr' && operands.length >= 1) {
+              const last = operands[operands.length - 1]
+              if (last.type === 'num' && Number.isInteger(last.value) && last.value >= 0 && last.value <= 7) {
+                state.textRenderMode = last.value
               }
             } else if (op === 'Tj' || op === "'" || op === '"') {
               const last = operands[operands.length - 1]
@@ -815,6 +833,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
                 traverseStreams([xObj], formRes, formCtm, depth + 1, activeForms, {
                   fillTilingPattern: state.fillTilingPattern,
                   strokeTilingPattern: state.strokeTilingPattern,
+                  textRenderMode: state.textRenderMode,
                 })
                 activeForms.delete(xObj)
               }

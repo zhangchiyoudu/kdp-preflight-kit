@@ -136,7 +136,7 @@
 
       <section class="guide-section" aria-labelledby="four-boxes">
         <h2 id="four-boxes">3. Why a PDF That “Looks Like 6″ × 9″” Still Fails: PDF Page Boxes Explained</h2>
-        <p>A single PDF page can store up to four nested rectangle coordinates. When you export with printer marks, run a “crop PDF” utility, or print-to-PDF, one box can shrink while another stays oversized:</p>
+        <p>A PDF page can define up to five page-box rectangles (including <code>ArtBox</code>). This workbench checks four print-relevant PDF page boxes: <code>MediaBox</code>, <code>CropBox</code>, <code>TrimBox</code>, and <code>BleedBox</code>. When you export with printer marks, run a “crop PDF” utility, or print-to-PDF, one box can shrink while another stays oversized:</p>
         <div class="table-wrap">
           <table class="prose-table">
             <thead>
