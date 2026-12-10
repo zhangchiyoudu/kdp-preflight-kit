@@ -85,3 +85,60 @@ export function diagnose(width: number, height: number, geometry: Geometry) {
   const ratioError = (width / height) / (geometry.width / geometry.height) - 1
   return { dpi, enoughPixels: dpi >= 300, ratioError, matchesShape: Math.abs(ratioError) <= 0.01 }
 }
+
+export function diagnosePdfPage(widthIn: number, heightIn: number, geometry: Geometry) {
+  const tolerance = 0.02
+  const widthDelta = widthIn - geometry.width
+  const heightDelta = heightIn - geometry.height
+  const matchesSize = Math.abs(widthDelta) <= tolerance && Math.abs(heightDelta) <= tolerance
+  const missingBleed =
+    geometry.view !== 'cover' &&
+    geometry.bleed > 0 &&
+    Math.abs(widthIn - geometry.trimWidth) <= tolerance &&
+    Math.abs(heightIn - geometry.trimHeight) <= tolerance
+  const looksLikeSpread =
+    (geometry.view === 'right' || geometry.view === 'left') &&
+    Math.abs(widthIn - geometry.pageWidth * 2) <= 0.05 &&
+    Math.abs(heightIn - geometry.height) <= tolerance
+  const rotated =
+    !matchesSize &&
+    Math.abs(geometry.width - geometry.height) > 0.05 &&
+    Math.abs(widthIn - geometry.height) <= tolerance &&
+    Math.abs(heightIn - geometry.width) <= tolerance
+  return { widthIn, heightIn, widthDelta, heightDelta, matchesSize, missingBleed, looksLikeSpread, rotated }
+}
+
+export type PdfDiagnosis = ReturnType<typeof diagnosePdfPage>
+
+export function parseSetupFromSearch(search: string) {
+  const params = new URLSearchParams(search)
+  const trim = trims.find(t => t.id === params.get('trim'))
+  const rawView = params.get('view')
+  const view: PageView | undefined =
+    rawView === 'right' || rawView === 'left' || rawView === 'spread' || rawView === 'cover' ? rawView : undefined
+  const paper = paperStocks.find(p => p.id === params.get('paper'))
+  const rawPages = Number(params.get('pages'))
+  const pages = Number.isInteger(rawPages) && rawPages >= 24 && rawPages <= 828 ? rawPages : undefined
+  const rawBleed = params.get('bleed')
+  const bleed = rawBleed === '0' ? false : rawBleed === '1' ? true : undefined
+  return { trim, view, paper, pages, bleed }
+}
+
+export function buildSetupSearch(setup: {
+  trimId: Trim['id']
+  view: PageView
+  bleed: boolean
+  pages: number
+  paperId: PaperStock['id']
+}) {
+  const params = new URLSearchParams()
+  params.set('trim', setup.trimId)
+  params.set('view', setup.view)
+  params.set('pages', String(setup.pages))
+  if (setup.view === 'cover') {
+    params.set('paper', setup.paperId)
+  } else {
+    params.set('bleed', setup.bleed ? '1' : '0')
+  }
+  return `?${params.toString()}`
+}

@@ -3,20 +3,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#faf8f1" />
-  <meta name="description" content="Free 100% browser-side Amazon KDP bleed, spine gutter, full-wrap cover calculator, and 300 DPI pixel checker for picture books. Your art never leaves your device." />
-  <title>KDP Bleed, Cover Spine &amp; 300 DPI Checker | The Proof Desk</title>
+  <meta name="description" content="Free 100% browser-side Amazon KDP PDF preflight auditor, bleed &amp; spine cover calculator, 300 DPI checker, and downloadable Canva/Procreate guide template PNG generator. Your files never leave your device." />
+  <title>Free KDP PDF Bleed Checker, Cover Spine Calculator &amp; 300 DPI Template | The Proof Desk</title>
   <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="The Proof Desk" />
   <meta property="og:title" content="Stop Getting “Insufficient Bleed” Emails from KDP" />
-  <meta property="og:description" content="Free 100% client-side Amazon KDP picture-book preflight checker &amp; full-wrap cover spine calculator. Inspect 0.125″ bleed zones, gutters, and 300 DPI sizes privately." />
+  <meta property="og:description" content="Free 100% browser-only Amazon KDP PDF preflight auditor, cover spine calculator &amp; 300 DPI template PNG generator. Inspect 0.125″ bleed zones privately." />
   <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/" />
   <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Stop Getting “Insufficient Bleed” Emails from KDP" />
-  <meta name="twitter:description" content="Free browser-only KDP bleed, cover spine &amp; 300 DPI checker for children's picture books. Your illustrations never leave your device." />
+  <meta name="twitter:description" content="Audit multi-page KDP PDFs, check 300 DPI bleed &amp; cover spines, and download exact 300 DPI Canva/Procreate templates — 100% client-side." />
   <meta name="twitter:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
   <link rel="icon" href="./mark.svg" type="image/svg+xml" />
   <script type="application/ld+json">
@@ -25,12 +25,12 @@
     "@graph": [
       {
         "@type": "WebApplication",
-        "name": "The Proof Desk — KDP Preflight & Cover Spine Kit",
+        "name": "The Proof Desk — KDP PDF Preflight & Cover Template Kit",
         "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/",
         "applicationCategory": "DesignApplication",
         "operatingSystem": "Any (Web Browser)",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "description": "100% client-side Amazon KDP paperback preflight tool for checking 0.125-inch bleed zones, spine gutters, full-wrap cover dimensions, ISBN barcode placement, and real 300 DPI pixel counts across 1 to 60 pages."
+        "description": "100% client-side Amazon KDP paperback preflight tool for auditing multi-page PDF bleed dimensions, spine gutters, full-wrap cover widths, ISBN barcode boxes, 300 DPI pixel counts, and downloading exact 300 DPI PNG guide templates."
       },
       {
         "@type": "FAQPage",
@@ -45,10 +45,26 @@
           },
           {
             "@type": "Question",
+            "name": "Why does Amazon KDP say 'Add 0.125 inches to your book's page width and 0.25 inches to the page height'?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP triggers this rejection when you select Bleed (PDF only) during upload, but one or more pages in your PDF manuscript are still exact trim size without the extra 0.125-inch outer bleed and 0.25-inch top/bottom bleed."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "How is Amazon KDP paperback spine width calculated?",
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Multiply total page count by KDP paper thickness: 0.002347 in/page for Premium Color, 0.002252 in/page for Standard Color or White B&W, and 0.0025 in/page for Cream B&W. Full-wrap cover width equals 2 x trim width + spine width + 0.25 inches."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I inspect my unpublished KDP PDF without uploading it to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The Proof Desk runs 100% client-side inside your browser using local PDF and Canvas processing, so your unpublished book manuscript and artwork never leave your device."
             }
           }
         ]

@@ -1,18 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
-import { diagnose, pageGeometry, paperStocks, trims } from './geometry'
-import type { Geometry, PageView, PaperStock, Trim } from './geometry'
+import { buildSetupSearch, diagnose, diagnosePdfPage, pageGeometry, paperStocks, parseSetupFromSearch, trims } from './geometry'
+import type { Geometry, PageView, PaperStock, PdfDiagnosis, Trim } from './geometry'
+import { loadPdfBook } from './pdfPreflight'
+import type { LoadedPdfBook } from './pdfPreflight'
+import { render300DpiTemplateCanvas } from './exporters'
 import sampleUrl from './sample.svg'
 import './workbench.css'
 
 export type WorkbenchPreset = { trimId: Trim['id']; view: PageView; token: number }
 type Guides = { trim: boolean; safe: boolean; gutter: boolean }
-type Artwork = { image: HTMLImageElement; name: string; sample: boolean }
+type Artwork = {
+  source: HTMLImageElement | HTMLCanvasElement
+  naturalWidth: number
+  naturalHeight: number
+  name: string
+  sample: boolean
+  pdfSizeIn?: { widthIn: number; heightIn: number }
+}
 type BatchPage = { id: string; name: string; image: HTMLImageElement; url: string }
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 const maxBatchPages = 60
 const numberPair = (w: number, h: number) => `${w} × ${h}`
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
+
+function isPdfFile(file: File) {
+  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+}
 
 function loadImageFile(file: File, index: number): Promise<BatchPage | null> {
   return new Promise(resolve => {
@@ -22,6 +36,31 @@ function loadImageFile(file: File, index: number): Promise<BatchPage | null> {
     image.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
     image.src = url
   })
+}
+
+function triggerCanvasDownload(canvas: HTMLCanvasElement, filename: string, onSaved: (name: string) => void) {
+  const trigger = (href: string, revoke?: () => void) => {
+    const link = document.createElement('a')
+    link.href = href
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    if (revoke) window.setTimeout(revoke, 1500)
+    onSaved(filename)
+  }
+  if (canvas.toBlob) {
+    canvas.toBlob(blob => {
+      if (!blob || blob.size === 0) {
+        trigger(canvas.toDataURL('image/png'))
+        return
+      }
+      const url = URL.createObjectURL(blob)
+      trigger(url, () => URL.revokeObjectURL(url))
+    }, 'image/png')
+  } else {
+    trigger(canvas.toDataURL('image/png'))
+  }
 }
 
 function drawSheetInches(
@@ -36,11 +75,16 @@ function drawSheetInches(
   ctx.fillStyle = '#fffcf0'
   ctx.fillRect(0, 0, width, height)
   if (artwork) {
-    const image = artwork.image
-    const fill = Math.max(width / image.naturalWidth, height / image.naturalHeight)
-    const w = image.naturalWidth * fill
-    const h = image.naturalHeight * fill
-    ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h)
+    if (artwork.pdfSizeIn) {
+      // Draw PDF page at true 1:1 physical inches centered on target KDP sheet so bleed gaps are immediately visible.
+      const { widthIn, heightIn } = artwork.pdfSizeIn
+      ctx.drawImage(artwork.source, (width - widthIn) / 2, (height - heightIn) / 2, widthIn, heightIn)
+    } else {
+      const fill = Math.max(width / artwork.naturalWidth, height / artwork.naturalHeight)
+      const w = artwork.naturalWidth * fill
+      const h = artwork.naturalHeight * fill
+      ctx.drawImage(artwork.source, (width - w) / 2, (height - h) / 2, w, h)
+    }
   }
   if (view === 'cover') {
     const { trimWidth, spineWidth } = geometry
@@ -219,8 +263,9 @@ function renderProofReportCanvas(
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  const diagnosis = diagnose(artwork.image.naturalWidth, artwork.image.naturalHeight, geometry)
-  const passed = diagnosis.enoughPixels && diagnosis.matchesShape
+  const pdfDiag = artwork.pdfSizeIn ? diagnosePdfPage(artwork.pdfSizeIn.widthIn, artwork.pdfSizeIn.heightIn, geometry) : null
+  const imgDiag = pdfDiag ? null : diagnose(artwork.naturalWidth, artwork.naturalHeight, geometry)
+  const passed = pdfDiag ? pdfDiag.matchesSize : Boolean(imgDiag && imgDiag.enoughPixels && imgDiag.matchesShape)
 
   // Editorial paper canvas background
   ctx.fillStyle = '#faf8f1'
@@ -233,7 +278,9 @@ function renderProofReportCanvas(
   ctx.font = '600 22px Georgia, serif'
   ctx.fillText('The Proof Desk  ·  KDP Preflight Verification Report', pad, 51)
 
-  const badgeText = passed ? 'PASS · PRINT-READY 300 DPI' : 'ACTION NEEDED · SEE DIAGNOSTICS'
+  const badgeText = passed
+    ? (pdfDiag ? 'PASS · EXACT KDP PDF SIZE' : 'PASS · PRINT-READY 300 DPI')
+    : 'ACTION NEEDED · SEE DIAGNOSTICS'
   ctx.font = '700 16px "SFMono-Regular", Consolas, monospace'
   const badgeW = Math.ceil(ctx.measureText(badgeText).width) + 34
   const badgeX = reportW - pad - badgeW
@@ -294,8 +341,10 @@ function renderProofReportCanvas(
   ctx.fillText(fileLabel, pad, fy + 76)
 
   // Right-aligned metrics
-  const targetStr = `Target 300 DPI: ${geometry.targetWidth} × ${geometry.targetHeight} px (${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}")`
-  const sourceStr = `Measured: ${artwork.image.naturalWidth} × ${artwork.image.naturalHeight} px · ${Math.floor(diagnosis.dpi)} DPI · ${diagnosis.matchesShape ? 'Aspect ratio fits' : 'Aspect ratio mismatch'}`
+  const targetStr = `Target: ${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}" (${geometry.targetWidth} × ${geometry.targetHeight} px @ 300 DPI)`
+  const sourceStr = pdfDiag
+    ? `PDF Page Box: ${fmtIn(pdfDiag.widthIn)}" × ${fmtIn(pdfDiag.heightIn)}" · ${pdfDiag.matchesSize ? 'Matches KDP spec' : pdfDiag.missingBleed ? 'Missing 0.125" bleed' : 'Page size mismatch'}`
+    : `Measured: ${artwork.naturalWidth} × ${artwork.naturalHeight} px · ${Math.floor(imgDiag!.dpi)} DPI · ${imgDiag!.matchesShape ? 'Aspect ratio fits' : 'Aspect ratio mismatch'}`
   ctx.textAlign = 'right'
   ctx.fillStyle = '#193c32'
   ctx.font = '600 16px "SFMono-Regular", Consolas, monospace'
@@ -311,7 +360,7 @@ function renderProofReportCanvas(
     ? [
         { color: 'rgba(207,51,37,.78)', label: 'Red: 0.125" outer cover bleed' },
         { color: '#ab680a', label: 'Amber dashed: Cover safe margin + 2"×1.2" ISBN zone' },
-        { color: 'rgba(24,62,57,.5)', label: `Spine: ${fmtIn(geometry.spineWidth)}" (${geometry.spineTextAllowed ? 'spine text OK' : '<79p no spine text'})` },
+        { color: 'rgba(24,62,57,.5)', label: `Spine: ${fmtIn(geometry.spineWidth)}" (${geometry.spineTextAllowed ? 'spine text OK' : '<79p no text'})` },
       ]
     : [
         { color: 'rgba(207,51,37,.78)', label: 'Red zone: 0.125" Trim & Bleed cut-off' },
@@ -337,16 +386,27 @@ function renderProofReportCanvas(
   return canvas
 }
 
+function pdfFlagLabel(d: PdfDiagnosis) {
+  if (d.matchesSize) return '✓ Exact'
+  if (d.missingBleed) return '! No bleed'
+  if (d.looksLikeSpread) return '! Spread'
+  if (d.rotated) return '! Rotated'
+  return `! ${fmtIn(d.widthIn)}×${fmtIn(d.heightIn)}"`
+}
+
 export default function Workbench({ preset }: { preset?: WorkbenchPreset | null }) {
-  const [trim, setTrim] = useState<Trim>(trims[0])
-  const [bleed, setBleed] = useState(true)
-  const [view, setView] = useState<PageView>('right')
-  const [paper, setPaper] = useState<PaperStock>(paperStocks[0])
-  const [pageText, setPageText] = useState('32')
-  const [pages, setPages] = useState(32)
+  const initialSetup = parseSetupFromSearch(typeof window !== 'undefined' ? window.location.search : '')
+  const [trim, setTrim] = useState<Trim>(initialSetup.trim ?? trims[0])
+  const [bleed, setBleed] = useState(initialSetup.bleed ?? true)
+  const [view, setView] = useState<PageView>(initialSetup.view ?? 'right')
+  const [paper, setPaper] = useState<PaperStock>(initialSetup.paper ?? paperStocks[0])
+  const [pageText, setPageText] = useState(String(initialSetup.pages ?? 32))
+  const [pages, setPages] = useState(initialSetup.pages ?? 32)
   const [guides, setGuides] = useState<Guides>({ trim: true, safe: true, gutter: true })
   const [zoom, setZoom] = useState(1)
   const [batch, setBatch] = useState<BatchPage[]>([])
+  const [pdfBook, setPdfBook] = useState<LoadedPdfBook | null>(null)
+  const [pdfCanvas, setPdfCanvas] = useState<HTMLCanvasElement | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [flaggedOnly, setFlaggedOnly] = useState(false)
   const [sampleArt, setSampleArt] = useState<Artwork | null>(null)
@@ -355,22 +415,64 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
   const [pending, setPending] = useState(false)
   const [exportStatus, setExportStatus] = useState('')
   const batchRef = useRef<BatchPage[]>([])
+  const pdfRef = useRef<LoadedPdfBook | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const geometry = pageGeometry(trim, bleed, view, pages, paper)
+
+  // In multi-page interior mode (PDF or image batch), alternate recto (odd = right) / verso (even = left) automatically.
+  const effectiveView: PageView =
+    (pdfBook && pdfBook.pages.length > 1 || batch.length > 1) && (view === 'right' || view === 'left')
+      ? ((activeIndex + 1) % 2 === 1 ? 'right' : 'left')
+      : view
+
+  const geometry = pageGeometry(trim, bleed, effectiveView, pages, paper)
   const target = numberPair(geometry.targetWidth, geometry.targetHeight)
-  const activeBatchPage = batch[activeIndex] ?? null
-  const artwork: Artwork | null = activeBatchPage
-    ? { image: activeBatchPage.image, name: activeBatchPage.name, sample: false }
-    : sampleArt
-  const diagnosis = artwork ? diagnose(artwork.image.naturalWidth, artwork.image.naturalHeight, geometry) : null
-  const batchDiagnostics = batch.map((page, idx) => {
-    const result = diagnose(page.image.naturalWidth, page.image.naturalHeight, geometry)
-    return { page, idx, result, pass: result.enoughPixels && result.matchesShape }
-  })
-  const flaggedCount = batchDiagnostics.filter(item => !item.pass).length
-  const visibleBatch = flaggedOnly && flaggedCount > 0 ? batchDiagnostics.filter(item => !item.pass) : batchDiagnostics
+  const activePdfMeta = pdfBook ? (pdfBook.pages[activeIndex] ?? null) : null
+  const activeBatchPage = !pdfBook ? (batch[activeIndex] ?? null) : null
+  const artwork: Artwork | null = activePdfMeta && pdfCanvas
+    ? {
+        source: pdfCanvas,
+        naturalWidth: pdfCanvas.width,
+        naturalHeight: pdfCanvas.height,
+        name: `${pdfBook!.fileName} · Page ${activePdfMeta.pageNumber}/${pdfBook!.totalPages}`,
+        sample: false,
+        pdfSizeIn: { widthIn: activePdfMeta.widthIn, heightIn: activePdfMeta.heightIn },
+      }
+    : activeBatchPage
+      ? {
+          source: activeBatchPage.image,
+          naturalWidth: activeBatchPage.image.naturalWidth,
+          naturalHeight: activeBatchPage.image.naturalHeight,
+          name: activeBatchPage.name,
+          sample: false,
+        }
+      : sampleArt
+
+  const pdfDiagnosis = activePdfMeta ? diagnosePdfPage(activePdfMeta.widthIn, activePdfMeta.heightIn, geometry) : null
+  const imgDiagnosis = !activePdfMeta && artwork ? diagnose(artwork.naturalWidth, artwork.naturalHeight, geometry) : null
+
+  const pdfBatchDiagnostics = pdfBook
+    ? pdfBook.pages.map((p, idx) => {
+        const result = diagnosePdfPage(p.widthIn, p.heightIn, geometry)
+        return { pageNumber: p.pageNumber, idx, result, pass: result.matchesSize }
+      })
+    : []
+
+  const imgBatchDiagnostics = !pdfBook
+    ? batch.map((page, idx) => {
+        const result = diagnose(page.image.naturalWidth, page.image.naturalHeight, geometry)
+        return { page, idx, result, pass: result.enoughPixels && result.matchesShape }
+      })
+    : []
+
+  const totalChecked = pdfBook ? pdfBatchDiagnostics.length : imgBatchDiagnostics.length
+  const flaggedCount = pdfBook
+    ? pdfBatchDiagnostics.filter(item => !item.pass).length
+    : imgBatchDiagnostics.filter(item => !item.pass).length
+
+  const visiblePdfBatch = flaggedOnly && flaggedCount > 0 ? pdfBatchDiagnostics.filter(i => !i.pass) : pdfBatchDiagnostics
+  const visibleImgBatch = flaggedOnly && flaggedCount > 0 ? imgBatchDiagnostics.filter(i => !i.pass) : imgBatchDiagnostics
 
   useEffect(() => {
     if (!preset) return
@@ -387,7 +489,13 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
     setPending(true)
     image.onload = () => {
       if (!current) return
-      setSampleArt({ image, name: 'Sample illustration', sample: true })
+      setSampleArt({
+        source: image,
+        naturalWidth: image.naturalWidth,
+        naturalHeight: image.naturalHeight,
+        name: 'Sample illustration',
+        sample: true,
+      })
       setPending(false)
     }
     image.onerror = () => {
@@ -399,13 +507,34 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
     return () => { current = false }
   }, [])
 
-  useEffect(() => {
-    batchRef.current = batch
-  }, [batch])
+  useEffect(() => { batchRef.current = batch }, [batch])
+  useEffect(() => { pdfRef.current = pdfBook }, [pdfBook])
 
   useEffect(() => {
-    return () => { batchRef.current.forEach(item => URL.revokeObjectURL(item.url)) }
+    return () => {
+      batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
+      void pdfRef.current?.destroy()
+    }
   }, [])
+
+  useEffect(() => {
+    if (!pdfBook || !activePdfMeta) {
+      setPdfCanvas(null)
+      return
+    }
+    let cancelled = false
+    setPending(true)
+    void pdfBook.renderPage(activePdfMeta.pageNumber).then(rendered => {
+      if (cancelled) return
+      setPdfCanvas(rendered)
+      setPending(false)
+    }).catch(() => {
+      if (cancelled) return
+      setError(`Could not render PDF page ${activePdfMeta.pageNumber}.`)
+      setPending(false)
+    })
+    return () => { cancelled = true }
+  }, [pdfBook, activePdfMeta?.pageNumber])
 
   useEffect(() => {
     if (flaggedCount === 0 && flaggedOnly) setFlaggedOnly(false)
@@ -414,22 +543,63 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const currentGeometry = pageGeometry(trim, bleed, view, pages, paper)
+    const currentGeometry = pageGeometry(trim, bleed, effectiveView, pages, paper)
     const redraw = () => paintSheet(canvas, artwork, currentGeometry, guides)
     redraw()
     const observer = new ResizeObserver(redraw)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [artwork, trim, bleed, view, pages, paper, guides, zoom])
+  }, [artwork, trim, bleed, effectiveView, pages, paper, guides, zoom])
 
-  async function chooseImages(list?: FileList | File[]) {
+  async function chooseFiles(list?: FileList | File[]) {
     const raw = list ? Array.from(list) : []
     if (raw.length === 0) return
+
+    const pdfCandidate = raw.find(isPdfFile)
+    if (pdfCandidate) {
+      setPending(true)
+      setError('')
+      setExportStatus('')
+      try {
+        const loaded = await loadPdfBook(pdfCandidate, maxBatchPages)
+        batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
+        setBatch([])
+        await pdfRef.current?.destroy()
+        setPdfBook(loaded)
+        setPdfCanvas(null)
+        let nextPages = pages
+        if (loaded.totalPages >= 24 && loaded.totalPages <= 828) {
+          nextPages = loaded.totalPages
+          setPages(nextPages)
+          setPageText(String(nextPages))
+        }
+        const checkGeom = pageGeometry(trim, bleed, view, nextPages, paper)
+        const firstFlagged = loaded.pages.findIndex(p => !diagnosePdfPage(p.widthIn, p.heightIn, checkGeom).matchesSize)
+        setActiveIndex(firstFlagged >= 0 ? firstFlagged : 0)
+        setFlaggedOnly(false)
+        setZoom(1)
+        const notices: string[] = []
+        if (loaded.totalPages > maxBatchPages) {
+          notices.push(`Inspected first ${maxBatchPages} of ${loaded.totalPages} PDF pages to keep browser memory fast.`)
+        }
+        if (view !== 'cover' && loaded.totalPages < 24) {
+          notices.push(`KDP requires at least 24 interior pages (your PDF has ${loaded.totalPages}).`)
+        } else if (view !== 'cover' && loaded.totalPages % 2 !== 0) {
+          notices.push(`Your PDF has an odd page count (${loaded.totalPages}). KDP paperbacks require an even number of pages.`)
+        }
+        if (notices.length > 0) setError(notices.join(' '))
+      } catch {
+        setPending(false)
+        setError('Could not read this PDF. Make sure it is not password-protected or corrupted.')
+      }
+      return
+    }
+
     const supported = raw
       .filter(f => imageTypes.includes(f.type))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
     if (supported.length === 0) {
-      setError('Choose PNG, JPEG, or WebP images.')
+      setError('Choose a PDF manuscript or PNG, JPEG, or WebP images.')
       return
     }
     const capped = supported.slice(0, maxBatchPages)
@@ -439,9 +609,12 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
     const loaded = (await Promise.all(capped.map((f, i) => loadImageFile(f, i)))).filter((p): p is BatchPage => p !== null)
     setPending(false)
     if (loaded.length === 0) {
-      setError('These images could not be opened. Try another PNG, JPEG, or WebP file.')
+      setError('These images could not be opened. Try another PDF, PNG, JPEG, or WebP file.')
       return
     }
+    await pdfRef.current?.destroy()
+    setPdfBook(null)
+    setPdfCanvas(null)
     batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
     setBatch(loaded)
     const firstFlagged = loaded.findIndex(item => {
@@ -454,16 +627,21 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
     if (supported.length > maxBatchPages) {
       setError(`Loaded first ${maxBatchPages} of ${supported.length} images to keep browser memory fast.`)
     } else if (supported.length < raw.length) {
-      setError(`Skipped ${raw.length - supported.length} unsupported file(s). Only PNG, JPEG, and WebP are checked.`)
+      setError(`Skipped ${raw.length - supported.length} unsupported file(s). Supported: PDF, PNG, JPEG, WebP.`)
     }
   }
-  function dropImage(event: DragEvent<HTMLDivElement>) {
+
+  function dropFiles(event: DragEvent<HTMLDivElement>) {
     event.preventDefault()
     setDragging(false)
-    void chooseImages(event.dataTransfer.files)
+    void chooseFiles(event.dataTransfer.files)
   }
+
   function loadSample() {
     batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
+    void pdfRef.current?.destroy()
+    setPdfBook(null)
+    setPdfCanvas(null)
     setBatch([])
     setActiveIndex(0)
     setFlaggedOnly(false)
@@ -476,41 +654,70 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
     setExportStatus('')
     stageRef.current?.scrollTo(0, 0)
   }
+
   function downloadProofPng() {
     if (!artwork) return
-    const reportCanvas = renderProofReportCanvas(artwork, trim, bleed, view, pages, geometry, guides)
+    const reportCanvas = renderProofReportCanvas(artwork, trim, bleed, effectiveView, pages, geometry, guides)
     if (!reportCanvas) {
       setError('Could not render proof PNG in this browser.')
       return
     }
-    const filename = `kdp-preflight-${trim.width}x${trim.height}-${bleed ? 'bleed' : 'nobleed'}-${view}.png`
-    const triggerDownload = (href: string, revoke?: () => void) => {
-      const link = document.createElement('a')
-      link.href = href
-      link.download = filename
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      if (revoke) window.setTimeout(revoke, 1500)
-      setExportStatus(`Saved ${filename}`)
+    const pageTag = pdfBook && activePdfMeta ? `-p${activePdfMeta.pageNumber}` : ''
+    const filename = `kdp-preflight-${trim.width}x${trim.height}-${bleed ? 'bleed' : 'nobleed'}-${effectiveView}${pageTag}.png`
+    triggerCanvasDownload(reportCanvas, filename, name => setExportStatus(`Saved ${name}`))
+  }
+
+  function downloadTemplatePng() {
+    const templateCanvas = render300DpiTemplateCanvas(trim, bleed, effectiveView, pages, geometry)
+    if (!templateCanvas) {
+      setError('Could not render 300 DPI template PNG in this browser.')
+      return
     }
-    if (reportCanvas.toBlob) {
-      reportCanvas.toBlob(blob => {
-        if (!blob || blob.size === 0) {
-          triggerDownload(reportCanvas.toDataURL('image/png'))
-          return
-        }
-        const url = URL.createObjectURL(blob)
-        triggerDownload(url, () => URL.revokeObjectURL(url))
-      }, 'image/png')
-    } else {
-      triggerDownload(reportCanvas.toDataURL('image/png'))
+    const modeTag = effectiveView === 'cover' ? `cover-${pages}p-${paper.id}` : `${bleed ? 'bleed' : 'nobleed'}-${effectiveView}`
+    const filename = `kdp-template-300dpi-${trim.width}x${trim.height}-${modeTag}-${geometry.targetWidth}x${geometry.targetHeight}.png`
+    triggerCanvasDownload(templateCanvas, filename, name => setExportStatus(`Saved 300 DPI Canva/Procreate template: ${name}`))
+  }
+
+  async function copyPresetLink() {
+    const search = buildSetupSearch({ trimId: trim.id, view, bleed, pages, paperId: paper.id })
+    const url = `${window.location.origin}${window.location.pathname}${search}#workbench`
+    try {
+      window.history.replaceState(null, '', `${window.location.pathname}${search}`)
+      await navigator.clipboard.writeText(url)
+      setExportStatus('Copied shareable KDP preset link to clipboard')
+    } catch {
+      setExportStatus(`Preset URL updated in address bar (${search})`)
     }
   }
+
   async function copyAuditSummary() {
-    if (batchDiagnostics.length === 0) return
+    if (pdfBook) {
+      const header = `KDP PDF Preflight Audit — ${pdfBook.fileName} (${pdfBook.totalPages}p total, ${pdfBook.pages.length} inspected)\nTarget: ${trim.width}" × ${trim.height}" (${view === 'cover' ? `Cover · Spine ${fmtIn(geometry.spineWidth)}"` : bleed ? 'With Bleed' : 'No Bleed'}) → ${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}"`
+      const lines = pdfBatchDiagnostics.map(({ pageNumber, result, pass }) => {
+        const dims = `${fmtIn(result.widthIn)}" × ${fmtIn(result.heightIn)}"`
+        const status = pass
+          ? 'PASS'
+          : result.missingBleed
+            ? 'FLAGGED (Missing 0.125" bleed — exact trim size)'
+            : result.looksLikeSpread
+              ? 'FLAGGED (2-page spread detected — KDP expects single pages)'
+              : result.rotated
+                ? 'FLAGGED (Rotated orientation)'
+                : 'FLAGGED (Page size mismatch)'
+        return `P${pageNumber} — ${dims} — ${status}`
+      })
+      const summary = `${header}\nPass: ${pdfBatchDiagnostics.length - flaggedCount} · Flagged: ${flaggedCount}\n\n${lines.join('\n')}`
+      try {
+        await navigator.clipboard.writeText(summary)
+        setExportStatus(`Copied ${pdfBatchDiagnostics.length}-page PDF audit summary to clipboard`)
+      } catch {
+        setError('Clipboard unavailable in this browser.')
+      }
+      return
+    }
+    if (imgBatchDiagnostics.length === 0) return
     const header = `KDP Preflight Audit — ${trim.width}" × ${trim.height}" (${view === 'cover' ? `Cover · Spine ${fmtIn(geometry.spineWidth)}"` : bleed ? 'With Bleed' : 'No Bleed'}) · Target ${target} px @ 300 DPI`
-    const lines = batchDiagnostics.map(({ page, idx, result, pass }) => {
+    const lines = imgBatchDiagnostics.map(({ page, idx, result, pass }) => {
       const dims = `${page.image.naturalWidth}×${page.image.naturalHeight} px`
       const status = pass
         ? `PASS (${Math.floor(result.dpi)} DPI)`
@@ -525,7 +732,8 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
       setError('Clipboard unavailable in this browser. Select individual flagged pages to inspect.')
     }
   }
-  const guideOptions = view === 'cover'
+
+  const guideOptions = effectiveView === 'cover'
     ? [
         { key: 'trim', name: 'Outer bleed', hint: '0.125″ wrap bleed (required)' },
         { key: 'safe', name: 'Safe & barcode', hint: '0.125″ trim inset + 2″×1.2″ ISBN' },
@@ -537,10 +745,18 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
         { key: 'gutter', name: 'Spine / gutter', hint: `${geometry.gutter}″ inside margin` },
       ] as const
 
+  const hasIssue = pdfDiagnosis ? !pdfDiagnosis.matchesSize : Boolean(imgDiagnosis && (!imgDiagnosis.enoughPixels || !imgDiagnosis.matchesShape))
+
   return <section className="wb" id="workbench" aria-labelledby="workbench-title">
     <div className="wb-heading">
-      <div><h2 id="workbench-title">Preflight workbench</h2><p>Check interior pages, 2-page spreads, or full-wrap paperback covers against KDP print rules.</p></div>
-      <a href="https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6" target="_blank" rel="noreferrer">KDP size guide ↗</a>
+      <div>
+        <h2 id="workbench-title">Preflight workbench</h2>
+        <p>Inspect multi-page KDP PDFs, interior illustrations, 2-page spreads, or full-wrap covers — or download a free 300 DPI template PNG.</p>
+      </div>
+      <div className="wb-head-links">
+        <button type="button" className="wb-link-btn" onClick={() => { void copyPresetLink() }}>Copy preset link</button>
+        <a href="https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6" target="_blank" rel="noreferrer">KDP size guide ↗</a>
+      </div>
     </div>
     <div className="wb-shell">
       <div className="wb-controls">
@@ -557,8 +773,10 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
             <option value="spread">2-page spread</option>
             <option value="cover">Full-wrap cover + spine</option>
           </select>
+          {(pdfBook && pdfBook.pages.length > 1 || batch.length > 1) && (view === 'right' || view === 'left') &&
+            <small>Auto-alternating spine side: P{activeIndex + 1} ({effectiveView === 'right' ? 'odd · right' : 'even · left'})</small>}
         </label>
-        {view === 'cover' ? (
+        {effectiveView === 'cover' ? (
           <label className="wb-field">Paper stock (spine width)
             <select value={paper.id} onChange={e => setPaper(paperStocks.find(p => p.id === e.target.value) ?? paperStocks[0])}>
               {paperStocks.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -581,11 +799,11 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
             setPages(value)
             setPageText(String(value))
           }} />
-          <small>{view === 'cover' ? `24–828 pages · ${geometry.spineTextAllowed ? 'Spine text allowed (≥79p)' : 'No spine text under 79p'}` : `24–828 pages · ${geometry.gutter}″ gutter`}</small>
+          <small>{effectiveView === 'cover' ? `24–828 pages · ${geometry.spineTextAllowed ? 'Spine text allowed (≥79p)' : 'No spine text under 79p'}` : `24–828 pages · ${geometry.gutter}″ gutter`}</small>
         </label>
         <fieldset className="wb-guides"><legend>Proofing layers</legend>
           {guideOptions.map(option => <label key={option.key} className={'wb-guide wb-' + option.key}>
-            <input type="checkbox" checked={guides[option.key]} disabled={option.key === 'trim' && view !== 'cover' && !bleed}
+            <input type="checkbox" checked={guides[option.key]} disabled={option.key === 'trim' && effectiveView !== 'cover' && !bleed}
               onChange={e => setGuides({ ...guides, [option.key]: e.target.checked })} />
             <span>{option.name}<small>{option.hint}</small></span>
           </label>)}
@@ -601,45 +819,67 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
           </div>
         </div>
         <div className={'wb-stage' + (dragging ? ' wb-dragging' : '')}
-          tabIndex={0} ref={stageRef} aria-label="Artwork preview. Drop an image here or use Choose image below."
+          tabIndex={0} ref={stageRef} aria-label="Artwork preview. Drop a PDF manuscript or images here, or use Choose PDF / images below."
           onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true) } }}
           onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
-          onDrop={dropImage}>
+          onDrop={dropFiles}>
           <div className="wb-sheet-frame" style={{width: `${zoom * 100}%`}}>
-            <canvas ref={canvasRef} role="img" aria-label={`Print preview for ${view === 'cover' ? 'a full-wrap cover with spine' : view === 'spread' ? 'a spread' : 'the ' + view + ' page'} with selected trim, safe and gutter overlays`}
+            <canvas ref={canvasRef} role="img" aria-label={`Print preview for ${effectiveView === 'cover' ? 'a full-wrap cover with spine' : effectiveView === 'spread' ? 'a spread' : 'the ' + effectiveView + ' page'} with selected trim, safe and gutter overlays`}
               style={{ width: '100%', maxWidth: `${(geometry.width / geometry.height) * 372 * zoom}px`, aspectRatio: `${geometry.width} / ${geometry.height}` }} />
           </div>
-          {dragging && <div className="wb-drop-caption">Drop to inspect this image</div>}
+          {dragging && <div className="wb-drop-caption">Drop your KDP PDF or PNG/JPEG pages to inspect locally</div>}
         </div>
         <div className="wb-filebar">
-          <input ref={fileInput} type="file" multiple accept="image/png,image/jpeg,image/webp" hidden onChange={e => { void chooseImages(e.target.files ?? undefined); e.target.value = '' }} />
+          <input ref={fileInput} type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" hidden onChange={e => { void chooseFiles(e.target.files ?? undefined); e.target.value = '' }} />
           <button type="button" className="wb-choose" onClick={() => fileInput.current?.click()}>
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v5h14v-5"/></svg>Choose page(s)
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v5h14v-5"/></svg>Choose PDF / images
           </button>
-          <span>or drop 1–60 PNG/JPEG/WebP pages above</span>
-          <button type="button" className="wb-sample" onClick={loadSample}>Load sample</button>
+          <span>drop a PDF or 1–60 images (100% local)</span>
+          <button type="button" className="wb-sample" onClick={loadSample}>Reset</button>
+          <button type="button" className="wb-template-btn" onClick={downloadTemplatePng} title="Download an exact 300 DPI PNG guide template for Canva, Procreate, or Photoshop">
+            300 DPI Template PNG
+          </button>
           <button type="button" className="wb-export" disabled={!artwork} onClick={downloadProofPng}>
-            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M3 16h14"/></svg>Download Proof PNG
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M3 16h14"/></svg>Proof PNG
           </button>
         </div>
-        {batch.length > 1 && <div className="wb-batch" aria-label="Batch page preflight summary">
+        {(pdfBook || batch.length > 1) && <div className="wb-batch" aria-label="Multi-page preflight summary">
           <div className="wb-batch-head">
-            <strong>Batch check · {batch.length} pages · {batch.length - flaggedCount} pass · <span className={flaggedCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>{flaggedCount} flagged</span></strong>
+            <strong>
+              {pdfBook ? `PDF audit · ${pdfBook.pages.length}${pdfBook.totalPages > pdfBook.pages.length ? `/${pdfBook.totalPages}` : ''} pages` : `Batch check · ${batch.length} pages`}
+              {' · '}{totalChecked - flaggedCount} pass ·{' '}
+              <span className={flaggedCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>{flaggedCount} flagged</span>
+            </strong>
             <div className="wb-batch-actions">
-              {flaggedCount > 0 && <button type="button" className="wb-batch-filter" onClick={() => setFlaggedOnly(v => !v)}>{flaggedOnly ? `Show all (${batch.length})` : `Show flagged only (${flaggedCount})`}</button>}
+              {flaggedCount > 0 && <button type="button" className="wb-batch-filter" onClick={() => setFlaggedOnly(v => !v)}>{flaggedOnly ? `Show all (${totalChecked})` : `Show flagged only (${flaggedCount})`}</button>}
               <button type="button" className="wb-batch-filter" onClick={() => { void copyAuditSummary() }}>Copy audit summary</button>
             </div>
           </div>
           <div className="wb-batch-list" role="list">
-            {visibleBatch.map(({ page, idx, result, pass }) => <button key={page.id} type="button" role="listitem"
-              aria-current={idx === activeIndex ? 'page' : undefined}
-              className={'wb-page-chip ' + (pass ? 'wb-chip-pass' : 'wb-chip-fail') + (idx === activeIndex ? ' wb-chip-active' : '')}
-              onClick={() => { setActiveIndex(idx); setExportStatus('') }}
-              title={`${page.name} · ${page.image.naturalWidth}×${page.image.naturalHeight} px · ${Math.floor(result.dpi)} DPI`}>
-              <span>P{idx + 1}</span>
-              <small>{pass ? '✓ 300+' : !result.enoughPixels ? `! ${Math.floor(result.dpi)} DPI` : '! Ratio'}</small>
-            </button>)}
+            {pdfBook
+              ? visiblePdfBatch.map(({ pageNumber, idx, result, pass }) => <button key={pageNumber} type="button" role="listitem"
+                  aria-current={idx === activeIndex ? 'page' : undefined}
+                  className={'wb-page-chip ' + (pass ? 'wb-chip-pass' : 'wb-chip-fail') + (idx === activeIndex ? ' wb-chip-active' : '')}
+                  onClick={() => { setActiveIndex(idx); setExportStatus('') }}
+                  title={`Page ${pageNumber} · ${fmtIn(result.widthIn)}" × ${fmtIn(result.heightIn)}"`}>
+                  <span>P{pageNumber}</span>
+                  <small>{pdfFlagLabel(result)}</small>
+                </button>)
+              : visibleImgBatch.map(({ page, idx, result, pass }) => <button key={page.id} type="button" role="listitem"
+                  aria-current={idx === activeIndex ? 'page' : undefined}
+                  className={'wb-page-chip ' + (pass ? 'wb-chip-pass' : 'wb-chip-fail') + (idx === activeIndex ? ' wb-chip-active' : '')}
+                  onClick={() => { setActiveIndex(idx); setExportStatus('') }}
+                  title={`${page.name} · ${page.image.naturalWidth}×${page.image.naturalHeight} px · ${Math.floor(result.dpi)} DPI`}>
+                  <span>P{idx + 1}</span>
+                  <small>{pass ? '✓ 300+' : !result.enoughPixels ? `! ${Math.floor(result.dpi)} DPI` : '! Ratio'}</small>
+                </button>)}
           </div>
+          {flaggedCount > 0 && (
+            <p className="wb-batch-upsell">
+              Found {flaggedCount} page{flaggedCount === 1 ? '' : 's'} that KDP will reject. Want 1-click automated bleed &amp; 300 DPI batch PDF fixing?{' '}
+              <a href="#founder">Join the $19 Early-Bird Founder Pass →</a>
+            </p>
+          )}
         </div>}
         {exportStatus && <p role="status" className="wb-exported">✓ {exportStatus}</p>}
         {error && <p role="alert" className="wb-error">{error}</p>}
@@ -647,23 +887,49 @@ export default function Workbench({ preset }: { preset?: WorkbenchPreset | null 
           <div className="wb-spec">
             <span>Target at 300 DPI</span>
             <strong>{target} px</strong>
-            <small>{fmtIn(geometry.width)} × {fmtIn(geometry.height)} inches {view === 'cover' ? `· full-wrap cover (${fmtIn(geometry.spineWidth)}″ spine)` : view === 'spread' ? '· full spread' : '· single page'}</small>
+            <small>{fmtIn(geometry.width)} × {fmtIn(geometry.height)} inches {effectiveView === 'cover' ? `· full-wrap cover (${fmtIn(geometry.spineWidth)}″ spine)` : effectiveView === 'spread' ? '· full spread' : '· single page'}</small>
           </div>
           <div className="wb-checks" aria-live="polite">
-            {diagnosis && artwork && <>
+            {pdfDiagnosis && activePdfMeta ? <>
               <div className="wb-status-line">
-                <span className={diagnosis.enoughPixels ? 'wb-pass' : 'wb-fail'}>{diagnosis.enoughPixels ? '✓' : '!'} {Math.floor(diagnosis.dpi)} DPI</span>
-                <span className={diagnosis.matchesShape ? 'wb-pass' : 'wb-fail'}>{diagnosis.matchesShape ? '✓ Aspect ratio fits' : '! Aspect ratio mismatch'}</span>
+                <span className={pdfDiagnosis.matchesSize ? 'wb-pass' : 'wb-fail'}>
+                  {pdfDiagnosis.matchesSize
+                    ? '✓ Exact KDP PDF size'
+                    : pdfDiagnosis.missingBleed
+                      ? '! Missing 0.125″ bleed'
+                      : pdfDiagnosis.looksLikeSpread
+                        ? '! 2-page spread detected'
+                        : pdfDiagnosis.rotated
+                          ? '! Orientation rotated'
+                          : '! Page size mismatch'}
+                </span>
               </div>
-              <small>Source: {numberPair(artwork.image.naturalWidth, artwork.image.naturalHeight)} px</small>
+              <small>PDF Page {activePdfMeta.pageNumber}: {fmtIn(pdfDiagnosis.widthIn)}″ × {fmtIn(pdfDiagnosis.heightIn)}″</small>
+            </> : imgDiagnosis && artwork && <>
+              <div className="wb-status-line">
+                <span className={imgDiagnosis.enoughPixels ? 'wb-pass' : 'wb-fail'}>{imgDiagnosis.enoughPixels ? '✓' : '!'} {Math.floor(imgDiagnosis.dpi)} DPI</span>
+                <span className={imgDiagnosis.matchesShape ? 'wb-pass' : 'wb-fail'}>{imgDiagnosis.matchesShape ? '✓ Aspect ratio fits' : '! Aspect ratio mismatch'}</span>
+              </div>
+              <small>Source: {numberPair(artwork.naturalWidth, artwork.naturalHeight)} px</small>
             </>}
           </div>
         </div>
-        {diagnosis && (!diagnosis.enoughPixels || !diagnosis.matchesShape) &&
-          <p className="wb-notice">{!diagnosis.enoughPixels && `Use a higher-resolution original. `}{!diagnosis.matchesShape && `The preview crops the image to fill the sheet. Reframe your artwork. `}Aim for {target} px at 300 DPI.</p>}
-        {artwork?.sample && trim.id === 'square' && view === 'right' && bleed && <p className="wb-caption">Sample proof · Inspect the ear and the caption along the trim line.</p>}
-        {view === 'spread' && <p className="wb-caption">Use the spread to inspect the binding. Prepare separate interior pages for KDP.</p>}
-        {view === 'cover' && <p className="wb-caption">Back cover is on the left, front cover on the right. Keep text and artwork clear of the 2.0″ × 1.2″ ISBN barcode box and {fmtIn(geometry.spineWidth)}″ spine fold.</p>}
+        {hasIssue && (
+          <p className="wb-notice">
+            {pdfDiagnosis ? (
+              pdfDiagnosis.missingBleed
+                ? `This PDF page is exact trim size (${fmtIn(pdfDiagnosis.widthIn)}" × ${fmtIn(pdfDiagnosis.heightIn)}") with no bleed. In Canva or Photoshop, resize your page to ${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}" (${target} px) and extend artwork into the red 0.125" zone.`
+                : pdfDiagnosis.looksLikeSpread
+                  ? `This PDF page is wide enough to be a 2-page spread (${fmtIn(pdfDiagnosis.widthIn)}" × ${fmtIn(pdfDiagnosis.heightIn)}"). KDP requires separate single pages (${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}") in your uploaded interior PDF.`
+                  : `PDF page measures ${fmtIn(pdfDiagnosis.widthIn)}" × ${fmtIn(pdfDiagnosis.heightIn)}" instead of ${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}". Resize to match KDP's exact dimensions or check if another trim size is selected.`
+            ) : (
+              `${!imgDiagnosis?.enoughPixels ? 'Use a higher-resolution original. ' : ''}${!imgDiagnosis?.matchesShape ? 'The preview crops the image to fill the sheet — reframe your artwork. ' : ''}Canva/Photoshop exact custom size: ${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}" (${target} px at 300 DPI).`
+            )}
+          </p>
+        )}
+        {artwork?.sample && trim.id === 'square' && effectiveView === 'right' && bleed && <p className="wb-caption">Sample proof · Inspect the ear and the caption along the trim line — or drop your own KDP PDF/PNG above.</p>}
+        {effectiveView === 'spread' && <p className="wb-caption">Use the spread to inspect the binding. Prepare separate single pages for your final KDP interior PDF.</p>}
+        {effectiveView === 'cover' && <p className="wb-caption">Back cover is on the left, front cover on the right. Keep text and artwork clear of the 2.0″ × 1.2″ ISBN barcode box and {fmtIn(geometry.spineWidth)}″ spine fold.</p>}
       </div>
     </div>
   </section>

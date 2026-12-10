@@ -74,6 +74,23 @@ button:disabled { cursor: default; }
 .size-actions { display: flex; gap: 6px; }
 .size-actions button { border: 1px solid #9ba89a; border-radius: 3px; background: #fffdf6; color: var(--ink); padding: 4px 10px; font-size: 12px; font-weight: 600; }
 .size-actions button:hover { background: #193c32; color: #fffdf6; border-color: #193c32; }
+.decoder { margin-top: clamp(32px, 4vw, 52px); border: 1px solid var(--rule); border-radius: 4px; background: #fffdf6; overflow: hidden; scroll-margin-top: 16px; }
+.decoder-head { padding: 20px 22px 16px; background: #f4f3e8; border-bottom: 1px solid var(--rule); }
+.decoder-head h3 { margin: 0; font: 600 clamp(20px, 2vw, 26px)/1.15 var(--serif); color: var(--ink); }
+.decoder-head p { margin: 6px 0 0; font-size: 13px; color: #526159; }
+.decoder-list { display: grid; }
+.decoder-item { border-bottom: 1px solid #e3e2d3; }
+.decoder-item:last-child { border-bottom: 0; }
+.decoder-item summary { cursor: pointer; padding: 15px 22px; font: 600 15px/1.4 var(--serif); color: var(--ink); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.decoder-item summary::-webkit-details-marker { display: none; }
+.decoder-item summary::after { content: '+'; font: 600 18px/1 var(--mono); color: var(--rust); flex-shrink: 0; }
+.decoder-item[open] summary::after { content: '−'; }
+.decoder-item summary:hover { background: #faf8f1; }
+.decoder-body { padding: 2px 22px 18px; color: #495950; font-size: 14px; line-height: 1.58; display: grid; gap: 8px; }
+.decoder-body p { margin: 0; max-width: 78ch; }
+.decoder-body strong { color: var(--ink); }
+.decoder-jump { justify-self: start; margin-top: 4px; border: 1px solid #385742; border-radius: 3px; background: #fffdf6; color: var(--ink); padding: 6px 12px; font-size: 12.5px; font-weight: 650; }
+.decoder-jump:hover { background: var(--ink); color: #fffdf6; }
 .colophon { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 15px; padding-block: 23px 28px; font-size: 12px; }
 .colophon span:first-child { font: 600 19px/1 var(--serif); }
 .colophon a { margin-left: auto; }
