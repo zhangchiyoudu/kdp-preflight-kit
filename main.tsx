@@ -69,6 +69,27 @@ const rejectionErrors = [
   },
 ] as const
 
+const guideLinks = [
+  {
+    tag: 'Canva Workflow',
+    title: 'Canva KDP Template Size & Bleed Guide',
+    desc: 'Exact 300 DPI Canva pixel sizes for 3-sided KDP interior bleed, splitting 2-page spreads, and PDF Print export settings.',
+    href: `${import.meta.env.BASE_URL}guides/canva-kdp-bleed/`,
+  },
+  {
+    tag: 'Square Picture Books',
+    title: 'KDP 8.5″ × 8.5″ Bleed & Pixel Reference',
+    desc: 'No-bleed vs. 8.625″ × 8.75″ (2588 × 2625 px) full-bleed math, official page limits, and 32p full-wrap cover calculations.',
+    href: `${import.meta.env.BASE_URL}guides/8-5x8-5-bleed-size/`,
+  },
+  {
+    tag: 'Cover & Spine Math',
+    title: 'Paperback Spine Width & 0.0625″ Text Margin',
+    desc: 'All 4 KDP US paper multipliers, 79 → 80 printed page rounding example, spine text safe zones, and LTR/RTL barcode placement.',
+    href: `${import.meta.env.BASE_URL}guides/paperback-spine-width/`,
+  },
+] as const
+
 function Arrow({ down = false }: { down?: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" style={{ transform: down ? 'rotate(90deg)' : undefined }} fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 12h16m-6-6 6 6-6 6"/></svg>
 }
@@ -78,6 +99,7 @@ function Header() {
     <a className="wordmark" href="#top" aria-label="The Proof Desk home"><img src={mark} width="34" height="34" alt="" /> The Proof Desk</a>
     <nav className="flex items-center" aria-label="Main navigation">
       <a href="#size-chart">Size chart</a>
+      <a href="#guides">Guides</a>
       <a href="#rejection-decoder">KDP errors</a>
       <a href="#founder">Founder pass</a>
       <a className="nav-workbench" href="#workbench">Workbench <Arrow down /></a>
@@ -143,6 +165,22 @@ function PrintNotes({ onPickPreset }: { onPickPreset: (trimId: Trim['id'], view:
         </table>
       </div>
     </div>
+    <div id="guides" className="guides-section" aria-labelledby="guides-title">
+      <div className="guides-head">
+        <h3 id="guides-title">KDP formatting &amp; size guides</h3>
+        <p>Step-by-step print references with worked inch/pixel examples and one-click workbench presets.</p>
+      </div>
+      <div className="guides-grid">
+        {guideLinks.map(g => (
+          <a key={g.href} className="guide-card" href={g.href}>
+            <span className="guide-tag">{g.tag}</span>
+            <h4>{g.title}</h4>
+            <p>{g.desc}</p>
+            <span className="guide-cta">Read guide →</span>
+          </a>
+        ))}
+      </div>
+    </div>
     <div id="rejection-decoder" className="decoder" aria-labelledby="decoder-title">
       <div className="decoder-head">
         <h3 id="decoder-title">Amazon KDP rejection email decoder</h3>
@@ -181,7 +219,14 @@ function App() {
 
   return <div id="top"><a className="skip-link" href="#workbench">Skip to workbench</a><Header/>
     <main><Hero/><Workbench preset={preset} onRequestWaitlist={requestWaitlist}/><PrintNotes onPickPreset={pickPreset}/><Founder externalRequest={waitlistReq}/></main>
-    <footer className="colophon page-shell"><span>The Proof Desk</span><span>An independent, 100% browser-side preflight tool for KDP paperback creators.</span><a href="#top">Back to top ↑</a></footer>
+    <footer className="colophon page-shell">
+      <span>The Proof Desk</span>
+      <span>An independent, 100% browser-side preflight tool for KDP paperback creators.</span>
+      <nav className="colophon-guides" aria-label="Guide links">
+        {guideLinks.map(g => <a key={g.href} href={g.href}>{g.tag}</a>)}
+      </nav>
+      <a href="#top">Back to top ↑</a>
+    </footer>
   </div>
 }
 

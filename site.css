@@ -74,6 +74,18 @@ button:disabled { cursor: default; }
 .size-actions { display: flex; gap: 6px; }
 .size-actions button { border: 1px solid #9ba89a; border-radius: 3px; background: #fffdf6; color: var(--ink); padding: 4px 10px; font-size: 12px; font-weight: 600; }
 .size-actions button:hover { background: #193c32; color: #fffdf6; border-color: #193c32; }
+.guides-section { margin-top: clamp(32px, 4vw, 52px); scroll-margin-top: 16px; }
+.guides-head h3 { margin: 0; font: 600 clamp(22px, 2.2vw, 28px)/1.15 var(--serif); color: var(--ink); }
+.guides-head p { margin: 6px 0 16px; font-size: 13.5px; color: #526159; }
+.guides-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.guide-card { display: grid; gap: 8px; align-content: start; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 4px; background: #fffdf6; text-decoration: none; color: var(--ink); }
+.guide-card:hover { border-color: var(--ink); background: #f8f7ee; }
+.guide-tag { font: 600 11px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--rust); }
+.guide-card h4 { margin: 0; font: 600 19px/1.22 var(--serif); color: var(--ink); }
+.guide-card p { margin: 0; font-size: 13.5px; line-height: 1.52; color: #495950; }
+.guide-cta { margin-top: 4px; font: 600 12.5px/1.3 var(--mono); color: var(--ink); }
+.colophon-guides { display: flex; flex-wrap: wrap; gap: 14px; }
+.colophon-guides a { color: #31594a; }
 .decoder { margin-top: clamp(32px, 4vw, 52px); border: 1px solid var(--rule); border-radius: 4px; background: #fffdf6; overflow: hidden; scroll-margin-top: 16px; }
 .decoder-head { padding: 20px 22px 16px; background: #f4f3e8; border-bottom: 1px solid var(--rule); }
 .decoder-head h3 { margin: 0; font: 600 clamp(20px, 2vw, 26px)/1.15 var(--serif); color: var(--ink); }
@@ -97,7 +109,7 @@ button:disabled { cursor: default; }
 @media (max-width: 800px) {
   .hero { grid-template-columns: 1fr 1fr; gap: 16px; }
   .hero h1 { font-size: clamp(36px, 5.2vw, 48px); }
-  .notes-grid { grid-template-columns: 1fr; gap: 8px; }
+  .notes-grid, .guides-grid { grid-template-columns: 1fr; gap: 12px; }
 }
 @media (max-width: 660px) {
   .page-shell { width: 90%; }

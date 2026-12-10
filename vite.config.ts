@@ -1,4 +1,19 @@
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
-export default defineConfig({base: './', plugins: [tailwindcss()]})
+const fromRoot = (rel: string) => decodeURIComponent(new URL(rel, import.meta.url).pathname)
+
+export default defineConfig({
+  base: '/kdp-preflight-kit/',
+  plugins: [tailwindcss()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: fromRoot('./index.html'),
+        canvaBleed: fromRoot('./guides/canva-kdp-bleed/index.html'),
+        squareBleed: fromRoot('./guides/8-5x8-5-bleed-size/index.html'),
+        spineWidth: fromRoot('./guides/paperback-spine-width/index.html'),
+      },
+    },
+  },
+})

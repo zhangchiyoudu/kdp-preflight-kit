@@ -77,6 +77,14 @@
           },
           {
             "@type": "Question",
+            "name": "Why does Amazon KDP say my image resolution is below 300 DPI when Canva says 300 DPI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Canva and PowerPoint can stamp a 300 DPI header onto a PDF even when the embedded artwork has fewer real pixels (for example, a 1024 x 1024 px image stretched across an 8.5 x 8.5 inch page is only about 117 DPI). Check raw PNG/JPEG dimensions against target 300 DPI pixels such as 2588 x 2625 px for 8.5 x 8.5 inches with bleed."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "Can I inspect my unpublished KDP PDF without uploading it to a server?",
             "acceptedAnswer": {
               "@type": "Answer",
@@ -88,4 +96,4 @@
     ]
   }
   </script>
-</head><body><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>
+</head><body><div id="root"><main style="max-width:960px;margin:0 auto;padding:32px 20px;font-family:Georgia,serif;color:#193c32;background:#faf8f1"><h1>Stop getting “Insufficient Bleed” emails from KDP.</h1><p>The Proof Desk is a 100% browser-side Amazon KDP PDF preflight checker, paperback cover spine calculator, and 300 DPI Canva/Procreate PNG template generator. Your unpublished manuscripts never leave your device.</p><nav aria-label="KDP Formatting Guides"><ul><li><a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Template Size: Bleed, Margins &amp; PDF Export Settings</a></li><li><a href="%BASE_URL%guides/8-5x8-5-bleed-size/">KDP 8.5″ × 8.5″ Template &amp; Bleed Size (Inches, 300 DPI Pixels &amp; Cover)</a></li><li><a href="%BASE_URL%guides/paperback-spine-width/">KDP Paperback Spine Width Formula, Paper Multipliers &amp; 0.0625″ Text Margin</a></li></ul></nav></main></div><script type="module" src="/main.tsx"></script></body></html>

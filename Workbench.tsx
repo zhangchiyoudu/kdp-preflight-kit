@@ -35,7 +35,9 @@ const maxPdfPages = 828
 const numberPair = (w: number, h: number) => `${w} × ${h}`
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
 const fmtDelta = (n: number) => {
-  const rounded = Number(n.toFixed(3))
+  if (Math.abs(n) < 0.00005) return '±0″'
+  const decimals = Math.abs(n) < 0.01 ? 4 : 3
+  const rounded = Number(n.toFixed(decimals))
   if (rounded === 0) return '±0″'
   return `${rounded > 0 ? '+' : ''}${rounded}″`
 }
@@ -480,6 +482,8 @@ export default function Workbench({
       : view
 
   const pageValidation = validatePageCount(pages, trim, paper, effectiveView)
+  const coverMultiPageWarning = effectiveView === 'cover' && Boolean(pdfBook && pdfBook.totalPages > 1)
+  const interiorPageCountDrift = effectiveView !== 'cover' && Boolean(pdfBook && pdfBook.totalPages !== pages)
   const geometry = pageGeometry(trim, bleed, effectiveView, pages, paper)
   const target = numberPair(geometry.targetWidth, geometry.targetHeight)
   const activePdfMeta = pdfBook ? (pdfBook.pages[activeIndex] ?? null) : null
@@ -597,6 +601,10 @@ export default function Workbench({
   }, [flaggedCount, flaggedOnly])
 
   useEffect(() => {
+    if (!pageValidation.valid && sharePreviewOpen) setSharePreviewOpen(false)
+  }, [pageValidation.valid, sharePreviewOpen])
+
+  useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const currentGeometry = pageGeometry(trim, bleed, effectiveView, pages, paper)
@@ -625,23 +633,27 @@ export default function Workbench({
         setPdfBook(loaded)
         setPdfCanvas(null)
         let nextPages = pages
-        const pdfPageCheck = validatePageCount(loaded.totalPages, trim, paper, view)
-        if (pdfPageCheck.valid) {
+        if (view !== 'cover') {
+          // Always reflect the actual manuscript page count so out-of-range PDFs trigger KDP binding checks instead of keeping a stale setting.
           nextPages = loaded.totalPages
           setPages(nextPages)
           setPageText(String(nextPages))
         }
+        const pdfPageCheck = validatePageCount(nextPages, trim, paper, view)
         const checkGeom = pageGeometry(trim, bleed, view, nextPages, paper)
         const firstFlagged = loaded.pages.findIndex(p => !diagnosePdfPage(p.widthIn, p.heightIn, checkGeom).exactMatch)
         setActiveIndex(firstFlagged >= 0 ? firstFlagged : 0)
         setFlaggedOnly(false)
         setZoom(1)
         const notices: string[] = []
+        if (view === 'cover' && loaded.totalPages > 1) {
+          notices.push(`KDP full-wrap paperback covers must be a single continuous 1-page spread PDF (this file has ${loaded.totalPages} pages). Kept your ${pages}-page interior setting for spine width.`)
+        }
         if (loaded.uncheckedPages > 0) {
           notices.push(`Inspected P1–P${loaded.inspectedPages} of ${loaded.totalPages} pages. Pages ${loaded.inspectedPages + 1}–${loaded.totalPages} were not inspected.`)
         }
-        if (view !== 'cover' && loaded.totalPages < 24) {
-          notices.push(`KDP requires at least 24 interior pages (your PDF has ${loaded.totalPages}).`)
+        if (view !== 'cover' && !pdfPageCheck.valid) {
+          notices.push(`Binding eligibility: ${pdfPageCheck.reason}`)
         } else if (view !== 'cover' && loaded.totalPages % 2 !== 0) {
           notices.push(`Your PDF has an odd page count (${loaded.totalPages}); KDP rounds paperbacks up to ${loaded.totalPages + 1} printed pages.`)
         }
@@ -729,6 +741,10 @@ export default function Workbench({
       setError(`Fix page count before exporting: ${pageValidation.reason}`)
       return
     }
+    if (coverMultiPageWarning && pdfBook) {
+      setError(`Cover proof export disabled: KDP expects a single 1-page cover spread PDF (loaded file has ${pdfBook.totalPages} pages).`)
+      return
+    }
     const reportCanvas = renderProofReportCanvas(artwork, trim, bleed, effectiveView, pages, geometry, guides)
     if (!reportCanvas) {
       setError('Could not render proof PNG in this browser.')
@@ -764,8 +780,7 @@ export default function Workbench({
   }
 
   function buildCurrentPresetUrl() {
-    const validPages = pageValidation.valid ? pages : pageValidation.clamped
-    const search = buildSetupSearch({ trimId: trim.id, view, bleed, pages: validPages, paperId: paper.id })
+    const search = buildSetupSearch({ trimId: trim.id, view, bleed, pages, paperId: paper.id })
     return {
       search,
       url: typeof window !== 'undefined'
@@ -775,6 +790,10 @@ export default function Workbench({
   }
 
   async function copyPresetLink() {
+    if (!pageValidation.valid) {
+      setError(`Fix page count before copying a reproducible preset link: ${pageValidation.reason}`)
+      return
+    }
     const { search, url } = buildCurrentPresetUrl()
     try {
       window.history.replaceState(null, '', `${window.location.pathname}${search}`)
@@ -795,18 +814,26 @@ export default function Workbench({
       const uncheckedNote = pdfBook.uncheckedPages > 0
         ? ` · ${pdfBook.uncheckedPages} unchecked (P${pdfBook.inspectedPages + 1}–P${pdfBook.totalPages})`
         : ''
-      return [
+      const lines = [
         `KDP Page-Dimension Check (anonymous · filename omitted)`,
         `Setup: ${setupLine} → Target ${fmtIn(geometry.width)}" × ${fmtIn(geometry.height)}"`,
+        `Binding eligibility: valid (${pages}p within ${pageValidation.min}–${pageValidation.max}p)`,
         `Pages: ${pdfBook.inspectedPages}/${pdfBook.totalPages} checked · ${totalChecked - flaggedCount} exact · ${nearCount} near · ${mismatchCount} mismatched${uncheckedNote}`,
+      ]
+      if (coverMultiPageWarning) {
+        lines.push(`Cover file warning: loaded PDF has ${pdfBook.totalPages} pages (KDP full-wrap covers must be 1 continuous spread page).`)
+      }
+      lines.push(
         flaggedNums.length > 0 ? `Pages to review: ${flaggedNums.slice(0, 20).join(', ')}${flaggedNums.length > 20 ? ` (+${flaggedNums.length - 20} more)` : ''}` : `All inspected pages matched target dimensions (CropBox).`,
         `Reproduce preset: ${url}`,
-      ].join('\n')
+      )
+      return lines.join('\n')
     }
     const flaggedNums = imgBatchDiagnostics.filter(d => !d.pass).map(d => `P${d.idx + 1}`)
     return [
       `KDP Image Preflight Check (anonymous · filenames omitted)`,
       `Setup: ${setupLine} → Target ${target} px @ 300 DPI`,
+      `Binding eligibility: valid (${pages}p within ${pageValidation.min}–${pageValidation.max}p)`,
       `Pages: ${batch.length} checked · ${batch.length - flaggedCount} pass · ${flaggedCount} flagged`,
       flaggedNums.length > 0 ? `Pages to review: ${flaggedNums.slice(0, 20).join(', ')}${flaggedNums.length > 20 ? ` (+${flaggedNums.length - 20} more)` : ''}` : `All inspected pages passed 300 DPI & aspect ratio checks.`,
       `Reproduce preset: ${url}`,
@@ -814,6 +841,10 @@ export default function Workbench({
   }
 
   async function copyAnonymousResults() {
+    if (!pageValidation.valid) {
+      setError(`Fix page count before sharing a reproducible preset link: ${pageValidation.reason}`)
+      return
+    }
     const text = buildAnonymousShareText()
     try {
       await navigator.clipboard.writeText(text)
@@ -844,7 +875,12 @@ export default function Workbench({
                   : 'MISMATCH (Page size differs from target)'
         return `P${pageNumber} — ${dims} — ${status}`
       })
-      const summary = `${header}\nExact: ${totalChecked - flaggedCount} · Near: ${nearCount} · Mismatched: ${mismatchCount}${uncheckedLine}\nScope: Page dimensions only (verify bleed, fonts & margins in KDP Print Previewer).\n\n${lines.join('\n')}`
+      const bindingLine = coverMultiPageWarning
+        ? `\nCover file warning: loaded PDF has ${pdfBook.totalPages} pages (KDP full-wrap covers must be 1 continuous spread page; spine kept at ${pages}p).`
+        : !pageValidation.valid
+          ? `\nBinding eligibility: OUT OF RANGE — ${pageValidation.reason}`
+          : `\nBinding eligibility: Valid (${pages}p within ${pageValidation.min}–${pageValidation.max}p)`
+      const summary = `${header}\nExact: ${totalChecked - flaggedCount} · Near: ${nearCount} · Mismatched: ${mismatchCount}${uncheckedLine}${bindingLine}\nScope: Page dimensions only (verify bleed, fonts & margins in KDP Print Previewer).\n\n${lines.join('\n')}`
       try {
         await navigator.clipboard.writeText(summary)
         setExportStatus(`Copied ${pdfBatchDiagnostics.length}-page detailed PDF audit report to clipboard`)
@@ -896,7 +932,15 @@ export default function Workbench({
         <p>Inspect multi-page KDP PDF page dimensions, interior illustrations, 2-page spreads, or full-wrap covers — or download a true 300 DPI template PNG.</p>
       </div>
       <div className="wb-head-links">
-        <button type="button" className="wb-link-btn" onClick={() => { void copyPresetLink() }}>Copy preset link</button>
+        <button
+          type="button"
+          className="wb-link-btn"
+          disabled={!pageValidation.valid}
+          title={!pageValidation.valid ? `Fix page count (${pageValidation.min}–${pageValidation.max}p) before sharing link` : 'Copy reproducible KDP preset link'}
+          onClick={() => { void copyPresetLink() }}
+        >
+          Copy preset link
+        </button>
         <a href="https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6" target="_blank" rel="noreferrer">KDP size guide ↗</a>
       </div>
     </div>
@@ -1001,26 +1045,49 @@ export default function Workbench({
           >
             300 DPI Template PNG
           </button>
-          <button type="button" className="wb-export" disabled={!artwork || !pageValidation.valid} onClick={downloadProofPng}>
+          <button
+            type="button"
+            className="wb-export"
+            disabled={!artwork || !pageValidation.valid || coverMultiPageWarning}
+            title={!pageValidation.valid ? pageValidation.reason : coverMultiPageWarning ? 'Cover proof requires a single 1-page cover spread PDF' : 'Download Proof PNG report'}
+            onClick={downloadProofPng}
+          >
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M3 16h14"/></svg>Proof PNG
           </button>
         </div>
         {(pdfBook || batch.length > 1) && <div className="wb-batch" aria-label="Multi-page preflight summary">
           <div className="wb-batch-head">
-            <strong>
-              {pdfBook
-                ? `PDF page-dimension check · ${pdfBook.inspectedPages}/${pdfBook.totalPages} pages`
-                : `Batch check · ${batch.length} pages`}
-              {' · '}{totalChecked - flaggedCount} {pdfBook ? 'exact' : 'pass'}
-              {nearCount > 0 && <>{' · '}<span className="wb-batch-near">{nearCount} near</span></>}
-              {' · '}<span className={mismatchCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>{mismatchCount} {pdfBook ? 'mismatched' : 'flagged'}</span>
-              {pdfBook && pdfBook.uncheckedPages > 0 && (
-                <>{' · '}<span className="wb-batch-warn">{pdfBook.uncheckedPages} unchecked (P{pdfBook.inspectedPages + 1}–P{pdfBook.totalPages})</span></>
-              )}
-            </strong>
+            <div className="wb-batch-summary">
+              <strong>
+                {pdfBook
+                  ? `PDF page-dimension check · ${pdfBook.inspectedPages}/${pdfBook.totalPages} pages`
+                  : `Batch check · ${batch.length} pages`}
+                {' · '}{totalChecked - flaggedCount} {pdfBook ? 'exact' : 'pass'}
+                {nearCount > 0 && <>{' · '}<span className="wb-batch-near">{nearCount} near</span></>}
+                {' · '}<span className={mismatchCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>{mismatchCount} {pdfBook ? 'mismatched' : 'flagged'}</span>
+                {pdfBook && pdfBook.uncheckedPages > 0 && (
+                  <>{' · '}<span className="wb-batch-warn">{pdfBook.uncheckedPages} unchecked (P{pdfBook.inspectedPages + 1}–P{pdfBook.totalPages})</span></>
+                )}
+              </strong>
+              <span className={'wb-eligibility ' + (!pageValidation.valid || coverMultiPageWarning ? 'wb-batch-warn' : 'wb-batch-ok')}>
+                {coverMultiPageWarning && pdfBook
+                  ? `Cover file check: multi-page PDF (${pdfBook.totalPages}p) — KDP requires 1 continuous cover spread (spine kept at ${pages}p)`
+                  : !pageValidation.valid
+                    ? `Binding eligibility: out of KDP range (${pages}p; allowed ${pageValidation.min}–${pageValidation.max}p for ${trim.width}″ × ${trim.height}″${effectiveView === 'cover' ? ` · ${paper.label}` : ''})`
+                    : interiorPageCountDrift && pdfBook
+                      ? `Binding eligibility: manual ${pages}p valid (loaded PDF has ${pdfBook.totalPages}p)`
+                      : `Binding eligibility: ✓ ${pages}p within KDP ${pageValidation.min}–${pageValidation.max}p range`}
+              </span>
+            </div>
             <div className="wb-batch-actions">
               {flaggedCount > 0 && <button type="button" className="wb-batch-filter" onClick={() => setFlaggedOnly(v => !v)}>{flaggedOnly ? `Show all (${totalChecked})` : `Show issues only (${flaggedCount})`}</button>}
-              <button type="button" className="wb-batch-filter" onClick={() => setSharePreviewOpen(v => !v)}>
+              <button
+                type="button"
+                className="wb-batch-filter"
+                disabled={!pageValidation.valid}
+                title={!pageValidation.valid ? 'Fix out-of-range page count above before generating a reproducible share link' : 'Preview and copy anonymous check summary + preset link'}
+                onClick={() => setSharePreviewOpen(v => !v)}
+              >
                 {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
               </button>
               <button type="button" className="wb-batch-filter" onClick={() => { void copyAuditSummary() }}>Copy detailed report</button>
@@ -1086,6 +1153,12 @@ export default function Workbench({
           <div className="wb-checks" aria-live="polite">
             {pdfDiagnosis && activePdfMeta ? <>
               <div className="wb-status-line">
+                {coverMultiPageWarning && pdfBook && (
+                  <span className="wb-fail">! Cover must be 1 page (found {pdfBook.totalPages})</span>
+                )}
+                {!pageValidation.valid && (
+                  <span className="wb-fail">! Out of KDP page range ({pages}p)</span>
+                )}
                 <span className={pdfDiagnosis.exactMatch ? 'wb-pass' : pdfDiagnosis.nearMatch ? 'wb-warn' : 'wb-fail'}>
                   {pdfDiagnosis.exactMatch
                     ? '✓ Exact page size'
