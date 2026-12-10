@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP Flatten Transparency: Layers, Annotations, Bookmarks and Locked PDFs Explained | The Proof Desk</title>
+  <meta name="description" content="What Amazon KDP means by 'flatten transparencies and layers', the difference between flattening transparency and rasterizing text, how bookmarks, annotations, forms, and locked PDFs affect KDP review, and free local PDF structure inspection." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-flatten-pdf-transparency/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP Flatten Transparency: Layers, Annotations, Bookmarks &amp; Locked PDFs" />
+  <meta property="og:description" content="What to flatten, what to remove, and what flattening does not mean under Amazon KDP file specifications (G202145060 / G201834260 / G201953020) — plus free local browser-side structure auditing." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-flatten-pdf-transparency/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="%BASE_URL%mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP Says 'Flatten Transparencies': What to Flatten, What to Remove, and What Flattening Does Not Mean",
+        "description": "Amazon KDP print file guidance covering flattening transparencies and layers without unnecessarily rasterizing live text, removing bookmarks, annotations, and interactive forms, and avoiding locked or encrypted PDFs.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-flatten-pdf-transparency/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Flatten Transparency & PDF Structure", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-flatten-pdf-transparency/" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="%BASE_URL%mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP</a>
+        <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI</a>
+        <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks</a>
+        <a href="%BASE_URL%guides/kdp-embed-fonts/">Embed Fonts</a>
+        <a class="nav-cta" href="%BASE_URL%?trim=trade&view=right&pages=100#workbench">Check PDF Structure →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Flatten Transparency &amp; PDF Structure</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP PDF Structure &amp; Flattening Reference</p>
+      <h1>KDP Says “Flatten Transparencies”: What to Flatten, What to Remove, and What Flattening Does Not Mean</h1>
+      <p class="lead">Unflattened transparency effects, optional-content layers, leftover review annotations, bookmarks, interactive forms, and PDF passwords rarely look broken on screen — yet Amazon KDP’s print file rules warn they can trigger upload stalls, missing or shifted colors in print, or automatic review failure.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%?trim=trade&view=right&pages=100#workbench">Check PDF Structure Locally (Check fonts &amp; images) →</a>
+        <a class="btn-secondary" href="%BASE_URL%guides/kdp-pdf-crop-marks/">Also Check Crop Marks &amp; Page Boxes</a>
+      </div>
+      <p class="privacy-note">100% browser-side inspection: upload your PDF in the workbench, click <strong>Check fonts &amp; images</strong>, then expand <strong>View font, image &amp; structure details</strong> — counts and types only; comment text, URLs, bookmark titles, and field values are never shown or exported.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="three-meanings">
+        <h2 id="three-meanings">1. The 3 Different Meanings of “Flatten” (and Why Authors Disagree)</h2>
+        <p>Self-publishers often receive conflicting advice online: official KDP pages ask you to flatten transparencies and layers, while forum commenters warn that “flattening everything” makes text blurry. Both sides are usually talking about different operations:</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Term</th>
+                <th>What It Actually Does</th>
+                <th>What Official KDP Pages Say</th>
+                <th>Effect on Text Sharpness</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Flatten transparency</strong></td>
+                <td>Resolves opacity, blend modes, soft masks, and drop shadows into ordinary opaque objects.</td>
+                <td>Required: <em>“Flatten transparent objects and layers in the native file”</em> (<a href="https://kdp.amazon.com/en_US/help/topic/G202145060" target="_blank" rel="noreferrer">G202145060 ↗</a>); covers: <em>“Flatten all transparencies”</em> (<a href="https://kdp.amazon.com/en_US/help/topic/G201953020" target="_blank" rel="noreferrer">G201953020 ↗</a>).</td>
+                <td>Normally preserves crisp vector text where text does not sit beneath transparent effects.</td>
+              </tr>
+              <tr>
+                <td><strong>Flatten / merge layers</strong></td>
+                <td>Combines separate design layers or PDF optional-content groups (OCGs) into a single print layer.</td>
+                <td>Required: <a href="https://kdp.amazon.com/en_US/help/topic/G201834260" target="_blank" rel="noreferrer">G201834260 ↗</a> notes stacked layers can create transparencies and cause upload or production errors.</td>
+                <td>Normally keeps vector text sharp.</td>
+              </tr>
+              <tr>
+                <td><strong>Rasterize / flatten entire PDF to images</strong></td>
+                <td>Converts every page (including body text) into a bitmap image.</td>
+                <td>Not required by KDP; some authors only use it as a last resort on problem covers.</td>
+                <td>Can soften small body text depending on export resolution.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout" style="margin-top:16px;">
+          <p class="callout-title">Official KDP File Security &amp; Non-Printing Object Rules</p>
+          <p><strong>G202145060:</strong> <em>“Submitted files should not contain crop marks, trim marks, bookmarks, comments, invisible objects, annotations, placeholder text, or metadata… Do not lock or encrypt the files… PDF/X-1a is preferred, but if you are submitting non-PDF/X files (for example, PDF/A), any comments, forms, or other non-printing objects could be removed during our review.”</em></p>
+          <p style="margin-top:8px;"><strong>G201953020 (Paperback Cover):</strong> <em>“Remove file security. Locked or encrypted files will fail review.”</em></p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="structure-table">
+        <h2 id="structure-table">2. Hidden PDF Structures &amp; How Our Local Audit Reports Them</h2>
+        <p>Unlike locked or encrypted files (which KDP explicitly says will fail review), bookmarks, annotations, and forms are described by KDP as items that should not be submitted or may be stripped during review. Unflattened transparency can sometimes pass Print Previewer yet shift color in physical print — so checking your exported PDF before upload helps catch silent risks early:</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Item Inside PDF</th>
+                <th>Official KDP Guidance</th>
+                <th>What The Proof Desk (Check fonts &amp; images) Reports</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Transparency effects</strong></td>
+                <td>Flatten transparent objects and layers in the native file before publishing.</td>
+                <td>Separates <strong>Painted transparency</strong> (active alpha/blend/soft mask/shading or painted group), <strong>Invoked transparency group (verify visual effect by rendering)</strong>, and <strong>Declared only (not invoked)</strong>.</td>
+              </tr>
+              <tr>
+                <td><strong>Optional-content layers (OCG)</strong></td>
+                <td>Flatten layers in the native file.</td>
+                <td>Lists declared OCG count and separates <strong>OCG content</strong> pages (BDC / invoked XObjects) from <strong>OCG annotations</strong> pages.</td>
+              </tr>
+              <tr>
+                <td><strong>Bookmarks (Outlines)</strong></td>
+                <td>Submitted print files should not contain bookmarks.</td>
+                <td>Reports exact outline count (including collapsed bookmark trees) without reading or exporting titles.</td>
+              </tr>
+              <tr>
+                <td><strong>Annotations &amp; comments</strong></td>
+                <td>Submitted files should not contain comments or annotations.</td>
+                <td>Reports counts by subtype (<code>Text</code>, <code>FreeText</code>, <code>Link</code>, <code>Widget</code>, etc.) and affected pages — omitting comment bodies and URLs.</td>
+              </tr>
+              <tr>
+                <td><strong>Interactive forms (AcroForm / XFA)</strong></td>
+                <td>Non-printing forms may be removed; print PDFs should be static.</td>
+                <td>Reports terminal field count, linked Widget count, and XFA (<code>stream</code> / <code>array</code>); ignores empty containers.</td>
+              </tr>
+              <tr>
+                <td><strong>Encryption / password / locks</strong></td>
+                <td>Do not lock or encrypt files; locked covers fail review.</td>
+                <td>Stops immediately on encrypted PDFs and flags <code>permissions: unknown</code> so you can re-export unlocked.</td>
+              </tr>
+              <tr>
+                <td><strong>Invisible objects, placeholder text, metadata</strong></td>
+                <td>Listed in G202145060 as items to exclude.</td>
+                <td><strong>Not checked</strong> by this workbench — verify in your source app and Print Previewer.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="app-notes">
+        <h2 id="app-notes">3. Practical Flattening Notes by Design App</h2>
+        <p>KDP asks you to flatten in your <strong>native source file</strong> and consult your software’s export documentation. Because menu names vary across versions, always inspect the resulting PDF rather than assuming a preset flattened everything:</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Software</th>
+                <th>Typical Behavior</th>
+                <th>What to Check After Export</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Canva</strong></td>
+                <td>PDF Print offers a <strong>Flatten PDF</strong> checkbox (useful when pages have complex transparency, shadows, or overlapping stickers; see our <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Guide</a>).</td>
+                <td>Drop exported PDF into the workbench and review Painted transparency / Invoked group / Declared only.</td>
+              </tr>
+              <tr>
+                <td><strong>InDesign</strong></td>
+                <td>Supports Transparency Flattener presets and PDF/X-1a export (which KDP lists as preferred).</td>
+                <td>Verify zero painted transparency flags and confirm text stays crisp and embedded.</td>
+              </tr>
+              <tr>
+                <td><strong>Affinity Publisher / Designer</strong></td>
+                <td>Print PDF and PDF/X presets differ in how they handle live effects and layers; authors debate when to flatten.</td>
+                <td>Inspect exported PDF for OCG layers and active transparency; if Print Previewer shows artifacts, flatten effects in native export.</td>
+              </tr>
+              <tr>
+                <td><strong>Word / LibreOffice</strong></td>
+                <td>No traditional layer stack, though transparent PNGs, shape opacity, or heading-to-bookmark export can introduce transparency or outlines.</td>
+                <td>Disable PDF bookmark/link export where not wanted, and check exported PDF structure locally.</td>
+              </tr>
+              <tr>
+                <td><strong>Adobe Acrobat</strong></td>
+                <td>Includes print-production transparency flattening and tools to strip bookmarks and review comments.</td>
+                <td>Verify Bookmarks and Comments panels are empty and Document Security is set to No Security.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="scope">
+        <h2 id="scope">4. Honest Tool Scope</h2>
+        <div class="callout callout-green">
+          <p class="callout-title">What The Proof Desk Does (and Does Not) Check</p>
+          <p>The workbench’s <strong>Check fonts &amp; images</strong> scan also reads the PDF’s internal structure locally and reports counts and types only: bookmarks, annotations (by subtype and page), AcroForm fields and XFA, optional-content layers split into content and annotation associations, and transparency split into painted, invoked transparency group, and declared-only. An invoked transparency group does not by itself show a visible transparency effect; that needs a rendering check. If the PDF is encrypted or password-protected, it says so and marks permissions as unknown. It does <strong>not</strong> open or show comment text, link addresses, bookmark titles, or form values. It does not check for invisible objects, placeholder text, or metadata, and it does not flatten, remove, or unlock anything, or decide whether KDP will reject a file. A transparency or layer that is only declared may not be visible on the page. Flatten in your source app, re-export, and confirm in KDP Print Previewer.</p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%?trim=trade&view=right&pages=100#workbench">
+            <span>Free Local Tool</span>
+            <strong>KDP PDF Structure, Fonts &amp; Bleed Preflight Workbench</strong>
+            <p>Drop your PDF locally, scan page sizes up to 828 pages, and click <strong>Check fonts &amp; images</strong> to inspect bookmarks, annotations, forms, OCG layers, transparency states, fonts, and embedded image PPI — 100% in your browser.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-pdf-crop-marks/">
+            <span>Crop Marks &amp; Page Boxes</span>
+            <strong>KDP Crop Marks &amp; PDF Page Boxes</strong>
+            <p>Why KDP bans printer marks and how MediaBox, CropBox, TrimBox, and BleedBox trigger wrong-size rejections.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-embed-fonts/">
+            <span>Embed Fonts</span>
+            <strong>KDP Fonts Not Embedded &amp; Embedded Subset</strong>
+            <p>Embedded vs. Embedded Subset across official KDP pages, Word/Canva/InDesign traps, and hidden unembedded fonts.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/canva-kdp-bleed/">
+            <span>Canva Workflow</span>
+            <strong>Canva KDP Template Size &amp; Bleed</strong>
+            <p>Exact 300 DPI Canva pixel sizes for 3-sided interior bleed and clean PDF Print export settings.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-300-dpi/">
+            <span>Image Resolution</span>
+            <strong>KDP 300 DPI Pixel Size Chart</strong>
+            <p>Effective DPI at printed size, 300 DPI pixel chart by trim &amp; cover, and local embedded image PPI inspection.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Template</a>
+      <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+      <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+      <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover Size</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI Resolution</a>
+      <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks &amp; Page Boxes</a>
+      <a href="%BASE_URL%guides/kdp-embed-fonts/">Embed Fonts</a>
+      <a href="%BASE_URL%guides/kdp-flatten-pdf-transparency/">Flatten Transparency</a>
+    </div>
+  </footer>
+</body>
+</html>

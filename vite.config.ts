@@ -18,6 +18,7 @@ export default defineConfig({
         kdp300Dpi: fromRoot('./guides/kdp-300-dpi/index.html'),
         kdpPdfCropMarks: fromRoot('./guides/kdp-pdf-crop-marks/index.html'),
         kdpEmbedFonts: fromRoot('./guides/kdp-embed-fonts/index.html'),
+        kdpFlattenTransparency: fromRoot('./guides/kdp-flatten-pdf-transparency/index.html'),
       },
     },
   },

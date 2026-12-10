@@ -118,6 +118,12 @@ const guideLinks = [
     desc: 'What Embedded vs Embedded Subset means across official KDP help pages, Word/Canva/InDesign/LibreOffice export traps, and where hidden unembedded fonts hide.',
     href: `${import.meta.env.BASE_URL}guides/kdp-embed-fonts/`,
   },
+  {
+    tag: 'Flatten Transparency',
+    title: 'KDP Flatten Transparency: Layers, Bookmarks, Annotations & Locked PDFs',
+    desc: 'The 3 meanings of "flatten" (transparency vs. layers vs. rasterizing text), KDP G202145060 file rules, and local PDF structure inspection.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-flatten-pdf-transparency/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {
