@@ -2,10 +2,79 @@ import type { Geometry, PageView, Trim } from './geometry'
 
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
 
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256)
+  for (let i = 0; i < 256; i++) {
+    let c = i
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1)
+    }
+    table[i] = c >>> 0
+  }
+  return table
+})()
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)
+  }
+  return (crc ^ 0xffffffff) >>> 0
+}
+
+/**
+ * Injects an exact PNG pHYs chunk (11811 px/m = 300 DPI) immediately after IHDR
+ * so Photoshop, Affinity, GIMP, and print tools read the intended physical inch size.
+ */
+export function injectPngDpi(pngBytes: Uint8Array, dpi = 300): Uint8Array {
+  // Verify PNG signature + IHDR chunk length (8 sig + 4 len + 4 'IHDR' + 13 data + 4 crc = 33 bytes)
+  if (pngBytes.length < 33 || pngBytes[0] !== 0x89 || pngBytes[1] !== 0x50 || pngBytes[2] !== 0x4e || pngBytes[3] !== 0x47) {
+    return pngBytes
+  }
+  const pxPerMeter = Math.round(dpi / 0.0254) // 11811 for 300 DPI
+  const chunk = new Uint8Array(4 + 4 + 9 + 4) // length + type + data + crc
+  const view = new DataView(chunk.buffer)
+  view.setUint32(0, 9, false)
+  chunk[4] = 0x70 // 'p'
+  chunk[5] = 0x48 // 'H'
+  chunk[6] = 0x59 // 'Y'
+  chunk[7] = 0x73 // 's'
+  view.setUint32(8, pxPerMeter, false)
+  view.setUint32(12, pxPerMeter, false)
+  chunk[16] = 1 // unit specifier: 1 = meter
+  view.setUint32(17, crc32(chunk.subarray(4, 17)), false)
+
+  // Insert right after IHDR (byte offset 33)
+  const insertAt = 33
+  const out = new Uint8Array(pngBytes.length + chunk.length)
+  out.set(pngBytes.subarray(0, insertAt), 0)
+  out.set(chunk, insertAt)
+  out.set(pngBytes.subarray(insertAt), insertAt + chunk.length)
+  return out
+}
+
+export async function canvasToDpiPngBlob(canvas: HTMLCanvasElement, dpi = 300): Promise<Blob> {
+  const rawBlob = await new Promise<Blob>((resolve, reject) => {
+    if (canvas.toBlob) {
+      canvas.toBlob(b => {
+        if (b && b.size > 0) resolve(b)
+        else reject(new Error('Empty PNG blob'))
+      }, 'image/png')
+    } else {
+      reject(new Error('toBlob unavailable'))
+    }
+  })
+  const rawBytes = new Uint8Array(await rawBlob.arrayBuffer())
+  const stamped = injectPngDpi(rawBytes, dpi)
+  const copy = new Uint8Array(stamped.byteLength)
+  copy.set(stamped)
+  return new Blob([copy.buffer], { type: 'image/png' })
+}
+
 /**
  * Generates an exact 300 DPI PNG guide template (e.g. 2588×2625 px for 8.5"×8.5" w/ bleed,
- * or full-wrap cover with exact spine width & ISBN barcode box) ready to import into
- * Canva, Procreate, Photoshop, or Affinity as an alignment overlay.
+ * or full-wrap cover with exact spine width, spine text safe margin & LTR ISBN barcode box)
+ * ready to import into Canva, Procreate, Photoshop, or Affinity as an alignment overlay.
  */
 export function render300DpiTemplateCanvas(
   trim: Trim,
@@ -21,7 +90,7 @@ export function render300DpiTemplateCanvas(
   if (!ctx) return null
 
   const dpi = 300
-  const { width, height, bleed: bleedIn, outerSafe, pageWidth, gutter, trimWidth, spineWidth } = geometry
+  const { width, height, bleed: bleedIn, outerSafe, pageWidth, gutter, trimWidth, spineWidth, printedPages, spineTextAllowed, spineTextSafeMargin } = geometry
 
   // Light warm drafting background so template is readable in both light and dark editors
   ctx.fillStyle = '#fffdf8'
@@ -73,11 +142,22 @@ export function render300DpiTemplateCanvas(
     ctx.stroke()
     ctx.setLineDash([])
 
+    // Spine text safe margin (0.0625" on each side when >= 80 printed pages)
+    if (spineTextAllowed && spineWidth > spineTextSafeMargin * 2 + 0.02) {
+      const innerSpineX = spineX + spineTextSafeMargin
+      const innerSpineW = spineWidth - spineTextSafeMargin * 2
+      ctx.strokeStyle = '#ab680a'
+      ctx.lineWidth = 2.5 / dpi
+      ctx.setLineDash([0.08, 0.06])
+      ctx.strokeRect(innerSpineX, bleedIn + 0.125, innerSpineW, height - 2 * (bleedIn + 0.125))
+      ctx.setLineDash([])
+    }
+
     // Back & front safe margins (0.125" inset inside trim)
     const inset = 0.125
     const panels = [
-      { x: bleedIn + inset, w: trimWidth - 2 * inset, title: 'BACK COVER' },
-      { x: spineX + spineWidth + inset, w: trimWidth - 2 * inset, title: 'FRONT COVER' },
+      { x: bleedIn + inset, w: trimWidth - 2 * inset, title: 'BACK COVER (LTR)' },
+      { x: spineX + spineWidth + inset, w: trimWidth - 2 * inset, title: 'FRONT COVER (LTR)' },
     ]
     for (const panel of panels) {
       const safeY = bleedIn + inset
@@ -92,14 +172,14 @@ export function render300DpiTemplateCanvas(
       ctx.fillStyle = 'rgba(25, 60, 50, 0.45)'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = '700 0.28px Georgia, serif'
-      ctx.fillText(panel.title, panel.x + panel.w / 2, height * 0.44)
-      ctx.font = '500 0.16px "SFMono-Regular", Consolas, monospace'
-      ctx.fillText(`Trim: ${trim.width}" × ${trim.height}"`, panel.x + panel.w / 2, height * 0.44 + 0.34)
-      ctx.fillText('Keep live text inside dashed amber box', panel.x + panel.w / 2, height * 0.44 + 0.58)
+      ctx.font = '700 0.26px Georgia, serif'
+      ctx.fillText(panel.title, panel.x + panel.w / 2, height * 0.42)
+      ctx.font = '500 0.15px "SFMono-Regular", Consolas, monospace'
+      ctx.fillText(`Trim: ${trim.width}" × ${trim.height}" · Canvas: ${fmtIn(width)}" × ${fmtIn(height)}"`, panel.x + panel.w / 2, height * 0.42 + 0.34)
+      ctx.fillText('Keep live text inside dashed amber box & off spine folds', panel.x + panel.w / 2, height * 0.42 + 0.58)
     }
 
-    // ISBN barcode box (2.0" × 1.2" on lower right of back cover)
+    // ISBN barcode box (2.0" × 1.2" on lower right of back cover for LTR reading)
     const bcW = 2.0
     const bcH = 1.2
     const bcX = spineX - 0.25 - bcW
@@ -113,21 +193,23 @@ export function render300DpiTemplateCanvas(
       ctx.fillStyle = '#193c32'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = '700 0.2px "SFMono-Regular", Consolas, monospace'
-      ctx.fillText('ISBN BARCODE ZONE', bcX + bcW / 2, bcY + bcH / 2 - 0.15)
-      ctx.font = '500 0.14px "Helvetica Neue", Arial, sans-serif'
+      ctx.font = '700 0.19px "SFMono-Regular", Consolas, monospace'
+      ctx.fillText('ISBN BARCODE (LTR)', bcX + bcW / 2, bcY + bcH / 2 - 0.18)
+      ctx.font = '500 0.13px "Helvetica Neue", Arial, sans-serif'
       ctx.fillStyle = '#526159'
-      ctx.fillText('2.0" × 1.2" · Keep clear', bcX + bcW / 2, bcY + bcH / 2 + 0.15)
+      ctx.fillText('2.0" × 1.2" KDP zone (min 1.4"×0.8")', bcX + bcW / 2, bcY + bcH / 2 + 0.08)
+      ctx.fillText('Mirror for RTL books', bcX + bcW / 2, bcY + bcH / 2 + 0.3)
     }
 
-    // Footer metadata line on front cover bottom safe area
+    // Footer metadata line
+    const pageTag = printedPages !== pages ? `${pages}→${printedPages}p` : `${pages}p`
     ctx.textAlign = 'center'
     ctx.fillStyle = 'rgba(25, 60, 50, 0.58)'
-    ctx.font = '600 0.13px "SFMono-Regular", Consolas, monospace'
+    ctx.font = '600 0.125px "SFMono-Regular", Consolas, monospace'
     ctx.fillText(
-      `KDP Cover Template · ${pages}p ${geometry.paper.label.split(' ')[0]} · Spine ${fmtIn(spineWidth)}" · ${geometry.targetWidth}×${geometry.targetHeight} px @ 300 DPI · The Proof Desk`,
+      `KDP Cover Template (LTR) · ${pageTag} ${geometry.paper.label.split(' ')[0]} · Spine ${fmtIn(spineWidth)}" · Set canvas ${fmtIn(width)}"×${fmtIn(height)}" (${geometry.targetWidth}×${geometry.targetHeight} px @ 300 DPI)`,
       width / 2,
-      height - bleedIn - 0.22,
+      height - bleedIn - 0.18,
     )
   } else {
     const sides: ('left' | 'right')[] = view === 'spread' ? ['left', 'right'] : [view]
@@ -194,8 +276,8 @@ export function render300DpiTemplateCanvas(
         cy - 0.35,
       )
       ctx.font = '600 0.16px "SFMono-Regular", Consolas, monospace'
-      ctx.fillText(`Trim ${trim.width}" × ${trim.height}" · ${bleed ? 'With 0.125" Bleed' : 'No Bleed'}`, cx, cy)
-      ctx.fillText(`Canvas: ${fmtIn(width)}" × ${fmtIn(height)}" (${geometry.targetWidth} × ${geometry.targetHeight} px @ 300 DPI)`, cx, cy + 0.26)
+      ctx.fillText(`Trim ${trim.width}" × ${trim.height}" · ${bleed ? '3-Side 0.125" Bleed' : 'No Bleed'}`, cx, cy)
+      ctx.fillText(`Import size: ${fmtIn(width)}" × ${fmtIn(height)}" (${geometry.targetWidth} × ${geometry.targetHeight} px @ 300 DPI)`, cx, cy + 0.26)
       ctx.font = '500 0.14px "Helvetica Neue", Arial, sans-serif'
       ctx.fillStyle = 'rgba(130, 82, 16, 0.72)'
       ctx.fillText(`Keep text & faces inside dashed safe box · ${gutter}" spine gutter`, cx, cy + 0.56)

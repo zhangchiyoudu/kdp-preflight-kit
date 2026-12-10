@@ -6,9 +6,10 @@ const features = {
   pdf: 'Batch Export 24/32-Page Print-Ready KDP PDF',
   storyboard: 'Generate Consistent-Character Storyboard Grid',
 }
-type Feature = keyof typeof features
+export type FounderFeature = keyof typeof features
+export type WaitlistRequest = { feature: FounderFeature; token: number }
 type Counts = { opens: number; submissions: number }
-type Entry = { email: string; plan: string; feature: Feature; challenge?: string }
+type Entry = { email: string; plan: string; feature: FounderFeature; challenge?: string }
 
 function httpsUrl(value: string | undefined) {
   try {
@@ -40,7 +41,7 @@ function Lock() {
   return <svg aria-hidden="true" width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3.5" y="9.5" width="13" height="10" rx="1.5"/><path d="M6.5 9.5V6a3.5 3.5 0 0 1 7 0v3.5M10 13v3"/></svg>
 }
 
-function PassDialog({ feature, close, onSubmit }: { feature: Feature; close: () => void; onSubmit: () => void }) {
+function PassDialog({ feature, close, onSubmit }: { feature: FounderFeature; close: () => void; onSubmit: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const successHeading = useRef<HTMLHeadingElement>(null)
@@ -50,6 +51,7 @@ function PassDialog({ feature, close, onSubmit }: { feature: Feature; close: () 
   const [entry, setEntry] = useState<Entry | null>(null)
   const [tallyUrl, setTallyUrl] = useState('')
   const [copyState, setCopyState] = useState<'ready' | 'copied' | 'manual'>('ready')
+  const [plan, setPlan] = useState('book-pass-19-earlybird')
   const submitted = useRef(false)
   const request = useRef<AbortController | null>(null)
 
@@ -88,7 +90,7 @@ function PassDialog({ feature, close, onSubmit }: { feature: Feature; close: () 
     const challenge = String(fields.get('challenge') || '')
     const payload: Entry = {
       email: String(fields.get('email')).trim(),
-      plan: String(fields.get('plan')),
+      plan: String(fields.get('plan') || plan),
       feature,
       ...(challenge ? { challenge } : {}),
     }
@@ -145,44 +147,54 @@ function PassDialog({ feature, close, onSubmit }: { feature: Feature; close: () 
     } catch { setCopyState('manual') }
   }
 
+  const submitLabel = feature === 'pdf'
+    ? 'Notify me when batch PDF export is ready'
+    : 'Notify me when storyboard grid is ready'
+
   return <dialog ref={dialog} className="founder-dialog" aria-labelledby="pass-title"
     onClose={close} onClick={e => { if (e.target === dialog.current) dialog.current.close() }}>
     <div className="pass-sheet">
       <button type="button" className="pass-close" onClick={() => dialog.current?.close()} aria-label="Close waitlist">×</button>
-      <h2 id="pass-title">Early-Bird Founder Pass</h2>
+      <h2 id="pass-title">{feature === 'pdf' ? 'Batch PDF Export Waitlist' : 'Storyboard Grid Waitlist'}</h2>
       {sent ? <div className="pass-result">
-        <h3 tabIndex={-1} ref={successHeading}>{localMode ? 'Local test complete.' : 'You’re on the list.'}</h3>
-        <p>{localMode ? 'Your test ran in this browser. No email was sent or added to a live waitlist.' : 'Thanks for sharing the tool and pricing you’d use.'}</p>
+        <h3 tabIndex={-1} ref={successHeading}>{localMode ? 'Local test complete.' : 'You’re on the free waitlist.'}</h3>
+        <p>{localMode ? 'Your test ran in this browser. No email was sent or added to a live waitlist.' : 'We’ll email you once this Pro tool is ready. No payment was taken.'}</p>
         {localMode && <button type="button" className="pass-primary" onClick={copyJson}>{copyState === 'copied' ? 'Copied ✓' : 'Copy submission JSON'}</button>}
         {copyState === 'manual' && <label className="pass-field">Select and copy your submission<textarea readOnly rows={7} onFocus={e => e.target.select()} value={JSON.stringify(entry, null, 2)} /></label>}
       </div> : tallyUrl ? <div className="pass-result">
         <p>Review your details and submit the Tally form below to finish joining.</p>
         <iframe ref={frame} title="Finish your Founder Pass signup on Tally" src={tallyUrl} referrerPolicy="no-referrer" />
       </div> : <>
-        <p className="pass-intro">Interested in <strong>{features[feature]}</strong>? Tell us which plan fits your next book.</p>
+        <p className="pass-intro">Selected tool: <strong>{features[feature]}</strong>. Planned price: <strong>$19 per book</strong>. No payment today.</p>
         <form onSubmit={submit}>
           <label className="pass-field">Email address<input name="email" autoComplete="email" type="email" required placeholder="you@example.com"/></label>
-          <fieldset><legend>Which plan would you choose?</legend>
-            <label className="pass-option"><input type="radio" name="plan" value="book-pass-19-earlybird" required/><span><strong>$19 one-time (Early-Bird · Reg. $29)</strong>Book / Founder Pass — no subscription</span></label>
-            <label className="pass-option"><input type="radio" name="plan" value="unlimited-15-monthly" required/><span><strong>$15 per month</strong>Unlimited KDP Books Pro Plan</span></label>
+          <fieldset><legend>Preferred pricing when it launches (optional switch)</legend>
+            <label className="pass-option">
+              <input type="radio" name="plan" value="book-pass-19-earlybird" checked={plan === 'book-pass-19-earlybird'} onChange={e => setPlan(e.target.value)} />
+              <span><strong>$19 one-time per book (Early-Bird · Reg. $29)</strong>No subscription — default choice</span>
+            </label>
+            <label className="pass-option">
+              <input type="radio" name="plan" value="unlimited-15-monthly" checked={plan === 'unlimited-15-monthly'} onChange={e => setPlan(e.target.value)} />
+              <span><strong>$15 per month</strong>Unlimited KDP books Pro plan</span>
+            </label>
           </fieldset>
           <label className="pass-field">Biggest challenge (optional)
             <select name="challenge" defaultValue=""><option value="">Choose a challenge</option><option value="bleed-margins">Bleed and margins</option><option value="300-dpi">Upscaling to 300 DPI</option><option value="character-consistency">Character consistency</option></select>
           </label>
-          <p className="pass-note">{localMode ? 'Local preview. Your answers stay in this browser.' : tallyFormId ? 'Continue to share these answers with Tally. Joining is free.' : 'Joining is free. We’ll only send your email and form answers.'}</p>
+          <p className="pass-note">{localMode ? 'Local preview. Your answers stay in this browser.' : tallyFormId ? 'Continue to share these answers with Tally. Joining is free.' : 'Planned price: $19 per book. No payment today — joining is free and we only send your email and form answers.'}</p>
           {error && <p className="pass-error" role="alert">{error}</p>}
-          <button className="pass-primary" type="submit" disabled={busy}>{busy ? 'Sending…' : localMode ? 'Test signup locally' : tallyFormId ? 'Continue to Tally' : 'Join the waitlist'} <span aria-hidden="true">→</span></button>
+          <button className="pass-primary" type="submit" disabled={busy}>{busy ? 'Sending…' : localMode ? 'Test signup locally' : tallyFormId ? 'Continue to Tally' : submitLabel} <span aria-hidden="true">→</span></button>
         </form>
       </>}
     </div>
   </dialog>
 }
 
-export default function Founder() {
-  const [feature, setFeature] = useState<Feature | null>(null)
+export default function Founder({ externalRequest }: { externalRequest?: WaitlistRequest | null }) {
+  const [feature, setFeature] = useState<FounderFeature | null>(null)
   const [counts, setCounts] = useState<Counts>(() => countsFromStorage() ?? { opens: 0, submissions: 0 })
   const currentCounts = useRef(counts)
-  const opener = useRef<HTMLButtonElement | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
   const count = useCallback((key: keyof Counts) => {
     const latest = countsFromStorage() ?? currentCounts.current
     const next = { ...latest, [key]: latest[key] + 1 }
@@ -192,15 +204,22 @@ export default function Founder() {
   }, [])
   const submitted = useCallback(() => count('submissions'), [count])
 
+  useEffect(() => {
+    if (!externalRequest) return
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    count('opens')
+    setFeature(externalRequest.feature)
+  }, [externalRequest, count])
+
   return <section id="founder" className="founder-area" aria-labelledby="founder-title">
     <div className="founder-edition">
       <div className="founder-copy">
-        <p className="founder-kicker">Pro tools in development</p>
+        <p className="founder-kicker">Upcoming software · Free waitlist</p>
         <h2 id="founder-title">From one page<br/>to a whole book.</h2>
-        <p>Which tool would you use next? Pick one to register your interest in early access.</p>
+        <p>Planned Pro tools ($19 per book early-bird · no payment today). Pick a tool to get notified when it launches.</p>
       </div>
       <div className="founder-choices">
-        {(Object.keys(features) as Feature[]).map(id => <button key={id} type="button" aria-haspopup="dialog" onClick={event => {
+        {(Object.keys(features) as FounderFeature[]).map(id => <button key={id} type="button" aria-haspopup="dialog" onClick={event => {
           opener.current = event.currentTarget
           count('opens')
           setFeature(id)
@@ -210,8 +229,13 @@ export default function Founder() {
     </div>
     <aside className="founder-gig" aria-labelledby="gig-title">
       <svg aria-hidden="true" viewBox="0 0 66 68" width="58" height="60" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m16 13-9 39 37 9 9-40z" fill="#f4d9ae"/><path d="m18 8-3 42 37 3 4-42z" fill="#f8efda"/><path d="m22 42 8-13 4 4 6-11 7 21z" fill="#93a488"/><circle cx="28" cy="19" r="3.3"/><path d="m44 41 13-25 4 2-13 25-5 5z" fill="#bd603f"/><path d="m20 49 26 2"/></svg>
-      <div><h3 id="gig-title">Struggling with inconsistent AI characters across 24 pages?</h3><p>Order a custom KDP-ready character anchor sheet &amp; 300 DPI bleed-safe illustration pack.</p></div>
-      {gig ? <a href={gig.href} target="_blank" rel="noreferrer">Order a custom KDP illustration pack ↗</a> : <span className="gig-pending">Fiverr KDP illustration pack · Opening soon</span>}
+      <div>
+        <h3 id="gig-title">Need custom 300 DPI children’s book illustrations?</h3>
+        <p>Separate Fiverr illustration service (not software): starts with a character anchor sheet + 1 KDP bleed-sized sample story page (PNG/JPG, 2 revisions) — $19 Basic Trial.</p>
+      </div>
+      {gig
+        ? <a href={gig.href} target="_blank" rel="noreferrer">Order a character sheet + one sample page — $19 ↗</a>
+        : <span className="gig-pending">Fiverr service · Opening soon (not accepting orders yet)</span>}
     </aside>
     {feature && <PassDialog feature={feature} onSubmit={submitted} close={() => {
       setFeature(null)

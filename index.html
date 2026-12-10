@@ -30,25 +30,33 @@
         "applicationCategory": "DesignApplication",
         "operatingSystem": "Any (Web Browser)",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "description": "100% client-side Amazon KDP paperback preflight tool for auditing multi-page PDF bleed dimensions, spine gutters, full-wrap cover widths, ISBN barcode boxes, 300 DPI pixel counts, and downloading exact 300 DPI PNG guide templates."
+        "description": "100% client-side Amazon KDP paperback preflight tool for auditing multi-page PDF page dimensions, bleed zones, spine gutters, full-wrap cover widths with official per-trim page limits, ISBN barcode boxes, 300 DPI pixel counts, and downloading true 300 DPI PNG guide templates."
       },
       {
         "@type": "FAQPage",
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "What is the exact 300 DPI pixel size for an 8.5 x 8.5 Amazon KDP book with bleed?",
+            "name": "Does Amazon KDP interior bleed go on 3 sides or 4 sides?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Amazon KDP adds 0.125 inches to width (outer edge) and 0.25 inches to height (top and bottom), making an 8.5 x 8.5 inch full-bleed page 8.625 x 8.75 inches, or 2588 x 2625 pixels at 300 DPI."
+              "text": "Amazon KDP interior bleed goes on the 3 outer sides only (top, bottom, and outside edge), not the inside spine edge. That adds 0.125 inches to page width and 0.25 inches to page height — so an 8.5 x 8.5 inch full-bleed page must be 8.625 x 8.75 inches (2588 x 2625 pixels at 300 DPI)."
             }
           },
           {
             "@type": "Question",
-            "name": "Why does Amazon KDP say 'Add 0.125 inches to your book's page width and 0.25 inches to the page height'?",
+            "name": "Can text cross the spine on an Amazon KDP paperback cover?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "KDP triggers this rejection when you select Bleed (PDF only) during upload, but one or more pages in your PDF manuscript are still exact trim size without the extra 0.125-inch outer bleed and 0.25-inch top/bottom bleed."
+              "text": "No. Whole words cannot cross between the back cover, spine, and front cover panels on a KDP paperback cover, even if KDP Print Previewer shows no warnings. Keep all live cover text inside its panel safe zone and leave 0.0625 inches clear on both sides of spine text."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why was my KDP spine text margin rejected after my proof copy passed?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP requires at least 80 printed pages (79 manuscript pages round up to 80) for spine text and enforces a minimum 0.0625-inch margin on both sides of the spine during live review, which can catch tight text that passed Print Previewer or an earlier proof copy."
             }
           },
           {
@@ -56,7 +64,15 @@
             "name": "How is Amazon KDP paperback spine width calculated?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Multiply total page count by KDP paper thickness: 0.002347 in/page for Premium Color, 0.002252 in/page for Standard Color or White B&W, and 0.0025 in/page for Cream B&W. Full-wrap cover width equals 2 x trim width + spine width + 0.25 inches."
+              "text": "Round odd manuscript page counts up to the next even printed page count, then multiply by KDP paper thickness: 0.002347 in/page for Premium Color, 0.002252 in/page for Standard Color or White B&W, and 0.0025 in/page for Cream B&W. Full-wrap cover width equals 2 x trim width + spine width + 0.25 inches."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why did KDP zoom in my 6x9 cover file so only one corner shows?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Zoomed-in covers usually result from uploading a single front cover instead of a full-wrap spread (back + spine + front + 0.125-inch outer bleed on all 4 edges) or exporting a PNG/PDF without accurate 300 DPI physical dimensions."
             }
           },
           {
@@ -64,7 +80,7 @@
             "name": "Can I inspect my unpublished KDP PDF without uploading it to a server?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. The Proof Desk runs 100% client-side inside your browser using local PDF and Canvas processing, so your unpublished book manuscript and artwork never leave your device."
+              "text": "Yes. The Proof Desk runs 100% client-side inside your browser using local PDF and Canvas processing, inspecting up to 828 pages without ever uploading your manuscript or artwork to a server."
             }
           }
         ]

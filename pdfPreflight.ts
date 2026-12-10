@@ -4,11 +4,14 @@ export type PdfPageMeta = {
   pageNumber: number
   widthIn: number
   heightIn: number
+  boxRead: 'CropBox / visible page box'
 }
 
 export type LoadedPdfBook = {
   fileName: string
   totalPages: number
+  inspectedPages: number
+  uncheckedPages: number
   pages: PdfPageMeta[]
   renderPage: (pageNumber: number) => Promise<HTMLCanvasElement>
   destroy: () => Promise<void>
@@ -30,7 +33,11 @@ async function getPdfJs() {
   return pdfjsPromise
 }
 
-export async function loadPdfBook(file: File, maxPages = 60): Promise<LoadedPdfBook> {
+/**
+ * Reads physical page dimensions across up to 828 pages (the KDP paperback maximum)
+ * without rasterizing them; canvases are rendered lazily on demand with an LRU cap of 12.
+ */
+export async function loadPdfBook(file: File, maxPages = 828): Promise<LoadedPdfBook> {
   const pdfjs = await getPdfJs()
   const bytes = new Uint8Array(await file.arrayBuffer())
   const loadingTask = pdfjs.getDocument({
@@ -48,6 +55,7 @@ export async function loadPdfBook(file: File, maxPages = 60): Promise<LoadedPdfB
       pageNumber: p,
       widthIn: Number((viewport.width / 72).toFixed(4)),
       heightIn: Number((viewport.height / 72).toFixed(4)),
+      boxRead: 'CropBox / visible page box',
     })
   }
 
@@ -87,5 +95,13 @@ export async function loadPdfBook(file: File, maxPages = 60): Promise<LoadedPdfB
     }
   }
 
-  return { fileName: file.name, totalPages, pages, renderPage, destroy }
+  return {
+    fileName: file.name,
+    totalPages,
+    inspectedPages: count,
+    uncheckedPages: Math.max(0, totalPages - count),
+    pages,
+    renderPage,
+    destroy,
+  }
 }

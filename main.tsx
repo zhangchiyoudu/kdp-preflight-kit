@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import Workbench from './Workbench'
 import type { WorkbenchPreset } from './Workbench'
 import Founder from './Founder'
+import type { FounderFeature, WaitlistRequest } from './Founder'
 import { pageGeometry, paperStocks, trims } from './geometry'
 import type { PageView, Trim } from './geometry'
 import proofSheet from './hero-proof.svg'
@@ -11,12 +12,44 @@ import './site.css'
 
 const rejectionErrors = [
   {
-    error: '“Add 0.125" (3.2 mm) to your book’s page width and 0.25" (6.4 mm) to the page height.”',
-    cause: 'You selected “Bleed (PDF only)” in KDP, but one or more pages in your PDF are still exact trim size (e.g., 8.5" × 8.5" instead of 8.625" × 8.75"). Even a single mismatched page inside a 32-page PDF triggers this email.',
-    fix: 'Drop your entire PDF into the workbench above to pinpoint the exact flagged page numbers, or download the free 300 DPI PNG template and resize your Canva/Photoshop canvas to the exact target size.',
+    error: '“Add 0.125" (3.2 mm) to your book’s page width and 0.25" (6.4 mm) to the page height” — is bleed on 3 sides or 4?',
+    cause: 'Interior bleed only goes on the 3 outer edges (top, bottom, and outside) — NOT the inside spine/gutter edge. That adds +0.125" to width and +0.25" to height (e.g., 8.5"×8.5" becomes 8.625"×8.75"). Canva rounds 3-decimal inch inputs, which silently triggers mismatches.',
+    fix: 'Enter exact 300 DPI pixels in Canva (2588 × 2625 px for 8.5"×8.5" with bleed) or download our free 300 DPI PNG template above. Then drop your exported PDF into the workbench to check every single page.',
     actionLabel: 'Audit PDF bleed pages',
     trimId: 'square' as Trim['id'],
     view: 'right' as PageView,
+  },
+  {
+    error: '“KDP’s bleed email only lists 5 example pages — how do I know which other pages fail?”',
+    cause: 'Amazon KDP’s automated rejection emails only cite a handful of sample page numbers, even if 15 or 40 other pages in your PDF also have wrong dimensions or missing bleed.',
+    fix: 'Drop your entire interior PDF (up to 828 pages) into the workbench above. It checks the visible page box of every page locally in milliseconds and lists the exact page numbers and inch deltas.',
+    actionLabel: 'Scan entire PDF locally',
+    trimId: 'square' as Trim['id'],
+    view: 'right' as PageView,
+  },
+  {
+    error: '“Can text cross the spine on a KDP paperback cover?” (Rejected even when Print Previewer passed)',
+    cause: 'KDP manual review enforces an undocumented panel rule: whole words cannot cross between back cover, spine, and front cover panels — even if the automated Print Previewer showed no warnings.',
+    fix: 'Switch to Full-wrap cover + spine above and keep every word strictly inside either the front cover, back cover, or spine safe box — never straddling the dashed spine fold lines.',
+    actionLabel: 'Inspect cover & spine folds',
+    trimId: 'trade' as Trim['id'],
+    view: 'cover' as PageView,
+  },
+  {
+    error: '“My proof copy passed, why was live publish rejected for Spine Text Margin (0.0625")?”',
+    cause: 'Proof copies and Print Previewer can pass tight spine typography that live review later flags. KDP requires at least 80 printed pages (79 manuscript pages round up to 80) AND at least 0.0625" (1.6 mm) clear margin on BOTH sides of spine text.',
+    fix: 'Use our Cover + Spine calculator above with your exact paper stock and page count. It computes the rounded printed page spine width and overlays the 0.0625" spine-text margin guides automatically.',
+    actionLabel: 'Check spine width & 0.0625" margin',
+    trimId: 'trade' as Trim['id'],
+    view: 'cover' as PageView,
+  },
+  {
+    error: '“My 6×9 cover file is the exact size, why did KDP zoom it in so only one corner shows?”',
+    cause: 'This usually happens when an image or Canva PDF exports with wrong physical DPI metadata, or when a single front-cover file is uploaded instead of a full-wrap spread (back + spine + front + 0.125" outer bleed on all 4 edges).',
+    fix: 'Calculate your exact full-wrap width for your exact paper stock (White, Cream, Standard Color, or Premium Color) and download our 300 DPI PNG template with embedded pHYs metadata.',
+    actionLabel: 'Open 6×9 cover template',
+    trimId: 'trade' as Trim['id'],
+    view: 'cover' as PageView,
   },
   {
     error: '“Insufficient bleed” / “Artwork extends past the safe margin”',
@@ -33,14 +66,6 @@ const rejectionErrors = [
     actionLabel: 'Check real 300 DPI pixels',
     trimId: 'portrait' as Trim['id'],
     view: 'right' as PageView,
-  },
-  {
-    error: '“Expected cover size does not match uploaded PDF” / “Text outside spine”',
-    cause: 'Paperback spine width depends on both exact page count AND paper stock (Premium Color is 0.002347"/page vs 0.002252"/page for White B&W). KDP also forbids spine text under 79 pages and reserves a 2.0" × 1.2" ISBN barcode box on the back cover.',
-    fix: 'Switch the workbench to Full-wrap cover + spine, pick your exact paper stock and page count, and download the exact 300 DPI cover guide template.',
-    actionLabel: 'Open cover + spine calculator',
-    trimId: 'square' as Trim['id'],
-    view: 'cover' as PageView,
   },
 ] as const
 
@@ -65,7 +90,7 @@ function Hero() {
     <div className="hero-copy">
       <p className="product-name"><span className="printer-mark" aria-hidden="true">✳</span> KDP PDF Preflight &amp; Cover Template Kit</p>
       <h1 id="hero-heading">Stop getting<br /><em>“Insufficient Bleed”</em><br />emails from KDP.</h1>
-      <p className="hero-deck">Drop a multi-page KDP PDF manuscript, up to 60 book pages, or a full-wrap cover to pinpoint exact mismatched pages, 0.125″ bleed cut-offs, spine widths, and 300 DPI fixes — plus download free 300 DPI Canva/Procreate templates.</p>
+      <p className="hero-deck">Drop a multi-page KDP PDF manuscript (up to 828 pages), interior images, or a full-wrap cover to pinpoint exact page-size deltas, 0.125″ bleed cut-offs, rounded spine widths, and 300 DPI fixes — plus download free 300 DPI Canva/Procreate templates.</p>
       <a className="primary-action inline-flex items-center gap-3" href="#workbench">Audit your PDF or page free <Arrow /></a>
       <p className="privacy-line"><svg aria-hidden="true" width="18" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M10 2 17 5v6c0 4-3 7-7 9-4-2-7-5-7-9V5z"/><path d="m6.5 11 2.2 2.2 4.5-5"/></svg><span><strong>100% Client-Side Browser Processing</strong> — Your unpublished PDFs and book illustrations never leave your device.</span></p>
     </div>
@@ -77,9 +102,9 @@ function PrintNotes({ onPickPreset }: { onPickPreset: (trimId: Trim['id'], view:
   return <section id="print-notes" className="notes page-shell" aria-labelledby="notes-heading">
     <div className="notes-heading"><h2 id="notes-heading">Why KDP rejects picture books</h2><a href="https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6" rel="noreferrer" target="_blank">KDP print specifications ↗</a></div>
     <div className="notes-grid">
-      <article><span className="line-key cut-key" aria-hidden="true"/><h3>Catch mixed PDF page sizes in seconds.</h3><p>An 8.5″ × 8.5″ full-bleed book isn’t 8.5″ × 8.5″ — KDP requires 8.625″ × 8.75″ (2588 × 2625 px). Drop your entire PDF to spot the exact page numbers missing 0.125″ bleed.</p></article>
+      <article><span className="line-key cut-key" aria-hidden="true"/><h3>Catch mixed PDF page sizes in seconds.</h3><p>An 8.5″ × 8.5″ full-bleed book isn’t 8.5″ × 8.5″ — KDP adds 0.125″ to the 3 outer sides (8.625″ × 8.75″ / 2588 × 2625 px). Drop your entire PDF to inspect every page’s CropBox dimensions locally.</p></article>
       <article><span className="line-key safe-key" aria-hidden="true"/><h3>Spot blurry Canva exports &amp; gutter traps.</h3><p>A “300 DPI” export tag won’t save undersized pixels, and faces near the spine vanish in the fold. Auto-alternating odd/even gutter overlays show exactly where the binding swallows art.</p></article>
-      <article><span className="line-key gutter-key" aria-hidden="true"/><h3>Free 300 DPI interior &amp; cover templates.</h3><p>Calculate exact paperback spine width across all 4 KDP paper stocks (24–828 pages), verify the 2″ × 1.2″ ISBN barcode box, and download a true 300 DPI guide PNG for Canva or Procreate.</p></article>
+      <article><span className="line-key gutter-key" aria-hidden="true"/><h3>True 300 DPI cover &amp; spine templates.</h3><p>Validates KDP’s per-trim &amp; per-paper page limits, rounds odd manuscripts to even printed pages for spine width, marks the 0.0625″ spine text margin &amp; LTR ISBN box, and embeds 300 DPI pHYs metadata.</p></article>
     </div>
     <div id="size-chart" className="size-chart" aria-labelledby="size-chart-title">
       <div className="size-chart-head">
@@ -121,14 +146,14 @@ function PrintNotes({ onPickPreset }: { onPickPreset: (trimId: Trim['id'], view:
     <div id="rejection-decoder" className="decoder" aria-labelledby="decoder-title">
       <div className="decoder-head">
         <h3 id="decoder-title">Amazon KDP rejection email decoder</h3>
-        <p>Stuck in KDP’s automated rejection loop? Match the exact email wording below to see the real cause and fix.</p>
+        <p>Stuck in KDP’s automated or live-review rejection loop? Match the exact issue below to see the real cause and fix.</p>
       </div>
       <div className="decoder-list">
         {rejectionErrors.map((item, idx) => (
           <details key={idx} className="decoder-item" open={idx === 0}>
             <summary>{item.error}</summary>
             <div className="decoder-body">
-              <p><strong>Why KDP sent it:</strong> {item.cause}</p>
+              <p><strong>Why it happens:</strong> {item.cause}</p>
               <p><strong>How to fix it:</strong> {item.fix}</p>
               <button type="button" className="decoder-jump" onClick={() => onPickPreset(item.trimId, item.view)}>
                 {item.actionLabel} ↑
@@ -143,12 +168,19 @@ function PrintNotes({ onPickPreset }: { onPickPreset: (trimId: Trim['id'], view:
 
 function App() {
   const [preset, setPreset] = useState<WorkbenchPreset | null>(null)
+  const [waitlistReq, setWaitlistReq] = useState<WaitlistRequest | null>(null)
+
   function pickPreset(trimId: Trim['id'], view: PageView) {
     setPreset({ trimId, view, token: Date.now() })
     document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' })
   }
+
+  function requestWaitlist(feature: FounderFeature) {
+    setWaitlistReq({ feature, token: Date.now() })
+  }
+
   return <div id="top"><a className="skip-link" href="#workbench">Skip to workbench</a><Header/>
-    <main><Hero/><Workbench preset={preset}/><PrintNotes onPickPreset={pickPreset}/><Founder/></main>
+    <main><Hero/><Workbench preset={preset} onRequestWaitlist={requestWaitlist}/><PrintNotes onPickPreset={pickPreset}/><Founder externalRequest={waitlistReq}/></main>
     <footer className="colophon page-shell"><span>The Proof Desk</span><span>An independent, 100% browser-side preflight tool for KDP paperback creators.</span><a href="#top">Back to top ↑</a></footer>
   </div>
 }
