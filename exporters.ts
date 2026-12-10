@@ -109,6 +109,7 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
     ...(hasDeep
       ? [
           'unembedded_fonts_used',
+          'unembedded_fonts_selected_only',
           'unembedded_fonts_declared_only',
           'raster_images',
           'low_ppi_images',
@@ -182,16 +183,17 @@ export function buildPdfPreflightCsv(rows: PdfReportRow[], meta: PdfReportMeta):
         const rasterCount = dp.imagePlacements.filter(p => p.kind === 'RASTER').length
         baseCols.push(
           dp.unembeddedFontsUsed.length > 0 ? dp.unembeddedFontsUsed.join(';') : 'none',
+          dp.unembeddedFontsSelectedOnly.length > 0 ? dp.unembeddedFontsSelectedOnly.join(';') : 'none',
           dp.unembeddedFontsDeclaredOnly.length > 0 ? dp.unembeddedFontsDeclaredOnly.join(';') : 'none',
           rasterCount,
           dp.lowPpiCount,
-          dp.minRasterPpi !== null ? dp.minRasterPpi.toFixed(1) : '',
+          dp.minRasterPpi !== null ? String(dp.minRasterPpi) : '',
           dp.coverageGaps.length > 0 ? dp.coverageGaps.join(';') : 'NONE',
           deepScanState,
           meta.deepScan?.uncheckedPages ?? 0,
         )
       } else {
-        baseCols.push('unscanned', 'unscanned', '', '', '', 'UNSCANNED', deepScanState, meta.deepScan?.uncheckedPages ?? 0)
+        baseCols.push('unscanned', 'unscanned', 'unscanned', '', '', '', 'UNSCANNED', deepScanState, meta.deepScan?.uncheckedPages ?? 0)
       }
     }
     lines.push(baseCols.map(csvCell).join(','))
@@ -242,10 +244,11 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
     const deepState = meta.deepScan.partial
       ? `PARTIAL (${meta.deepScan.inspectedPages}/${meta.totalPages} pages; ${meta.deepScan.uncheckedPages} unchecked${meta.deepScan.hasCoverageGaps ? '; coverage gaps noted' : ''})`
       : `COMPLETE (${meta.deepScan.inspectedPages}/${meta.totalPages} pages; ${meta.deepScan.uncheckedPages} unchecked)`
-    const unembedded = meta.deepScan.fonts.filter(f => f.status === 'NOT_EMBEDDED')
+    const unembeddedDrawn = meta.deepScan.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0)
+    const unembeddedUnused = meta.deepScan.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length === 0)
     headerLines.push(
       `Fonts & Image PPI Scan: ${deepState}`,
-      `Fonts: ${meta.deepScan.fonts.length} total | ${unembedded.length} NOT_EMBEDDED (${unembedded.map(f => f.baseFont).join(', ') || 'None'})`,
+      `Fonts: ${meta.deepScan.fonts.length} total | ${unembeddedDrawn.length} NOT_EMBEDDED drawn (${unembeddedDrawn.map(f => f.baseFont).join(', ') || 'None'}) | ${unembeddedUnused.length} NOT_EMBEDDED unused/selected-only (${unembeddedUnused.map(f => f.baseFont).join(', ') || 'None'})`,
       `Embedded Images: ${meta.deepScan.totalRasterPlacements} raster placements (${meta.deepScan.lowPpiCount} below 300 PPI) | ${meta.deepScan.totalMaskPlacements} mask placements`,
     )
   }
@@ -291,11 +294,15 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
     if (hasDeep) {
       const dp = row.deep
       if (dp) {
-        const unemb = [...dp.unembeddedFontsUsed, ...dp.unembeddedFontsDeclaredOnly.map(f => `${f}(unused)`)]
+        const unemb = [
+          ...dp.unembeddedFontsUsed,
+          ...dp.unembeddedFontsSelectedOnly.map(f => `${f}(selected-only)`),
+          ...dp.unembeddedFontsDeclaredOnly.map(f => `${f}(declared-only)`),
+        ]
         cols.push(
           unemb.length > 0 ? unemb.join(';') : 'none',
           String(dp.lowPpiCount),
-          dp.minRasterPpi !== null ? dp.minRasterPpi.toFixed(1) : 'N/A',
+          dp.minRasterPpi !== null ? String(dp.minRasterPpi) : 'N/A',
           dp.coverageGaps.length > 0 ? dp.coverageGaps.join(';') : 'NONE',
         )
       } else {

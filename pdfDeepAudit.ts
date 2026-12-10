@@ -24,7 +24,11 @@ export type FontAuditEntry = {
   subtype: string
   status: FontEmbedStatus
   streamKey: 'FontFile' | 'FontFile2' | 'FontFile3' | null
+  /** Pages where this font actually drew at least one non-empty character via Tj / ' / " / TJ. */
   usedPages: number[]
+  /** Pages where this font was selected via Tf but never drew any characters. */
+  selectedOnlyPages: number[]
+  /** Pages where this font was only declared in /Resources /Font (not even selected via Tf). */
   declaredOnlyPages: number[]
 }
 
@@ -38,6 +42,11 @@ export type ImagePlacementEntry = {
   pixelHeight: number
   printedWidthIn: number | null
   printedHeightIn: number | null
+  /** Unrounded effective PPI along X/Y/min axes for exact threshold evaluation. */
+  rawPpiX: number | null
+  rawPpiY: number | null
+  rawMinPpi: number | null
+  /** Formatted display PPI (keeps 2 decimals in (299.9, 300) so e.g. 299.958 never rounds to 300.0). */
   ppiX: number | null
   ppiY: number | null
   minPpi: number | null
@@ -52,14 +61,19 @@ export type CoverageGap =
   | 'TILING_PATTERN'
   | 'TYPE3_FONT'
   | 'ANNOTATION_AP'
-  | 'STREAM_BUDGET_EXCEEDED'
+  | 'STREAM_BYTES_BUDGET_EXCEEDED'
+  | 'STREAM_OPS_BUDGET_EXCEEDED'
   | 'FORM_DEPTH_EXCEEDED'
   | 'UNSUPPORTED_STREAM_FILTER'
 
 export type PageDeepAudit = {
   pageNumber: number
   userUnit: number
+  /** Unembedded fonts that actually drew non-empty text on this page. */
   unembeddedFontsUsed: string[]
+  /** Unembedded fonts selected via Tf without drawing text on this page. */
+  unembeddedFontsSelectedOnly: string[]
+  /** Unembedded fonts only present in /Resources /Font on this page. */
   unembeddedFontsDeclaredOnly: string[]
   imagePlacements: ImagePlacementEntry[]
   lowPpiCount: number
@@ -99,6 +113,15 @@ function mulMatrix(m: Mat6, c: Mat6): Mat6 {
     m[4] * c[0] + m[5] * c[2] + c[4],
     m[4] * c[1] + m[5] * c[3] + c[5],
   ]
+}
+
+function formatDisplayPpi(raw: number): number {
+  // Keep 2 decimals near the 300 PPI boundary so e.g. 299.958 displays as 299.96 instead of 300.0
+  if (raw < 300 && raw >= 299.9) {
+    const two = Number(raw.toFixed(2))
+    return two >= 300 ? Number(raw.toFixed(3)) : two
+  }
+  return Number(raw.toFixed(1))
 }
 
 function lookupDict(obj: unknown, context: PDFDocument['context']): PDFDict | undefined {
@@ -173,7 +196,7 @@ function inspectFontDict(
   fontRefOrDict: unknown,
   fallbackName: string,
   context: PDFDocument['context'],
-): Omit<FontAuditEntry, 'usedPages' | 'declaredOnlyPages'> {
+): Omit<FontAuditEntry, 'usedPages' | 'selectedOnlyPages' | 'declaredOnlyPages'> {
   const id = fontRefOrDict instanceof PDFRef ? `${fontRefOrDict.objectNumber}:${fontRefOrDict.generationNumber}` : `inline:${fallbackName}`
   const dict = lookupDict(fontRefOrDict, context)
   if (!dict) {
@@ -211,7 +234,6 @@ function inspectFontDict(
       streamKey,
     }
   }
-  // Standard 14 or simple/Type0 font without FontFile/FontFile2/FontFile3 stream -> not embedded
   if (subtype === 'Type1' || subtype === 'TrueType' || subtype === 'MMType1' || subtype === 'Type0') {
     return { id, baseFont, subtype, status: 'NOT_EMBEDDED', streamKey: null }
   }
@@ -221,11 +243,17 @@ function inspectFontDict(
 type StreamToken =
   | { type: 'num'; value: number }
   | { type: 'name'; value: string }
+  | { type: 'str'; nonEmpty: boolean }
+  | { type: 'arr'; hasNonEmptyStr: boolean }
   | { type: 'op'; value: string }
   | { type: 'other' }
 
 function isWs(c: number): boolean {
   return c === 0x00 || c === 0x09 || c === 0x0a || c === 0x0c || c === 0x0d || c === 0x20
+}
+
+function isHexDigit(c: number): boolean {
+  return (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x46) || (c >= 0x61 && c <= 0x66)
 }
 
 function isDelim(c: number): boolean {
@@ -234,8 +262,8 @@ function isDelim(c: number): boolean {
 
 /**
  * Lightweight, allocation-conscious PDF content-stream scanner that extracts
- * only the operators needed for graphics state (q/Q/cm), font usage (Tf),
- * XObject invocation (Do), and coverage-gap detection (BI / Pattern).
+ * graphics state (q/Q/cm), font selection (Tf) & actual non-empty text drawing
+ * (Tj / ' / " / TJ), XObject invocation (Do), pattern drawing (scn/SCN), and inline images (BI).
  */
 function scanContentStream(
   bytes: Uint8Array,
@@ -246,11 +274,44 @@ function scanContentStream(
   let i = 0
   let operands: StreamToken[] = []
 
+  const readLiteralString = (): boolean => {
+    let depth = 1
+    let byteCount = 0
+    i++ // skip '('
+    while (i < len && depth > 0) {
+      const ch = bytes[i++]
+      if (ch === 0x5c) {
+        if (i < len) {
+          const next = bytes[i++]
+          // Line continuation \<LF> or \<CR><LF> adds 0 bytes
+          if (next === 0x0d && i < len && bytes[i] === 0x0a) i++
+          else if (next !== 0x0a && next !== 0x0d) byteCount++
+        }
+        continue
+      }
+      if (ch === 0x28) { depth++; byteCount++ }
+      else if (ch === 0x29) { depth--; if (depth > 0) byteCount++ }
+      else byteCount++
+    }
+    return byteCount > 0
+  }
+
+  const readHexString = (): boolean => {
+    let hexDigits = 0
+    i++ // skip '<'
+    while (i < len && bytes[i] !== 0x3e) {
+      if (isHexDigit(bytes[i])) hexDigits++
+      i++
+    }
+    if (i < len) i++
+    return hexDigits > 0
+  }
+
   const readToken = (): StreamToken | null => {
     while (i < len) {
       const c = bytes[i]
       if (isWs(c)) { i++; continue }
-      if (c === 0x25) { // '%' comment
+      if (c === 0x25) {
         while (i < len && bytes[i] !== 0x0a && bytes[i] !== 0x0d) i++
         continue
       }
@@ -261,15 +322,7 @@ function scanContentStream(
 
     // Literal string (...)
     if (c === 0x28) {
-      let depth = 1
-      i++
-      while (i < len && depth > 0) {
-        const ch = bytes[i++]
-        if (ch === 0x5c) { i++; continue } // escape
-        if (ch === 0x28) depth++
-        else if (ch === 0x29) depth--
-      }
-      return { type: 'other' }
+      return { type: 'str', nonEmpty: readLiteralString() }
     }
 
     // Dict <<...>> or hex string <...>
@@ -280,43 +333,28 @@ function scanContentStream(
         while (i < len && depth > 0) {
           if (bytes[i] === 0x3c && i + 1 < len && bytes[i + 1] === 0x3c) { depth++; i += 2 }
           else if (bytes[i] === 0x3e && i + 1 < len && bytes[i + 1] === 0x3e) { depth--; i += 2 }
-          else if (bytes[i] === 0x28) {
-            let sd = 1; i++
-            while (i < len && sd > 0) {
-              const ch = bytes[i++]
-              if (ch === 0x5c) { i++; continue }
-              if (ch === 0x28) sd++
-              else if (ch === 0x29) sd--
-            }
-          } else i++
+          else if (bytes[i] === 0x28) { readLiteralString() }
+          else i++
         }
         return { type: 'other' }
       }
-      i++
-      while (i < len && bytes[i] !== 0x3e) i++
-      if (i < len) i++
-      return { type: 'other' }
+      return { type: 'str', nonEmpty: readHexString() }
     }
 
-    // Array [...]
+    // Array [...] — detect whether any string element inside is non-empty (for TJ)
     if (c === 0x5b) {
       let depth = 1
+      let hasNonEmptyStr = false
       i++
       while (i < len && depth > 0) {
         const ch = bytes[i]
         if (ch === 0x5b) { depth++; i++ }
         else if (ch === 0x5d) { depth--; i++ }
-        else if (ch === 0x28) {
-          let sd = 1; i++
-          while (i < len && sd > 0) {
-            const sc = bytes[i++]
-            if (sc === 0x5c) { i++; continue }
-            if (sc === 0x28) sd++
-            else if (sc === 0x29) sd--
-          }
-        } else i++
+        else if (ch === 0x28) { if (readLiteralString()) hasNonEmptyStr = true }
+        else if (ch === 0x3c && !(i + 1 < len && bytes[i + 1] === 0x3c)) { if (readHexString()) hasNonEmptyStr = true }
+        else i++
       }
-      return { type: 'other' }
+      return { type: 'arr', hasNonEmptyStr }
     }
 
     // Name /Foo
@@ -326,14 +364,13 @@ function scanContentStream(
       while (i < len && !isWs(bytes[i]) && !isDelim(bytes[i])) i++
       let name = ''
       for (let k = start; k < i; k++) name += String.fromCharCode(bytes[k])
-      // Decode PDF #XX escapes in names if present
       if (name.includes('#')) {
         name = name.replace(/#([0-9A-Fa-f]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
       }
       return { type: 'name', value: name }
     }
 
-    // Number or keyword/operator
+    // Number or operator
     const start = i
     while (i < len && !isWs(bytes[i]) && !isDelim(bytes[i])) i++
     if (i === start) { i++; return { type: 'other' } }
@@ -351,7 +388,7 @@ function scanContentStream(
 
   while (i < len) {
     if (budget.opsRemaining <= 0) {
-      budget.gaps.add('STREAM_BUDGET_EXCEEDED')
+      budget.gaps.add('STREAM_OPS_BUDGET_EXCEEDED')
       return
     }
     const tok = readToken()
@@ -360,7 +397,6 @@ function scanContentStream(
       budget.opsRemaining--
       if (tok.value === 'BI') {
         budget.gaps.add('INLINE_IMAGE')
-        // Advance past inline image data until EI preceded by whitespace and followed by whitespace/EOF
         while (i < len) {
           if (bytes[i] === 0x45 && i + 1 < len && bytes[i + 1] === 0x49) {
             const prevOk = i === 0 || isWs(bytes[i - 1])
@@ -393,7 +429,7 @@ function decodeStreamBytes(
       decoded = stream.getContents()
     }
     if (decoded.byteLength > budget.bytesRemaining) {
-      budget.gaps.add('STREAM_BUDGET_EXCEEDED')
+      budget.gaps.add('STREAM_BYTES_BUDGET_EXCEEDED')
       return null
     }
     budget.bytesRemaining -= decoded.byteLength
@@ -433,6 +469,9 @@ function parseFormMatrix(formDict: PDFDict, context: PDFDocument['context']): Ma
   return [nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]]
 }
 
+type ActiveFontState = { refOrDict: unknown; resName: string } | null
+type GState = { ctm: Mat6; font: ActiveFontState }
+
 export async function inspectPdfFontsAndImagesFromBytes(
   bytes: Uint8Array,
   options: {
@@ -466,20 +505,33 @@ export async function inspectPdfFontsAndImagesFromBytes(
     fontRefOrDict: unknown,
     fallbackName: string,
     pageNumber: number,
-    used: boolean,
+    tier: 'declared' | 'selected' | 'used',
   ): FontAuditEntry => {
     const meta = inspectFontDict(fontRefOrDict, fallbackName, context)
     let entry = fontRegistry.get(meta.id)
     if (!entry) {
-      entry = { ...meta, usedPages: [], declaredOnlyPages: [] }
+      entry = { ...meta, usedPages: [], selectedOnlyPages: [], declaredOnlyPages: [] }
       fontRegistry.set(meta.id, entry)
     }
-    if (used) {
+    const rm = (arr: number[], v: number) => {
+      const idx = arr.indexOf(v)
+      if (idx >= 0) arr.splice(idx, 1)
+    }
+    if (tier === 'used') {
       if (!entry.usedPages.includes(pageNumber)) entry.usedPages.push(pageNumber)
-      const idx = entry.declaredOnlyPages.indexOf(pageNumber)
-      if (idx >= 0) entry.declaredOnlyPages.splice(idx, 1)
+      rm(entry.selectedOnlyPages, pageNumber)
+      rm(entry.declaredOnlyPages, pageNumber)
+    } else if (tier === 'selected') {
+      if (!entry.usedPages.includes(pageNumber) && !entry.selectedOnlyPages.includes(pageNumber)) {
+        entry.selectedOnlyPages.push(pageNumber)
+      }
+      rm(entry.declaredOnlyPages, pageNumber)
     } else {
-      if (!entry.usedPages.includes(pageNumber) && !entry.declaredOnlyPages.includes(pageNumber)) {
+      if (
+        !entry.usedPages.includes(pageNumber) &&
+        !entry.selectedOnlyPages.includes(pageNumber) &&
+        !entry.declaredOnlyPages.includes(pageNumber)
+      ) {
         entry.declaredOnlyPages.push(pageNumber)
       }
     }
@@ -500,6 +552,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
       const placements: ImagePlacementEntry[] = []
       const gaps = new Set<CoverageGap>()
       const pageUsedUnembedded = new Set<string>()
+      const pageSelUnembedded = new Set<string>()
       const pageDeclUnembedded = new Set<string>()
       const budget = {
         bytesRemaining: MAX_DECODED_BYTES_PER_PAGE,
@@ -507,7 +560,6 @@ export async function inspectPdfFontsAndImagesFromBytes(
         gaps,
       }
 
-      // Check page annotations for /AP appearance streams
       const annots = lookupArray(pageNode.get(PDFName.of('Annots')), context)
       if (annots) {
         for (let a = 0; a < annots.size(); a++) {
@@ -524,20 +576,13 @@ export async function inspectPdfFontsAndImagesFromBytes(
         const fontDict = lookupDict(res.get(PDFName.of('Font')), context)
         if (fontDict) {
           for (const [k, v] of fontDict.entries()) {
-            const entry = registerFont(v, k.decodeText(), pageNumber, false)
-            if (entry.status === 'NOT_EMBEDDED' && !pageUsedUnembedded.has(entry.baseFont)) {
+            const entry = registerFont(v, k.decodeText(), pageNumber, 'declared')
+            if (
+              entry.status === 'NOT_EMBEDDED' &&
+              !pageUsedUnembedded.has(entry.baseFont) &&
+              !pageSelUnembedded.has(entry.baseFont)
+            ) {
               pageDeclUnembedded.add(entry.baseFont)
-            }
-          }
-        }
-        const patternDict = lookupDict(res.get(PDFName.of('Pattern')), context)
-        if (patternDict) {
-          for (const [, pv] of patternDict.entries()) {
-            const pObj = pv instanceof PDFRef ? context.lookup(pv) : pv
-            const pDict = pObj instanceof PDFStream ? pObj.dict : (pObj instanceof PDFDict ? pObj : undefined)
-            if (pDict && lookupNumber(pDict.get(PDFName.of('PatternType')), context) === 1) {
-              gaps.add('TILING_PATTERN')
-              break
             }
           }
         }
@@ -562,6 +607,10 @@ export async function inspectPdfFontsAndImagesFromBytes(
         const hPts = Math.hypot(c, d)
         const det = a * d - b * c
         const singular = wPts <= 1e-6 || hPts <= 1e-6 || Math.abs(det) <= 1e-9 || wPx <= 0 || hPx <= 0
+
+        let rawPpiX: number | null = null
+        let rawPpiY: number | null = null
+        let rawMinPpi: number | null = null
         let ppiX: number | null = null
         let ppiY: number | null = null
         let minPpi: number | null = null
@@ -572,14 +621,18 @@ export async function inspectPdfFontsAndImagesFromBytes(
         if (!singular) {
           printedWidthIn = Number(((wPts * userUnit) / 72).toFixed(4))
           printedHeightIn = Number(((hPts * userUnit) / 72).toFixed(4))
-          ppiX = Number(((72 * wPx) / (userUnit * wPts)).toFixed(1))
-          ppiY = Number(((72 * hPx) / (userUnit * hPts)).toFixed(1))
-          minPpi = Number(Math.min(ppiX, ppiY).toFixed(1))
+          rawPpiX = (72 * wPx) / (userUnit * wPts)
+          rawPpiY = (72 * hPx) / (userUnit * hPts)
+          rawMinPpi = Math.min(rawPpiX, rawPpiY)
+          ppiX = formatDisplayPpi(rawPpiX)
+          ppiY = formatDisplayPpi(rawPpiY)
+          minPpi = formatDisplayPpi(rawMinPpi)
           const cosTheta = Math.abs(a * c + b * d) / (wPts * hPts)
           sheared = cosTheta > 0.05
         }
 
-        const below300 = kind === 'RASTER' && minPpi !== null && minPpi < 300
+        // Compare unrounded rawMinPpi against 300 so e.g. 299.958 is NEVER missed by rounding!
+        const below300 = kind === 'RASTER' && rawMinPpi !== null && rawMinPpi < 300
         const entry: ImagePlacementEntry = {
           pageNumber,
           resourceName: resName,
@@ -588,6 +641,9 @@ export async function inspectPdfFontsAndImagesFromBytes(
           pixelHeight: Math.round(hPx),
           printedWidthIn,
           printedHeightIn,
+          rawPpiX,
+          rawPpiY,
+          rawMinPpi,
           ppiX,
           ppiY,
           minPpi,
@@ -604,13 +660,21 @@ export async function inspectPdfFontsAndImagesFromBytes(
           totalMaskPlacements++
         }
 
-        // Record SMask separately without mixing into normal color-image low-PPI alerts
         if (!kindOverride && smaskRef !== undefined) {
           const smObj = smaskRef instanceof PDFRef ? context.lookup(smaskRef) : smaskRef
           if (smObj instanceof PDFStream) {
             recordImagePlacement(`${resName}/SMask`, smObj.dict, ctm, 'SOFT_MASK')
           }
         }
+      }
+
+      const isTilingPatternName = (patName: string, patDict: PDFDict | undefined): boolean => {
+        if (!patDict) return false
+        const pv = patDict.get(PDFName.of(patName))
+        if (pv === undefined) return false
+        const pObj = pv instanceof PDFRef ? context.lookup(pv) : pv
+        const pDict = pObj instanceof PDFStream ? pObj.dict : (pObj instanceof PDFDict ? pObj : undefined)
+        return Boolean(pDict && lookupNumber(pDict.get(PDFName.of('PatternType')), context) === 1)
       }
 
       const traverseStreams = (
@@ -620,20 +684,33 @@ export async function inspectPdfFontsAndImagesFromBytes(
         depth: number,
         activeForms: Set<PDFStream>,
       ) => {
-        const stack: Mat6[] = []
-        let ctm: Mat6 = initialCtm
+        const stack: GState[] = []
+        let state: GState = { ctm: initialCtm, font: null }
         const fontMap = res ? lookupDict(res.get(PDFName.of('Font')), context) : undefined
         const xobjMap = res ? lookupDict(res.get(PDFName.of('XObject')), context) : undefined
+        const patMap = res ? lookupDict(res.get(PDFName.of('Pattern')), context) : undefined
+
+        const markCurrentFontDrawn = () => {
+          if (!state.font) return
+          const entry = registerFont(state.font.refOrDict, state.font.resName, pageNumber, 'used')
+          if (entry.status === 'NOT_EMBEDDED') {
+            pageUsedUnembedded.add(entry.baseFont)
+            pageSelUnembedded.delete(entry.baseFont)
+            pageDeclUnembedded.delete(entry.baseFont)
+          } else if (entry.status === 'TYPE3') {
+            gaps.add('TYPE3_FONT')
+          }
+        }
 
         for (const stream of streams) {
           const decoded = decodeStreamBytes(stream, budget)
           if (!decoded) continue
           scanContentStream(decoded, budget, (op, operands) => {
             if (op === 'q') {
-              if (stack.length < MAX_Q_DEPTH) stack.push(ctm)
+              if (stack.length < MAX_Q_DEPTH) stack.push({ ctm: state.ctm, font: state.font })
             } else if (op === 'Q') {
               const prev = stack.pop()
-              if (prev) ctm = prev
+              if (prev) state = prev
             } else if (op === 'cm' && operands.length >= 6) {
               const tail = operands.slice(-6)
               if (tail.every(t => t.type === 'num')) {
@@ -645,21 +722,37 @@ export async function inspectPdfFontsAndImagesFromBytes(
                   (tail[4] as { type: 'num'; value: number }).value,
                   (tail[5] as { type: 'num'; value: number }).value,
                 ]
-                ctm = mulMatrix(m, ctm)
+                state.ctm = mulMatrix(m, state.ctm)
               }
             } else if (op === 'Tf' && operands.length >= 2 && fontMap) {
               const nameTok = operands[operands.length - 2]
               if (nameTok.type === 'name') {
                 const fontVal = fontMap.get(PDFName.of(nameTok.value))
                 if (fontVal !== undefined) {
-                  const entry = registerFont(fontVal, nameTok.value, pageNumber, true)
-                  if (entry.status === 'NOT_EMBEDDED') {
-                    pageUsedUnembedded.add(entry.baseFont)
+                  state.font = { refOrDict: fontVal, resName: nameTok.value }
+                  const entry = registerFont(fontVal, nameTok.value, pageNumber, 'selected')
+                  if (entry.status === 'NOT_EMBEDDED' && !pageUsedUnembedded.has(entry.baseFont)) {
+                    pageSelUnembedded.add(entry.baseFont)
                     pageDeclUnembedded.delete(entry.baseFont)
-                  } else if (entry.status === 'TYPE3') {
-                    gaps.add('TYPE3_FONT')
                   }
+                } else {
+                  state.font = null
                 }
+              }
+            } else if (op === 'Tj' || op === "'" || op === '"') {
+              const last = operands[operands.length - 1]
+              if (last && last.type === 'str' && last.nonEmpty) {
+                markCurrentFontDrawn()
+              }
+            } else if (op === 'TJ') {
+              const last = operands[operands.length - 1]
+              if (last && last.type === 'arr' && last.hasNonEmptyStr) {
+                markCurrentFontDrawn()
+              }
+            } else if ((op === 'scn' || op === 'SCN') && operands.length >= 1 && patMap) {
+              const last = operands[operands.length - 1]
+              if (last.type === 'name' && isTilingPatternName(last.value, patMap)) {
+                gaps.add('TILING_PATTERN')
               }
             } else if (op === 'Do' && operands.length >= 1 && xobjMap) {
               const nameTok = operands[operands.length - 1]
@@ -670,14 +763,14 @@ export async function inspectPdfFontsAndImagesFromBytes(
               if (!(xObj instanceof PDFStream)) return
               const subtype = lookupName(xObj.dict.get(PDFName.of('Subtype')), context)
               if (subtype === 'Image') {
-                recordImagePlacement(nameTok.value, xObj.dict, ctm)
+                recordImagePlacement(nameTok.value, xObj.dict, state.ctm)
               } else if (subtype === 'Form') {
                 if (depth >= MAX_FORM_DEPTH || activeForms.has(xObj)) {
                   gaps.add('FORM_DEPTH_EXCEEDED')
                   return
                 }
                 const formMatrix = parseFormMatrix(xObj.dict, context)
-                const formCtm = mulMatrix(formMatrix, ctm)
+                const formCtm = mulMatrix(formMatrix, state.ctm)
                 const formRes = lookupDict(xObj.dict.get(PDFName.of('Resources')), context) ?? res
                 registerDeclaredFontsInResources(formRes)
                 activeForms.add(xObj)
@@ -692,10 +785,10 @@ export async function inspectPdfFontsAndImagesFromBytes(
       const pageStreams = extractPageStreams(pageNode, context)
       traverseStreams(pageStreams, pageResources, IDENTITY, 0, new Set())
 
-      const rasterPpis = placements
-        .filter(p => p.kind === 'RASTER' && p.minPpi !== null)
-        .map(p => p.minPpi as number)
-      const minRasterPpi = rasterPpis.length > 0 ? Math.min(...rasterPpis) : null
+      const rasterRawPpis = placements
+        .filter(p => p.kind === 'RASTER' && p.rawMinPpi !== null)
+        .map(p => p.rawMinPpi as number)
+      const minRasterPpi = rasterRawPpis.length > 0 ? formatDisplayPpi(Math.min(...rasterRawPpis)) : null
       const lowPpiCount = placements.filter(p => p.below300).length
       const gapList = Array.from(gaps).sort()
       if (gapList.length > 0) anyCoverageGap = true
@@ -704,6 +797,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
         pageNumber,
         userUnit,
         unembeddedFontsUsed: Array.from(pageUsedUnembedded),
+        unembeddedFontsSelectedOnly: Array.from(pageSelUnembedded),
         unembeddedFontsDeclaredOnly: Array.from(pageDeclUnembedded),
         imagePlacements: placements,
         lowPpiCount,
@@ -716,6 +810,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
         pageNumber,
         userUnit: 1,
         unembeddedFontsUsed: [],
+        unembeddedFontsSelectedOnly: [],
         unembeddedFontsDeclaredOnly: [],
         imagePlacements: [],
         lowPpiCount: 0,
@@ -734,8 +829,15 @@ export async function inspectPdfFontsAndImagesFromBytes(
   }
 
   const fonts = Array.from(fontRegistry.values()).sort((a, b) => {
-    const rank = (s: FontEmbedStatus) => (s === 'NOT_EMBEDDED' ? 0 : s === 'UNKNOWN' ? 1 : s === 'TYPE3' ? 2 : s === 'EMBEDDED_SUBSET' ? 3 : 4)
-    return rank(a.status) - rank(b.status) || a.baseFont.localeCompare(b.baseFont)
+    const rank = (f: FontAuditEntry) => {
+      if (f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0) return 0
+      if (f.status === 'NOT_EMBEDDED') return 1
+      if (f.status === 'UNKNOWN') return 2
+      if (f.status === 'TYPE3') return 3
+      if (f.status === 'EMBEDDED_SUBSET') return 4
+      return 5
+    }
+    return rank(a) - rank(b) || a.baseFont.localeCompare(b.baseFont)
   })
 
   return {

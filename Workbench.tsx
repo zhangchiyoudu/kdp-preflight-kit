@@ -654,16 +654,16 @@ export default function Workbench({
   const [error, setError] = useState(initialSetup.pagesAdjusted ? 'Preset link page count was adjusted to match KDP trim/paper limits.' : '')
   const [dragging, setDragging] = useState(false)
   const [pending, setPending] = useState(false)
-  const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null)
+  const [scanProgress, setScanProgress] = useState<{ done: number; total: number; cancelling?: boolean } | null>(null)
   const [engineReady, setEngineReady] = useState(() => isPdfEngineReady())
   const [engineLoadError, setEngineLoadError] = useState('')
   const [retryPdfFile, setRetryPdfFile] = useState<File | null>(null)
   const [boxReport, setBoxReport] = useState<DeepBoxReport | null>(null)
-  const [boxProgress, setBoxProgress] = useState<{ done: number; total: number } | null>(null)
+  const [boxProgress, setBoxProgress] = useState<{ done: number; total: number; cancelling?: boolean } | null>(null)
   const [boxError, setBoxError] = useState('')
   const [showBoxOverlay, setShowBoxOverlay] = useState(true)
   const [deepReport, setDeepReport] = useState<DeepFontImageReport | null>(null)
-  const [deepProgress, setDeepProgress] = useState<{ done: number; total: number } | null>(null)
+  const [deepProgress, setDeepProgress] = useState<{ done: number; total: number; cancelling?: boolean } | null>(null)
   const [deepError, setDeepError] = useState('')
   const [exportStatus, setExportStatus] = useState('')
   const batchRef = useRef<BatchPage[]>([])
@@ -1059,14 +1059,17 @@ export default function Workbench({
   }
 
   function cancelPdfScan() {
+    setScanProgress(prev => prev ? { ...prev, cancelling: true } : prev)
     scanAbortRef.current?.abort()
   }
 
   function cancelBoxScan() {
+    setBoxProgress(prev => prev ? { ...prev, cancelling: true } : prev)
     boxAbortRef.current?.abort()
   }
 
   function cancelDeepScan() {
+    setDeepProgress(prev => prev ? { ...prev, cancelling: true } : prev)
     deepAbortRef.current?.abort()
   }
 
@@ -1650,21 +1653,29 @@ export default function Workbench({
         {scanProgress && (
           <div className="wb-scan-bar" role="status" aria-live="polite">
             <span>
-              {scanProgress.total > 0
-                ? `Scanning PDF page boxes locally: ${scanProgress.done} / ${scanProgress.total} pages…`
-                : 'Opening PDF locally in your browser…'}
+              {scanProgress.cancelling
+                ? `Cancelling scan — keeping ${scanProgress.done} of ${scanProgress.total} pages scanned so far…`
+                : scanProgress.total > 0
+                  ? `Scanning PDF page boxes locally: ${scanProgress.done} / ${scanProgress.total} pages…`
+                  : 'Opening PDF locally in your browser…'}
             </span>
-            <button type="button" className="wb-scan-cancel" onClick={cancelPdfScan}>Cancel scan</button>
+            <button type="button" className="wb-scan-cancel" disabled={Boolean(scanProgress.cancelling)} onClick={cancelPdfScan}>
+              {scanProgress.cancelling ? 'Cancelling…' : 'Cancel scan'}
+            </button>
           </div>
         )}
         {boxProgress && (
           <div className="wb-scan-bar" role="status" aria-live="polite">
             <span>
-              {boxProgress.total > 0
-                ? `Inspecting print boxes (MediaBox / CropBox / TrimBox / BleedBox): ${boxProgress.done} / ${boxProgress.total} pages…`
-                : 'Starting local print-box inspector worker…'}
+              {boxProgress.cancelling
+                ? `Cancelling print-box scan — keeping ${boxProgress.done} of ${boxProgress.total} pages scanned so far…`
+                : boxProgress.total > 0
+                  ? `Inspecting print boxes (MediaBox / CropBox / TrimBox / BleedBox): ${boxProgress.done} / ${boxProgress.total} pages…`
+                  : 'Starting local print-box inspector worker…'}
             </span>
-            <button type="button" className="wb-scan-cancel" onClick={cancelBoxScan}>Cancel box scan</button>
+            <button type="button" className="wb-scan-cancel" disabled={Boolean(boxProgress.cancelling)} onClick={cancelBoxScan}>
+              {boxProgress.cancelling ? 'Cancelling…' : 'Cancel box scan'}
+            </button>
           </div>
         )}
         {boxError && (
@@ -1680,11 +1691,15 @@ export default function Workbench({
         {deepProgress && (
           <div className="wb-scan-bar" role="status" aria-live="polite">
             <span>
-              {deepProgress.total > 0
-                ? `Inspecting PDF fonts & embedded image PPI: ${deepProgress.done} / ${deepProgress.total} pages…`
-                : 'Starting local font & image PPI worker…'}
+              {deepProgress.cancelling
+                ? `Cancelling font/PPI scan — keeping ${deepProgress.done} of ${deepProgress.total} pages scanned so far…`
+                : deepProgress.total > 0
+                  ? `Inspecting PDF fonts & embedded image PPI: ${deepProgress.done} / ${deepProgress.total} pages…`
+                  : 'Starting local font & image PPI worker…'}
             </span>
-            <button type="button" className="wb-scan-cancel" onClick={cancelDeepScan}>Cancel font/PPI scan</button>
+            <button type="button" className="wb-scan-cancel" disabled={Boolean(deepProgress.cancelling)} onClick={cancelDeepScan}>
+              {deepProgress.cancelling ? 'Cancelling…' : 'Cancel font/PPI scan'}
+            </button>
           </div>
         )}
         {deepError && (
@@ -1866,15 +1881,21 @@ export default function Workbench({
               )}
             </div>
           )}
-          {pdfBook && deepReport && (
+          {pdfBook && deepReport && (() => {
+            const unembeddedDrawnCount = deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0).length
+            const unembeddedUnusedCount = deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length === 0).length
+            return (
             <div className="wb-box-panel wb-deep-panel" aria-label="PDF fonts and embedded image PPI inspection">
               <div className="wb-box-head">
                 <strong>
                   Layer 3 · Fonts &amp; Embedded Image PPI ({deepReport.inspectedPages}/{deepReport.totalPages}p{deepReport.partial ? ' · Partial' : ''})
                   {' · '}
-                  <span className={deepReport.fonts.some(f => f.status === 'NOT_EMBEDDED') ? 'wb-batch-warn' : 'wb-batch-ok'}>
-                    {deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED').length} unembedded fonts
+                  <span className={unembeddedDrawnCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                    {unembeddedDrawnCount} unembedded drawn font{unembeddedDrawnCount === 1 ? '' : 's'}
                   </span>
+                  {unembeddedUnusedCount > 0 && (
+                    <>{' · '}<span className="wb-batch-near">{unembeddedUnusedCount} unused unembedded</span></>
+                  )}
                   {' · '}
                   <span className={deepReport.lowPpiPlacements.length > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
                     {deepReport.lowPpiPlacements.length} image placement{deepReport.lowPpiPlacements.length === 1 ? '' : 's'} &lt; 300 PPI
@@ -1885,10 +1906,12 @@ export default function Workbench({
               </div>
               {deepReport.fonts.length > 0 && (
                 <div className="wb-deep-list">
-                  {deepReport.fonts.map(f => (
+                  {deepReport.fonts.map(f => {
+                    const isDrawnAlert = f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0
+                    return (
                     <div key={f.id} className="wb-box-card">
                       <strong>
-                        <span className={f.status === 'NOT_EMBEDDED' ? 'wb-batch-warn' : f.status === 'EMBEDDED_SUBSET' || f.status === 'TYPE3' ? 'wb-batch-near' : 'wb-batch-ok'}>
+                        <span className={isDrawnAlert ? 'wb-batch-warn' : f.status === 'NOT_EMBEDDED' || f.status === 'EMBEDDED_SUBSET' || f.status === 'TYPE3' ? 'wb-batch-near' : 'wb-batch-ok'}>
                           {f.status}
                         </span>
                         {' · '}{f.baseFont}
@@ -1896,11 +1919,13 @@ export default function Workbench({
                       <small>
                         {f.subtype}{f.streamKey ? ` (${f.streamKey})` : ''}
                         {' · '}
-                        {f.usedPages.length > 0 ? `Used: P${f.usedPages.slice(0, 6).join(', P')}${f.usedPages.length > 6 ? '…' : ''}` : 'Not drawn via Tf'}
+                        {f.usedPages.length > 0 ? `Drawn: P${f.usedPages.slice(0, 6).join(', P')}${f.usedPages.length > 6 ? '…' : ''}` : 'Not drawn'}
+                        {f.selectedOnlyPages.length > 0 ? ` · Selected only (no text): P${f.selectedOnlyPages.slice(0, 4).join(', P')}` : ''}
                         {f.declaredOnlyPages.length > 0 ? ` · Declared only: P${f.declaredOnlyPages.slice(0, 4).join(', P')}` : ''}
                       </small>
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
               {deepReport.lowPpiPlacements.length > 0 && (
@@ -1961,7 +1986,8 @@ export default function Workbench({
                 Scope: Checks PDF font embedding streams (KDP recommends full embedding and also accepts Embedded Subset; verify licensing &amp; missing glyphs separately) and per-placement raster PPI via CTM without decoding image pixels. Does not judge visual sharpness, compression artifacts, or inline/tiling/annotation artwork.
               </p>
             </div>
-          )}
+            )
+          })()}
           {flaggedCount > 0 && (
             <div className="wb-batch-upsell">
               <span>
