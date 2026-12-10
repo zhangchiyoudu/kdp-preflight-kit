@@ -17,6 +17,7 @@ export default defineConfig({
         hardcoverCoverSize: fromRoot('./guides/hardcover-cover-size/index.html'),
         kdp300Dpi: fromRoot('./guides/kdp-300-dpi/index.html'),
         kdpPdfCropMarks: fromRoot('./guides/kdp-pdf-crop-marks/index.html'),
+        kdpEmbedFonts: fromRoot('./guides/kdp-embed-fonts/index.html'),
       },
     },
   },

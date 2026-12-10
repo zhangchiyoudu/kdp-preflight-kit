@@ -112,6 +112,12 @@ const guideLinks = [
     desc: 'Why KDP forbids printer marks, how Canva/InDesign marks checkboxes double-add bleed, and how hidden MediaBox/TrimBox mismatches cause wrong-size rejections.',
     href: `${import.meta.env.BASE_URL}guides/kdp-pdf-crop-marks/`,
   },
+  {
+    tag: 'Embed Fonts',
+    title: 'KDP Fonts Not Embedded: Embedded vs Embedded Subset & Hidden Fonts',
+    desc: 'What Embedded vs Embedded Subset means across official KDP help pages, Word/Canva/InDesign/LibreOffice export traps, and where hidden unembedded fonts hide.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-embed-fonts/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {

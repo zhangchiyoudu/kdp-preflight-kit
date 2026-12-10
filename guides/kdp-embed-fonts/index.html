@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP Fonts Not Embedded: Embedded vs Embedded Subset, and Hidden Fonts That Fail Previewer | The Proof Desk</title>
+  <meta name="description" content="Why Amazon KDP reports 'Fonts not embedded', what Embedded vs Embedded Subset means across official KDP help pages, Word/Canva/InDesign/LibreOffice export steps, and where hidden fonts hide." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-embed-fonts/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP Fonts Not Embedded: Embedded vs Embedded Subset &amp; Hidden Fonts" />
+  <meta property="og:description" content="Official KDP guidance on Embedded vs Embedded Subset, Word/Canva/InDesign/LibreOffice export traps, hidden unembedded fonts, and free local browser-side font stream inspection." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-embed-fonts/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="%BASE_URL%mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP Says 'Fonts Not Embedded': What Embedded Subset Means and Where Hidden Fonts Hide",
+        "description": "Amazon KDP font embedding rules comparing Embedded vs Embedded Subset across official KDP help pages, software export settings (Word, Canva, InDesign, Affinity, LibreOffice), and hidden unembedded font traps.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-embed-fonts/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Fonts Not Embedded", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-embed-fonts/" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="%BASE_URL%mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP</a>
+        <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+        <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI</a>
+        <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks</a>
+        <a class="nav-cta" href="%BASE_URL%?trim=trade&view=right&pages=100#workbench">Check Fonts Locally →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Fonts Not Embedded</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP PDF Font Embedding Reference</p>
+      <h1>KDP Says “Fonts Not Embedded”: What Embedded Subset Means and Where Hidden Fonts Hide</h1>
+      <p class="lead">An unembedded font looks completely normal on the computer where you designed your book, because your operating system still has the font installed. When KDP’s press receives a PDF without the font file packed inside, Print Previewer either substitutes another typeface or rejects the upload with <strong>“Fonts not embedded.”</strong></p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%?trim=trade&view=right&pages=100#workbench">Audit PDF Fonts Locally (Check fonts &amp; images) →</a>
+        <a class="btn-secondary" href="%BASE_URL%guides/kdp-300-dpi/">Also Check 300 DPI Image Resolution</a>
+      </div>
+      <p class="privacy-note">100% browser-side inspection: drop your PDF in the workbench, then click <strong>Check fonts &amp; images</strong> to inspect font embedding streams locally — your manuscript never leaves your device.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="embedded-vs-subset">
+        <h2 id="embedded-vs-subset">1. Embedded vs. Embedded Subset: What Official KDP Pages Actually Say</h2>
+        <p>Authors frequently panic when Adobe Acrobat lists their fonts as <strong>Embedded Subset</strong> instead of <strong>Embedded</strong>. Part of the confusion comes from two different phrasings across Amazon KDP’s own help pages:</p>
+        <div class="callout">
+          <p class="callout-title">Official KDP Wording Side by Side</p>
+          <p><strong>Paperback Fonts (<a href="https://kdp.amazon.com/en_US/help/topic/G202145450" target="_blank" rel="noreferrer">G202145450 ↗</a>):</strong> <em>“Every font in the list needs to show ‘Embedded’ or ‘Embedded Subset’ for your file to work.”</em></p>
+          <p style="margin-top:8px;"><strong>Save Your Manuscript File (<a href="https://kdp.amazon.com/en_US/help/topic/G202145060" target="_blank" rel="noreferrer">G202145060 ↗</a>) &amp; Formatting Issues (<a href="https://kdp.amazon.com/en_US/help/topic/G201834260" target="_blank" rel="noreferrer">G201834260 ↗</a>):</strong> <em>“Embed all fonts in your native file prior to submission. We recommend that fonts be fully embedded, rather than embedding as subsets.”</em></p>
+        </div>
+        <p style="margin-top:12px;">In short: <strong>Embedded Subset</strong> means the PDF contains only the characters actually used in your manuscript (most PDF exporters subset by default). Acrobat counts it as embedded and KDP’s Paperback Fonts guide explicitly lists it as valid, while KDP’s manuscript spec page still states a preference for full embedding. If every font in Acrobat’s <em>File → Properties → Fonts</em> tab already shows <em>Embedded</em> or <em>Embedded Subset</em> and Previewer still fails, look for hidden fonts, licensing blocks, unsupported fonts, or faux bold/italic rather than fighting subsetting alone.</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Acrobat Fonts Tab / PDF State</th>
+                <th>What It Means</th>
+                <th>Official KDP Guidance</th>
+                <th>How The Proof Desk (Layer 3) Labels It</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Embedded</strong></td>
+                <td>The full font file is packed inside the PDF.</td>
+                <td>Accepted (G202145450) and preferred (G202145060).</td>
+                <td><code>EMBEDDED_STREAM</code></td>
+              </tr>
+              <tr>
+                <td><strong>Embedded Subset</strong></td>
+                <td>Only the glyphs used in your book are packed into the PDF.</td>
+                <td>G202145450 accepts “Embedded” or “Embedded Subset”; G202145060 / G201834260 recommend full embedding rather than subsets.</td>
+                <td><code>EMBEDDED_SUBSET</code> (6-letter prefix like <code>ABCDEF+Garamond</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>No label after font name</strong></td>
+                <td>Font stream is missing; other systems may substitute another font.</td>
+                <td>Must be embedded before upload.</td>
+                <td><code>NOT_EMBEDDED</code>, split by page into <strong>Drawn</strong>, <strong>Selected only (no text)</strong>, or <strong>Declared only</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Outlined / converted to curves</strong></td>
+                <td>Letters are vector shapes rather than live font objects.</td>
+                <td>Listed by KDP as a workaround; text becomes non-editable (keep a live backup).</td>
+                <td>No font object to audit; no font alert raised.</td>
+              </tr>
+              <tr>
+                <td><strong>Type 3 font</strong></td>
+                <td>Glyphs drawn via custom PDF drawing procedures.</td>
+                <td>Not separately specified in KDP help; verify closely in Previewer.</td>
+                <td><code>TYPE3</code> (flagged as a coverage gap for manual check).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="software-export">
+        <h2 id="software-export">2. Word, Canva, InDesign, Affinity &amp; LibreOffice Export Traps</h2>
+        <p>Embedding inside a source document (such as a <code>.docx</code>) is not the same thing as confirming fonts are embedded inside the exported <code>.pdf</code>. Always inspect the final PDF:</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>App</th>
+                <th>Common Font Embedding Trap</th>
+                <th>What to Verify After Export</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Microsoft Word</strong></td>
+                <td>KDP’s Word instructions (<em>File → Options → Save → Embed fonts in the file</em>, leaving <em>“Embed only the characters used”</em> and <em>“Do not embed common system fonts”</em> unchecked) embed fonts inside the <code>.docx</code> — not automatically in every PDF printer driver.</td>
+                <td>Export to PDF and check every font in Acrobat (<em>File → Properties → Fonts</em>) or drop the PDF into our local workbench.</td>
+              </tr>
+              <tr>
+                <td><strong>Canva</strong></td>
+                <td>Canva PDF Print exports typically embed standard fonts automatically, with no manual embed toggle; however, uploaded third-party or free fonts with restricted license flags may fail to embed.</td>
+                <td>Inspect the exported PDF’s font list; swap any unembedded uploaded font.</td>
+              </tr>
+              <tr>
+                <td><strong>InDesign / Affinity Publisher</strong></td>
+                <td>Press/print PDF presets normally embed fonts as subsets by default unless a font’s license forbids embedding.</td>
+                <td>Confirm zero unembedded fonts in the exported PDF and check for faux styles.</td>
+              </tr>
+              <tr>
+                <td><strong>LibreOffice Writer</strong></td>
+                <td>Uploading a <code>.docx</code> exported from LibreOffice can cause KDP to strip embedded fonts during server conversion.</td>
+                <td>Export a print-ready PDF directly and verify the PDF’s font list before uploading.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hidden-fonts">
+        <h2 id="hidden-fonts">3. Embedded Everything and Still Rejected? Where Hidden Fonts Hide</h2>
+        <p>Per KDP’s Paperback Fonts guide (<a href="https://kdp.amazon.com/en_US/help/topic/G202145450" target="_blank" rel="noreferrer">G202145450 ↗</a>), an unembedded or unsupported font can survive inside elements you cannot see on screen:</p>
+        <ul>
+          <li><strong>Invisible whitespace or punctuation:</strong> A single space, trailing tab, or blank line break created while another font was active.</li>
+          <li><strong>Empty headers, footers, or master pages:</strong> Leftover font references in invisible running heads or blank template pages.</li>
+          <li><strong>Unused style definitions &amp; PDF resource declarations:</strong> Styles or PDF font-table entries left behind by export libraries even when zero characters were drawn with that font.</li>
+          <li><strong>License-restricted fonts &amp; faux bold/italic:</strong> Free or commercial fonts whose embedding permission bit blocks embedding, or applying synthetic bold/italic to a typeface that lacks true bold/italic files.</li>
+        </ul>
+        <p><strong>How The Proof Desk’s 3-tier audit helps:</strong> When you click <strong>Check fonts &amp; images</strong>, the local worker separates every <code>NOT_EMBEDDED</code> font into three states per page — <strong>Drawn</strong> (actually painted non-empty characters), <strong>Selected only (no text)</strong> (selected via <code>Tf</code> with zero characters drawn, common in automated exporters), and <strong>Declared only</strong> (listed in <code>/Resources /Font</code> but never invoked). That lets you immediately distinguish real visible text risks from leftover hidden declarations.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="scope">
+        <h2 id="scope">4. Honest Tool Scope</h2>
+        <div class="callout callout-green">
+          <p class="callout-title">What The Proof Desk Does (and Does Not) Check</p>
+          <p>The workbench’s <strong>Check fonts &amp; images</strong> scan reads PDF font embedding streams locally in your browser (including text drawn inside nested Form XObjects) and lists fonts that are not embedded, split by whether each font was actually drawn, only selected, or only declared on each page. It marks subset fonts as <code>EMBEDDED_SUBSET</code>. It does <strong>not</strong> judge font licensing, missing glyphs, faux bold or italic, or whether Amazon KDP will accept a specific font, and it does not embed or replace fonts. Always re-export clean PDFs from your source app and confirm in KDP Print Previewer.</p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%?trim=trade&view=right&pages=100#workbench">
+            <span>Free Local Tool</span>
+            <strong>KDP PDF Font Embedding, Image PPI &amp; Preflight Workbench</strong>
+            <p>Drop your PDF locally, check page sizes up to 828 pages, and click <strong>Check fonts &amp; images</strong> to audit font embedding streams, embedded raster PPI, and KDP G202145060 print-readiness flags.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-300-dpi/">
+            <span>Image Resolution</span>
+            <strong>KDP 300 DPI Pixel Size Chart</strong>
+            <p>Effective DPI at printed size, 300 DPI pixel chart by trim &amp; cover, and local embedded image PPI inspection.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-pdf-crop-marks/">
+            <span>Crop Marks &amp; Page Boxes</span>
+            <strong>KDP Crop Marks &amp; PDF Page Boxes</strong>
+            <p>Why KDP forbids printer marks and how MediaBox, CropBox, TrimBox, and BleedBox trigger wrong-size rejections.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/canva-kdp-bleed/">
+            <span>Canva Workflow</span>
+            <strong>Canva KDP Template Size &amp; Bleed</strong>
+            <p>Exact 300 DPI Canva pixel dimensions for 3-sided KDP interior bleed and clean PDF Print export settings.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/bleed-vs-no-bleed/">
+            <span>Bleed &amp; Margins</span>
+            <strong>KDP Bleed vs No Bleed &amp; Gutter Chart</strong>
+            <p>Side-by-side No Bleed vs. Bleed dimensions, 24–828p inside gutters, and common upload mismatches.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Template</a>
+      <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+      <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+      <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover Size</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI Resolution</a>
+      <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks &amp; Page Boxes</a>
+      <a href="%BASE_URL%guides/kdp-embed-fonts/">Embed Fonts</a>
+    </div>
+  </footer>
+</body>
+</html>
