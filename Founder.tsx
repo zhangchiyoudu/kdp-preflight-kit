@@ -19,11 +19,12 @@ function httpsUrl(value: string | undefined) {
 }
 
 const endpointSetting = (import.meta.env.VITE_WAITLIST_ENDPOINT ?? '').trim()
-const endpoint = httpsUrl(endpointSetting)
-const tallyFormId = endpoint?.hostname === 'tally.so'
+const web3formsKey = (import.meta.env.VITE_WEB3FORMS_KEY ?? '').trim()
+const endpoint = web3formsKey ? new URL('https://api.web3forms.com/submit') : httpsUrl(endpointSetting)
+const tallyFormId = !web3formsKey && endpoint?.hostname === 'tally.so'
   ? /^\/(?:r|embed)\/([\w-]+)\/?$/.exec(endpoint.pathname)?.[1]
   : undefined
-const localMode = endpointSetting === ''
+const localMode = endpointSetting === '' && web3formsKey === ''
 const gig = httpsUrl(import.meta.env.VITE_FIVERR_GIG_URL)
 const countsKey = 'kdp-preflight:founder:' + (localMode ? 'preview' : 'live')
 
@@ -109,15 +110,23 @@ function PassDialog({ feature, close, onSubmit }: { feature: Feature; close: () 
     request.current = controller
     const timeout = window.setTimeout(() => controller.abort(), 20000)
     try {
+      const body = web3formsKey
+        ? {
+            access_key: web3formsKey,
+            subject: 'New KDP Preflight Waitlist Signup',
+            from_name: 'The Proof Desk',
+            ...payload,
+          }
+        : payload
       const response = await fetch(endpoint, {
         method: 'POST', credentials: 'omit', redirect: 'error', signal: controller.signal,
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
       })
       if (!response.ok) throw new Error()
       if (response.status !== 204) {
         const result = await response.json()
-        if (result.error || result.ok === false || result.success === false || result.errors?.length) throw new Error()
+        if (result.error || result.ok === false || result.success === false || result.success === 'false' || result.errors?.length) throw new Error()
       }
       finish()
     } catch {
