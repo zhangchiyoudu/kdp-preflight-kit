@@ -106,6 +106,9 @@
   .wb-details, .wb-filebar, .wb-proofbar { padding-left:14px; padding-right:14px; }
   .wb-checks { text-align:left; }
   .wb-status-line { justify-content:start; }
+  .wb-heading a, .wb-link-btn, .wb-sample { min-height:44px; padding:10px 6px; display:inline-flex; align-items:center; }
+  .wb-zoom button { width:44px; height:44px; font-size:20px; }
+  .wb-choose, .wb-template-btn, .wb-export { min-height:44px; }
 }
 @media(max-width:420px) {
   .wb { width:calc(100% - 28px); }

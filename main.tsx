@@ -94,6 +94,12 @@ const guideLinks = [
     desc: 'Side-by-side Bleed vs No Bleed dimensions, 0.25″ vs 0.375″ margins, 24–828p gutter chart, coloring book rules, and 3 common upload mismatches.',
     href: `${import.meta.env.BASE_URL}guides/bleed-vs-no-bleed/`,
   },
+  {
+    tag: 'Hardcover (Case Laminate)',
+    title: 'KDP Hardcover Cover Size: 15 mm Wrap, 10 mm Hinge & 5 Trims',
+    desc: 'All 5 KDP US Case Laminate trim sizes, resolving the 0.51″ vs 15 mm wrap and 75 vs 76 page discrepancies, odd-page spine table, and preview calculator.',
+    href: `${import.meta.env.BASE_URL}guides/hardcover-cover-size/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {
@@ -227,7 +233,7 @@ function App() {
     <main><Hero/><Workbench preset={preset} onRequestWaitlist={requestWaitlist}/><PrintNotes onPickPreset={pickPreset}/><Founder externalRequest={waitlistReq}/></main>
     <footer className="colophon page-shell">
       <span>The Proof Desk</span>
-      <span>An independent, 100% browser-side preflight tool for KDP paperback creators.</span>
+      <span>An independent, 100% browser-side preflight tool for KDP paperback &amp; hardcover creators.</span>
       <nav className="colophon-guides" aria-label="Guide links">
         {guideLinks.map(g => <a key={g.href} href={g.href}>{g.tag}</a>)}
       </nav>

@@ -600,6 +600,11 @@ export default function Workbench({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
+  const [sampleReadyToLoad, setSampleReadyToLoad] = useState(() => {
+    if (typeof window === 'undefined') return true
+    return window.location.hash === '#workbench' || window.location.search.length > 1 || typeof IntersectionObserver === 'undefined'
+  })
 
   const activeTrim: AnyTrim = binding === 'hardcover' ? hcTrim : trim
   const activePaper: PaperStock | HardcoverPaperStock = binding === 'hardcover' ? hcPaper : paper
@@ -704,6 +709,24 @@ export default function Workbench({
   }, [preset])
 
   useEffect(() => {
+    if (sampleReadyToLoad) return
+    const node = sectionRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setSampleReadyToLoad(true)
+      return
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) {
+        setSampleReadyToLoad(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '40px 0px' })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [sampleReadyToLoad])
+
+  useEffect(() => {
+    if (!sampleReadyToLoad) return
     let current = true
     const image = new Image()
     setPending(true)
@@ -725,7 +748,7 @@ export default function Workbench({
     }
     image.src = sampleUrl
     return () => { current = false }
-  }, [])
+  }, [sampleReadyToLoad])
 
   useEffect(() => { batchRef.current = batch }, [batch])
   useEffect(() => { pdfRef.current = pdfBook }, [pdfBook])
@@ -1113,7 +1136,7 @@ export default function Workbench({
 
   const hasIssue = pdfDiagnosis ? !pdfDiagnosis.exactMatch : Boolean(imgDiagnosis && (!imgDiagnosis.enoughPixels || !imgDiagnosis.matchesShape))
 
-  return <section className="wb" id="workbench" aria-labelledby="workbench-title">
+  return <section ref={sectionRef} className="wb" id="workbench" aria-labelledby="workbench-title">
     <div className="wb-heading">
       <div>
         <h2 id="workbench-title">Preflight workbench</h2>
