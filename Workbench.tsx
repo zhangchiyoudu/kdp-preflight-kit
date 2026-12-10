@@ -2356,14 +2356,14 @@ export default function Workbench({
           {flaggedCount > 0 && (
             <div className="wb-batch-upsell">
               <span>
-                Page-size mismatch on {flaggedCount} page{flaggedCount === 1 ? '' : 's'} (planned tool: page-box calibration when existing bleed artwork is present).
+                Page-size mismatch on {flaggedCount} page{flaggedCount === 1 ? '' : 's'} (planned tool: PDF Page-Box Calibration for 24–828 page books when existing bleed artwork is present).
               </span>
               <button
                 type="button"
                 className="wb-upsell-btn"
-                onClick={() => onRequestWaitlist ? onRequestWaitlist('pdf') : document.getElementById('founder')?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => onRequestWaitlist ? onRequestWaitlist('calibration') : document.getElementById('founder')?.scrollIntoView({ behavior: 'smooth' })}
               >
-                Join free waitlist for page-box calibration →
+                Join free waitlist for PDF Page-Box Calibration →
               </button>
               <small>Planned feature · $19 per book · No payment today.</small>
             </div>

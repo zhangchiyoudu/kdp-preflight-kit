@@ -2,11 +2,27 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './founder.css'
 
-const features = {
-  pdf: 'Batch Export 24/32-Page Print-Ready KDP PDF',
-  storyboard: 'Generate Consistent-Character Storyboard Grid',
-}
-export type FounderFeature = keyof typeof features
+const featureSpecs = {
+  calibration: {
+    label: 'PDF Page-Box Calibration (24–828 Pages)',
+    dialogTitle: 'PDF Page-Box Calibration Waitlist',
+    submitLabel: 'Notify me when page-box calibration is ready',
+    scopeNote: 'Covers 24–828 page KDP interior and cover PDFs when existing bleed artwork is already present (does not invent missing edge artwork).',
+  },
+  pdf: {
+    label: 'Batch Export Print-Ready KDP PDF (24–828 Pages)',
+    dialogTitle: 'Batch PDF Export Waitlist',
+    submitLabel: 'Notify me when batch PDF export is ready',
+    scopeNote: 'Covers assembling print-ready 24–828 page KDP interior PDFs with exact trim and 3-side bleed boxes.',
+  },
+  storyboard: {
+    label: 'Generate Consistent-Character Storyboard Grid',
+    dialogTitle: 'Storyboard Grid Waitlist',
+    submitLabel: 'Notify me when storyboard grid is ready',
+    scopeNote: 'Covers multi-page picture-book layout and character-reference planning.',
+  },
+} as const
+export type FounderFeature = keyof typeof featureSpecs
 export type WaitlistRequest = { feature: FounderFeature; token: number }
 type Counts = { opens: number; submissions: number }
 type Entry = { email: string; plan: string; feature: FounderFeature; challenge?: string }
@@ -147,15 +163,14 @@ function PassDialog({ feature, close, onSubmit }: { feature: FounderFeature; clo
     } catch { setCopyState('manual') }
   }
 
-  const submitLabel = feature === 'pdf'
-    ? 'Notify me when batch PDF export is ready'
-    : 'Notify me when storyboard grid is ready'
+  const spec = featureSpecs[feature]
+  const submitLabel = spec.submitLabel
 
   return <dialog ref={dialog} className="founder-dialog" aria-labelledby="pass-title"
     onClose={close} onClick={e => { if (e.target === dialog.current) dialog.current.close() }}>
     <div className="pass-sheet">
       <button type="button" className="pass-close" onClick={() => dialog.current?.close()} aria-label="Close waitlist">×</button>
-      <h2 id="pass-title">{feature === 'pdf' ? 'Batch PDF Export Waitlist' : 'Storyboard Grid Waitlist'}</h2>
+      <h2 id="pass-title">{spec.dialogTitle}</h2>
       {sent ? <div className="pass-result">
         <h3 tabIndex={-1} ref={successHeading}>{localMode ? 'Local test complete.' : 'You’re on the free waitlist.'}</h3>
         <p>{localMode ? 'Your test ran in this browser. No email was sent or added to a live waitlist.' : 'We’ll email you once this Pro tool is ready. No payment was taken.'}</p>
@@ -165,7 +180,7 @@ function PassDialog({ feature, close, onSubmit }: { feature: FounderFeature; clo
         <p>Review your details and submit the Tally form below to finish joining.</p>
         <iframe ref={frame} title="Finish your Founder Pass signup on Tally" src={tallyUrl} referrerPolicy="no-referrer" />
       </div> : <>
-        <p className="pass-intro">Selected tool: <strong>{features[feature]}</strong>. Planned price: <strong>$19 per book</strong>. No payment today.</p>
+        <p className="pass-intro">Selected tool: <strong>{spec.label}</strong>. {spec.scopeNote} Planned price: <strong>$19 per book</strong>. No payment today.</p>
         <form onSubmit={submit}>
           <label className="pass-field">Email address<input name="email" autoComplete="email" type="email" required placeholder="you@example.com"/></label>
           <fieldset><legend>Preferred pricing when it launches (optional switch)</legend>
@@ -219,11 +234,11 @@ export default function Founder({ externalRequest }: { externalRequest?: Waitlis
         <p>Planned Pro tools ($19 per book early-bird · no payment today). Pick a tool to get notified when it launches.</p>
       </div>
       <div className="founder-choices">
-        {(Object.keys(features) as FounderFeature[]).map(id => <button key={id} type="button" aria-haspopup="dialog" onClick={event => {
+        {(Object.keys(featureSpecs) as FounderFeature[]).map(id => <button key={id} type="button" aria-haspopup="dialog" onClick={event => {
           opener.current = event.currentTarget
           count('opens')
           setFeature(id)
-        }}><Lock/><span>{features[id]}</span><span aria-hidden="true" className="founder-arrow">↗</span></button>)}
+        }}><Lock/><span>{featureSpecs[id].label}</span><span aria-hidden="true" className="founder-arrow">↗</span></button>)}
         {localMode && <p className="founder-counts">Local preview · {counts.opens} tool {counts.opens === 1 ? 'click' : 'clicks'} · {counts.submissions} test {counts.submissions === 1 ? 'signup' : 'signups'}</p>}
       </div>
     </div>

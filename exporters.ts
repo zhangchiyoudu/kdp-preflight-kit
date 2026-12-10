@@ -303,7 +303,7 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
     [
       'page_number\tmeasured_box\texpected_in\tactual_in\tunit\twidth_delta\theight_delta\tstatus',
       ...(hasBoxes ? ['media_box_in\tcrop_box_in\ttrim_box_in\tbleed_box_in\tbox_sources\trotate_unit\tbox_flags'] : []),
-      ...(hasDeep ? ['unembedded_fonts\tlow_ppi_images\tmin_raster_ppi\tannotations\ttransparency\tcoverage_gaps'] : []),
+      ...(hasDeep ? ['unembedded_fonts\tlow_ppi_images\tmin_raster_ppi\tannotations\ttransparency\tocg_used\tcoverage_gaps'] : []),
       'note',
     ].join('\t'),
   )
@@ -348,16 +348,24 @@ export function buildPdfPreflightTxt(rows: PdfReportRow[], meta: PdfReportMeta):
             : dp.structure.transparencyDeclared
               ? 'DECLARED_ONLY'
               : 'NONE'
+        const ocgState = dp.structure.ocgUsed && dp.structure.ocgAnnotUsed
+          ? 'CONTENT+ANNOT'
+          : dp.structure.ocgUsed
+            ? 'CONTENT'
+            : dp.structure.ocgAnnotUsed
+              ? 'ANNOT'
+              : 'NO'
         cols.push(
           unemb.length > 0 ? unemb.join(';') : 'none',
           String(dp.lowPpiCount),
           dp.minRasterPpi !== null ? String(dp.minRasterPpi) : 'N/A',
           String(dp.structure.annotations.total),
           transpState,
+          ocgState,
           dp.coverageGaps.length > 0 ? dp.coverageGaps.join(';') : 'NONE',
         )
       } else {
-        cols.push('UNSCANNED', 'UNSCANNED', 'N/A', 'UNSCANNED', 'UNSCANNED', 'UNSCANNED')
+        cols.push('UNSCANNED', 'UNSCANNED', 'N/A', 'UNSCANNED', 'UNSCANNED', 'UNSCANNED', 'UNSCANNED')
       }
     }
     cols.push(note)

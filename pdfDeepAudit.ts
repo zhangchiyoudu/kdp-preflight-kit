@@ -1115,6 +1115,7 @@ export async function inspectPdfFontsAndImagesFromBytes(
         const fontMap = res ? lookupDict(res.get(PDFName.of('Font')), context) : undefined
         const xobjMap = res ? lookupDict(res.get(PDFName.of('XObject')), context) : undefined
         const patMap = res ? lookupDict(res.get(PDFName.of('Pattern')), context) : undefined
+        const shadingMap = res ? lookupDict(res.get(PDFName.of('Shading')), context) : undefined
         const extGsMap = res ? lookupDict(res.get(PDFName.of('ExtGState')), context) : undefined
         const propsMap = res ? lookupDict(res.get(PDFName.of('Properties')), context) : undefined
 
@@ -1280,6 +1281,14 @@ export async function inspectPdfFontsAndImagesFromBytes(
               if (state.fillTilingPattern || state.strokeTilingPattern) gaps.add('TILING_PATTERN')
               if (state.fillAlphaLt1 || state.strokeAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) {
                 pageTransparencyUsed = true
+              }
+            } else if (op === 'sh' && operands.length >= 1 && shadingMap) {
+              const nameTok = operands[operands.length - 1]
+              if (nameTok.type === 'name' && shadingMap.get(PDFName.of(nameTok.value)) !== undefined) {
+                pagePaintCount++
+                if (state.fillAlphaLt1 || state.nonNormalBlend || state.hasGsSMask) {
+                  pageTransparencyUsed = true
+                }
               }
             } else if (op === 'Do' && operands.length >= 1 && xobjMap) {
               const nameTok = operands[operands.length - 1]
