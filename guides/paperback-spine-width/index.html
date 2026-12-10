@@ -28,7 +28,7 @@
     "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/paperback-spine-width/",
     "author": { "@type": "Organization", "name": "The Proof Desk" },
     "publisher": { "@type": "Organization", "name": "The Proof Desk" },
-    "dateModified": "2026-12-10"
+    "dateModified": "2026-12-11"
   }
   </script>
 </head>
@@ -142,6 +142,69 @@ Usable spine text height (between both 0.0625″ margins):
         <div class="callout">
           <p class="callout-title">Paperback vs. Hardcover (Case Laminate)</p>
           <p>The multipliers above apply to <strong>Amazon KDP paperbacks only</strong>. KDP Case Laminate hardcovers are limited to five specific trim sizes (5.5″×8.5″, 6″×9″, 6.14″×9.21″, 7″×10″, 8.25″×11″; 76–550 pages in KDP’s official Cover Calculator) and add rigid board overhang, 10 mm hinges, and 15 mm wrap allowances. Read the <a href="%BASE_URL%guides/hardcover-cover-size/">KDP Hardcover Cover Size Guide</a> or <a href="%BASE_URL%?binding=hardcover&trim=hc-6x9&paper=white&pages=100#workbench">open the Hardcover Preview Calculator →</a></p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="rtl-paperbacks">
+        <h2 id="rtl-paperbacks">4. Right-to-Left (RTL) Paperback Covers: Front | Spine | Back and Barcode Placement for Hebrew, Yiddish and Japanese</h2>
+        <p>For right-to-left (RTL) paperbacks — such as vertical Japanese, manga, Hebrew, or Yiddish editions — KDP requires your cover layout to match the reading direction selected during title setup. Overall cover width and spine width stay identical to LTR, while the panels, barcode, and interior page pairing mirror horizontally:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Layout Rule</th>
+                <th>LTR Paperback</th>
+                <th>RTL Paperback (Hebrew / Yiddish / Japanese)</th>
+                <th>Case Laminate Hardcover</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Full-wrap panel order (left → right)</strong></td>
+                <td>Back Cover | Spine | Front Cover</td>
+                <td><strong>Front Cover | Spine | Back Cover</strong></td>
+                <td>LTR only (Hebrew/Yiddish hardcover is LTR; Japanese has no KDP hardcover)</td>
+              </tr>
+              <tr>
+                <td><strong>Automatic ISBN barcode zone</strong></td>
+                <td>Lower-right of left-hand back cover (near spine)</td>
+                <td><strong>Lower-left of right-hand back cover (near spine)</strong></td>
+                <td>LTR position (≥0.76″ bottom, ≥0.25″ hinge)</td>
+              </tr>
+              <tr>
+                <td><strong>2-page spread / gutter side</strong></td>
+                <td>Odd pages on right (gutter left)</td>
+                <td><strong>Odd pages on left (gutter right)</strong></td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><strong>Interior PDF page order</strong></td>
+                <td>Starts with Page 1</td>
+                <td><strong>Still starts with Page 1</strong> (do not reverse PDF pages)</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><strong>6″×9″, 100p B&amp;W White cover</strong></td>
+                <td><code>12.475″ × 9.250″</code> · spine <code>0.225″</code> (<code>3743 × 2775 px</code>)</td>
+                <td><strong>Same dimensions</strong> (<code>12.475″ × 9.250″</code> · spine <code>0.225″</code>)</td>
+                <td>Adds 15 mm wrap &amp; 10 mm hinges</td>
+              </tr>
+              <tr>
+                <td><strong>Official KDP format limits</strong></td>
+                <td>Standard KDP availability</td>
+                <td>Arabic &amp; Persian are eBook-only; RTL Standard Color is limited to Amazon.co.jp; Hebrew/Yiddish exclude Cover Creator &amp; Expanded Distribution</td>
+                <td>5 trims only (LTR)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="cta-row" style="margin-top:16px;">
+          <a class="btn-primary" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=100&dir=rtl#workbench">Open RTL 6″ × 9″ Cover Template (100p White) →</a>
+          <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=spread&pages=100&bleed=0&dir=rtl#workbench">Preview RTL Spread (Odd Page Left)</a>
+        </div>
+        <div class="callout" style="margin-top:16px;">
+          <p class="callout-title">RTL Tool Scope &amp; Official Template Notice</p>
+          <p>The RTL option mirrors the paperback cover layout and the 2-page spread preview: the front cover moves to the left of the spine, the barcode zone moves to the lower-left of the back cover, and odd pages sit on the left in spreads. It does not detect the language of your file, does not check whether the reading direction you selected in KDP matches your content, and does not lay out or reorder interior pages. Hardcover mode stays left-to-right. Always compare your final cover PDF with the template from <a href="https://kdp.amazon.com/cover-calculator" target="_blank" rel="noreferrer">KDP’s Cover Calculator ↗</a> for your reading direction.</p>
         </div>
       </section>
 
