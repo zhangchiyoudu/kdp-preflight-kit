@@ -4,10 +4,10 @@ import './founder.css'
 
 const featureSpecs = {
   calibration: {
-    label: 'PDF Page-Box Calibration (24–828 Pages)',
+    label: 'PDF Page-Box Calibration (24–828p Interior + 1p Full-Wrap Cover)',
     dialogTitle: 'PDF Page-Box Calibration Waitlist',
     submitLabel: 'Notify me when page-box calibration is ready',
-    scopeNote: 'Covers 24–828 page KDP interior and cover PDFs when existing bleed artwork is already present (does not invent missing edge artwork).',
+    scopeNote: 'Covers 24–828 page KDP interior PDFs and matching single-page full-wrap covers (back + spine + front on one sheet) when existing bleed artwork is already present — does not invent missing edge artwork.',
   },
   pdf: {
     label: 'Batch Export Print-Ready KDP PDF (24–828 Pages)',
