@@ -688,9 +688,18 @@ export async function inspectPdfFontsAndImagesFromBytes(
         initialCtm: Mat6,
         depth: number,
         activeForms: Set<PDFStream>,
+        initialPatternState: { fillTilingPattern: boolean; strokeTilingPattern: boolean } = {
+          fillTilingPattern: false,
+          strokeTilingPattern: false,
+        },
       ) => {
         const stack: GState[] = []
-        let state: GState = { ctm: initialCtm, font: null, fillTilingPattern: false, strokeTilingPattern: false }
+        let state: GState = {
+          ctm: initialCtm,
+          font: null,
+          fillTilingPattern: initialPatternState.fillTilingPattern,
+          strokeTilingPattern: initialPatternState.strokeTilingPattern,
+        }
         const fontMap = res ? lookupDict(res.get(PDFName.of('Font')), context) : undefined
         const xobjMap = res ? lookupDict(res.get(PDFName.of('XObject')), context) : undefined
         const patMap = res ? lookupDict(res.get(PDFName.of('Pattern')), context) : undefined
@@ -767,11 +776,10 @@ export async function inspectPdfFontsAndImagesFromBytes(
             } else if (op === 'G' || op === 'RG' || op === 'K' || op === 'SC') {
               state.strokeTilingPattern = false
             } else if (op === 'cs') {
-              const last = operands[operands.length - 1]
-              if (!(last?.type === 'name' && last.value === 'Pattern')) state.fillTilingPattern = false
+              // PDF 32000-1 §8.6.8: setting a colour space resets the current colour to initial
+              state.fillTilingPattern = false
             } else if (op === 'CS') {
-              const last = operands[operands.length - 1]
-              if (!(last?.type === 'name' && last.value === 'Pattern')) state.strokeTilingPattern = false
+              state.strokeTilingPattern = false
             } else if (op === 'scn') {
               const last = operands[operands.length - 1]
               state.fillTilingPattern = Boolean(last?.type === 'name' && isTilingPatternName(last.value, patMap))
@@ -804,7 +812,10 @@ export async function inspectPdfFontsAndImagesFromBytes(
                 const formRes = lookupDict(xObj.dict.get(PDFName.of('Resources')), context) ?? res
                 registerDeclaredFontsInResources(formRes)
                 activeForms.add(xObj)
-                traverseStreams([xObj], formRes, formCtm, depth + 1, activeForms)
+                traverseStreams([xObj], formRes, formCtm, depth + 1, activeForms, {
+                  fillTilingPattern: state.fillTilingPattern,
+                  strokeTilingPattern: state.strokeTilingPattern,
+                })
                 activeForms.delete(xObj)
               }
             }

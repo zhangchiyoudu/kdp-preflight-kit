@@ -106,6 +106,12 @@ const guideLinks = [
     desc: 'Effective DPI at printed size, 300 DPI pixel chart by trim & cover, why "300 DPI" exports still print blurry, and official 300–600 DPI / 650 MB rules.',
     href: `${import.meta.env.BASE_URL}guides/kdp-300-dpi/`,
   },
+  {
+    tag: 'Crop Marks & Page Boxes',
+    title: 'KDP Crop Marks & PDF Page Boxes (MediaBox / CropBox)',
+    desc: 'Why KDP forbids printer marks, how Canva/InDesign marks checkboxes double-add bleed, and how hidden MediaBox/TrimBox mismatches cause wrong-size rejections.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-pdf-crop-marks/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {

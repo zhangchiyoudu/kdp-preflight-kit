@@ -16,6 +16,7 @@ export default defineConfig({
         bleedVsNoBleed: fromRoot('./guides/bleed-vs-no-bleed/index.html'),
         hardcoverCoverSize: fromRoot('./guides/hardcover-cover-size/index.html'),
         kdp300Dpi: fromRoot('./guides/kdp-300-dpi/index.html'),
+        kdpPdfCropMarks: fromRoot('./guides/kdp-pdf-crop-marks/index.html'),
       },
     },
   },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import {
   buildSetupSearch,
@@ -650,6 +650,11 @@ export default function Workbench({
   const [activeIndex, setActiveIndex] = useState(0)
   const [flaggedOnly, setFlaggedOnly] = useState(false)
   const [sharePreviewOpen, setSharePreviewOpen] = useState(false)
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const [exportMenuDropUp, setExportMenuDropUp] = useState(false)
+  const exportMenuRef = useRef<HTMLDivElement>(null)
+  const exportTriggerRef = useRef<HTMLButtonElement>(null)
+  const exportPopoverRef = useRef<HTMLDivElement>(null)
   const [sampleArt, setSampleArt] = useState<Artwork | null>(null)
   const [error, setError] = useState(initialSetup.pagesAdjusted ? 'Preset link page count was adjusted to match KDP trim/paper limits.' : '')
   const [dragging, setDragging] = useState(false)
@@ -679,6 +684,63 @@ export default function Workbench({
     if (typeof window === 'undefined') return true
     return window.location.hash === '#workbench' || window.location.search.length > 1 || typeof IntersectionObserver === 'undefined'
   })
+
+  useEffect(() => {
+    if (!exportMenuOpen) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        exportTriggerRef.current?.focus()
+        setExportMenuOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [exportMenuOpen])
+
+  useLayoutEffect(() => {
+    if (!exportMenuOpen) {
+      setExportMenuDropUp(false)
+      return
+    }
+    const updatePosition = () => {
+      const trigger = exportTriggerRef.current
+      const pop = exportPopoverRef.current
+      if (!trigger || !pop) return
+      const tr = trigger.getBoundingClientRect()
+      const popHeight = pop.offsetHeight || 180
+      const spaceBelow = window.innerHeight - tr.bottom - 8
+      const spaceAbove = tr.top - 8
+      setExportMenuDropUp(spaceBelow < popHeight && spaceAbove > spaceBelow)
+    }
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [exportMenuOpen])
+
+  useEffect(() => {
+    if (!pdfBook && batch.length <= 1) setExportMenuOpen(false)
+  }, [pdfBook, batch.length])
+
+  const closeExportMenu = (restoreFocus = false) => {
+    if (restoreFocus) {
+      exportTriggerRef.current?.focus()
+    }
+    setExportMenuOpen(false)
+  }
 
   const activeTrim: AnyTrim = binding === 'hardcover' ? hcTrim : trim
   const activePaper: PaperStock | HardcoverPaperStock = binding === 'hardcover' ? hcPaper : paper
@@ -1011,6 +1073,7 @@ export default function Workbench({
     setError('')
     setExportStatus('')
     setSharePreviewOpen(false)
+    setExportMenuOpen(false)
     if (nextBinding === 'hardcover' && !pdfBook && (pages < 76 || pages > 550)) {
       setPages(100)
       setPageText('100')
@@ -1096,6 +1159,7 @@ export default function Workbench({
     setError('')
     setExportStatus('')
     setSharePreviewOpen(false)
+    setExportMenuOpen(false)
     const loaded = (await Promise.all(capped.map((f, i) => loadImageFile(f, i)))).filter((p): p is BatchPage => p !== null)
     setPending(false)
     if (loaded.length === 0) {
@@ -1148,6 +1212,7 @@ export default function Workbench({
     setActiveIndex(0)
     setFlaggedOnly(false)
     setSharePreviewOpen(false)
+    setExportMenuOpen(false)
     setZoom(1)
     setBinding('paperback')
     setDirection('ltr')
@@ -1822,12 +1887,27 @@ export default function Workbench({
         {(pdfBook || batch.length > 1) && (() => {
           const boxErrors = boxReport ? boxReport.pages.filter(p => p.severity === 'error').length : 0
           const boxAdvisories = boxReport ? boxReport.pages.filter(p => p.severity === 'advisory').length : 0
+          const boxFailedCount = boxReport ? boxReport.failedPages.length : 0
           const unembeddedDrawnCount = deepReport ? deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0).length : 0
           const unembeddedUnusedCount = deepReport ? deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length === 0).length : 0
           const lowPpiCount = deepReport ? deepReport.lowPpiPlacements.length : 0
-          const exportMenuRefClose = (el: HTMLElement | null) => {
-            el?.closest('details')?.removeAttribute('open')
-          }
+          const deepFailedCount = deepReport ? deepReport.failedPages.length : 0
+
+          const sizeIsPartial = Boolean(pdfBook && (pdfBook.partial || pdfBook.uncheckedPages > 0 || pdfBook.inspectedPages < pdfBook.totalPages))
+          const boxIsPartial = Boolean(boxReport && (boxReport.partial || boxReport.uncheckedPages > 0 || boxReport.inspectedPages < boxReport.totalPages))
+          const boxIssueParts = [
+            boxErrors > 0 ? `${boxErrors} error${boxErrors === 1 ? '' : 's'}` : '',
+            boxAdvisories > 0 ? `${boxAdvisories} advisory` : '',
+            boxFailedCount > 0 ? `${boxFailedCount} failed` : '',
+          ].filter(Boolean).join(' · ')
+          const deepIncompletePages = Boolean(deepReport && (deepReport.uncheckedPages > 0 || deepReport.inspectedPages < deepReport.totalPages))
+          const deepIsPartial = Boolean(deepReport && (deepReport.partial || deepIncompletePages || deepReport.hasCoverageGaps))
+          const deepIssueParts = [
+            lowPpiCount > 0 ? `${lowPpiCount} low PPI` : '',
+            unembeddedDrawnCount > 0 ? `${unembeddedDrawnCount} font${unembeddedDrawnCount === 1 ? '' : 's'}` : '',
+            deepFailedCount > 0 ? `${deepFailedCount} failed` : '',
+          ].filter(Boolean).join(' · ')
+
           return <div className="wb-batch" aria-label="Multi-page preflight summary">
           <div className="wb-batch-head">
             <div className="wb-batch-summary">
@@ -1837,7 +1917,7 @@ export default function Workbench({
                   : `Batch check · ${batch.length} pages`}
                 {' · '}{totalChecked - flaggedCount} {pdfBook ? 'exact' : 'pass'}
                 {nearCount > 0 && <>{' · '}<span className="wb-batch-near">{nearCount} near</span></>}
-                {' · '}<span className={mismatchCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>{mismatchCount} {pdfBook ? 'mismatched' : 'flagged'}</span>
+                {' · '}<span className={mismatchCount > 0 ? 'wb-batch-warn' : sizeIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>{mismatchCount} {pdfBook ? 'mismatched' : 'flagged'}</span>
                 {pdfBook && pdfBook.failedPages.length > 0 && (
                   <>{' · '}<span className="wb-batch-warn">{pdfBook.failedPages.length} failed to read</span></>
                 )}
@@ -1847,14 +1927,24 @@ export default function Workbench({
               </strong>
               {pdfBook && (
                 <div className="wb-status-strip" aria-label="Completed check status">
-                  <span className={'wb-strip-pill ' + (flaggedCount > 0 ? (mismatchCount + failedReadCount > 0 ? 'is-fail' : 'is-warn') : 'is-ok')}>
-                    Page size: {flaggedCount === 0 ? '✓ Exact' : `${flaggedCount} issue${flaggedCount === 1 ? '' : 's'}`}
+                  <span className={'wb-strip-pill ' + (mismatchCount + failedReadCount > 0 ? 'is-fail' : (flaggedCount > 0 || sizeIsPartial) ? 'is-warn' : 'is-ok')}>
+                    Page size: {sizeIsPartial
+                      ? `Partial · ${pdfBook.inspectedPages}/${pdfBook.totalPages} pages checked${flaggedCount > 0 ? ` · ${flaggedCount} issue${flaggedCount === 1 ? '' : 's'}` : ''}`
+                      : flaggedCount === 0 ? '✓ Exact' : `${flaggedCount} issue${flaggedCount === 1 ? '' : 's'}`}
                   </span>
-                  <span className={'wb-strip-pill ' + (!boxReport ? '' : boxErrors > 0 ? 'is-fail' : boxAdvisories > 0 ? 'is-warn' : 'is-ok')}>
-                    Print boxes: {!boxReport ? 'Not checked' : boxErrors > 0 ? `${boxErrors} error${boxErrors === 1 ? '' : 's'}` : boxAdvisories > 0 ? `${boxAdvisories} advisory` : '✓ Pass'}
+                  <span className={'wb-strip-pill ' + (!boxReport ? '' : (boxErrors > 0 || boxFailedCount > 0) ? 'is-fail' : (boxAdvisories > 0 || boxIsPartial) ? 'is-warn' : 'is-ok')}>
+                    Print boxes: {!boxReport
+                      ? 'Not checked'
+                      : boxIsPartial
+                        ? `Partial · ${boxReport.inspectedPages}/${boxReport.totalPages} pages checked${boxIssueParts ? ` · ${boxIssueParts}` : ''}`
+                        : (boxIssueParts || '✓ Pass')}
                   </span>
-                  <span className={'wb-strip-pill ' + (!deepReport ? '' : (lowPpiCount > 0 || unembeddedDrawnCount > 0) ? 'is-fail' : deepReport.partial ? 'is-warn' : 'is-ok')}>
-                    Fonts &amp; images: {!deepReport ? 'Not checked' : (lowPpiCount === 0 && unembeddedDrawnCount === 0) ? (deepReport.partial ? 'Partial · 0 issues' : '✓ Pass') : [lowPpiCount > 0 ? `${lowPpiCount} low PPI` : '', unembeddedDrawnCount > 0 ? `${unembeddedDrawnCount} font${unembeddedDrawnCount === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}
+                  <span className={'wb-strip-pill ' + (!deepReport ? '' : (lowPpiCount > 0 || unembeddedDrawnCount > 0 || deepFailedCount > 0) ? 'is-fail' : deepIsPartial ? 'is-warn' : 'is-ok')}>
+                    Fonts &amp; images: {!deepReport
+                      ? 'Not checked'
+                      : deepIsPartial
+                        ? `${deepIncompletePages ? `Partial · ${deepReport.inspectedPages}/${deepReport.totalPages} pages checked` : 'Partial · coverage gaps'}${deepIssueParts ? ` · ${deepIssueParts}` : ''}`
+                        : (deepIssueParts || '✓ Pass')}
                   </span>
                 </div>
               )}
@@ -1868,22 +1958,51 @@ export default function Workbench({
                       : `Binding eligibility: ✓ ${pages}p within KDP ${pageValidation.min}–${pageValidation.max}p range`}
               </span>
             </div>
-            <details className="wb-export-menu">
-              <summary>Export &amp; share ▾</summary>
-              <div className="wb-export-popover">
-                <button type="button" onClick={e => { downloadLocalReport('csv'); exportMenuRefClose(e.currentTarget) }}>Export CSV (offline)</button>
-                <button type="button" onClick={e => { downloadLocalReport('txt'); exportMenuRefClose(e.currentTarget) }}>Export TXT (offline)</button>
-                <button type="button" onClick={e => { void copyAuditSummary(); exportMenuRefClose(e.currentTarget) }}>Copy detailed report</button>
-                <button
-                  type="button"
-                  disabled={!pageValidation.valid}
-                  title={!pageValidation.valid ? 'Fix out-of-range page count above before generating a reproducible share link' : 'Preview and copy anonymous check summary + preset link'}
-                  onClick={e => { setSharePreviewOpen(v => !v); exportMenuRefClose(e.currentTarget) }}
+            <div
+              className="wb-export-menu"
+              ref={exportMenuRef}
+              onBlur={e => {
+                const next = e.relatedTarget as Node | null
+                if (exportMenuOpen && next && !e.currentTarget.contains(next)) {
+                  setExportMenuOpen(false)
+                }
+              }}
+            >
+              <button
+                ref={exportTriggerRef}
+                type="button"
+                className="wb-export-trigger"
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
+                aria-controls="wb-export-popover"
+                onClick={() => setExportMenuOpen(v => !v)}
+              >
+                <span>Export &amp; share</span>
+                <span aria-hidden="true">{exportMenuOpen ? '▴' : '▾'}</span>
+              </button>
+              {exportMenuOpen && (
+                <div
+                  id="wb-export-popover"
+                  ref={exportPopoverRef}
+                  className={'wb-export-popover' + (exportMenuDropUp ? ' is-up' : '')}
+                  role="menu"
+                  aria-label="Export and share options"
                 >
-                  {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
-                </button>
-              </div>
-            </details>
+                  <button type="button" role="menuitem" onClick={() => { downloadLocalReport('csv'); closeExportMenu(true) }}>Export CSV (offline)</button>
+                  <button type="button" role="menuitem" onClick={() => { downloadLocalReport('txt'); closeExportMenu(true) }}>Export TXT (offline)</button>
+                  <button type="button" role="menuitem" onClick={() => { void copyAuditSummary(); closeExportMenu(true) }}>Copy detailed report</button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={!pageValidation.valid}
+                    title={!pageValidation.valid ? 'Fix out-of-range page count above before generating a reproducible share link' : 'Preview and copy anonymous check summary + preset link'}
+                    onClick={() => { setSharePreviewOpen(v => !v); closeExportMenu(true) }}
+                  >
+                    {sharePreviewOpen ? 'Hide anonymous share' : 'Share anonymous results'}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
           {pdfBook && actionableIssues.length > 0 && (
             <div className="wb-action-list" aria-label="Actionable issues to review">
@@ -1989,13 +2108,16 @@ export default function Workbench({
                 <strong>
                   Print Page Boxes ({boxReport.inspectedPages}/{boxReport.totalPages}p{boxReport.partial ? ' · Partial' : ''})
                   {' · '}
-                  <span className={boxErrors > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                  <span className={boxErrors > 0 ? 'wb-batch-warn' : boxIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>
                     {boxErrors} box error{boxErrors === 1 ? '' : 's'}
                   </span>
                   {' · '}
-                  <span className={boxAdvisories > 0 ? 'wb-batch-near' : 'wb-batch-ok'}>
+                  <span className={boxAdvisories > 0 ? 'wb-batch-near' : boxIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>
                     {boxAdvisories} hidden MediaBox advisor{boxAdvisories === 1 ? 'y' : 'ies'}
                   </span>
+                  {boxReport.uncheckedPages > 0 && (
+                    <>{' · '}<span className="wb-batch-warn">{boxReport.uncheckedPages} unchecked</span></>
+                  )}
                 </strong>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                   <input type="checkbox" checked={showBoxOverlay} onChange={e => setShowBoxOverlay(e.target.checked)} />
@@ -2069,18 +2191,21 @@ export default function Workbench({
                 <strong>
                   Fonts &amp; Embedded Images ({deepReport.inspectedPages}/{deepReport.totalPages}p{deepReport.partial ? ' · Partial' : ''})
                   {' · '}
-                  <span className={unembeddedDrawnCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                  <span className={unembeddedDrawnCount > 0 ? 'wb-batch-warn' : deepIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>
                     {unembeddedDrawnCount} unembedded drawn font{unembeddedDrawnCount === 1 ? '' : 's'}
                   </span>
                   {unembeddedUnusedCount > 0 && (
                     <>{' · '}<span className="wb-batch-near">{unembeddedUnusedCount} unused unembedded</span></>
                   )}
                   {' · '}
-                  <span className={lowPpiCount > 0 ? 'wb-batch-warn' : 'wb-batch-ok'}>
+                  <span className={lowPpiCount > 0 ? 'wb-batch-warn' : deepIsPartial ? 'wb-batch-near' : 'wb-batch-ok'}>
                     {lowPpiCount} image placement{lowPpiCount === 1 ? '' : 's'} &lt; 300 PPI
                   </span>
                   {' · '}
                   <span>{deepReport.totalRasterPlacements} raster / {deepReport.totalMaskPlacements} mask</span>
+                  {deepReport.uncheckedPages > 0 && (
+                    <>{' · '}<span className="wb-batch-warn">{deepReport.uncheckedPages} unchecked</span></>
+                  )}
                 </strong>
               </div>
               {activeLowImages.length > 0 && (

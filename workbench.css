@@ -87,10 +87,10 @@
 .wb-primary-review { border:1px solid #193c32; border-radius:3px; padding:6px 12px; background:#193c32; color:#fffdf6; font-size:12px; font-weight:650; }
 .wb-primary-review:hover { background:#295244; }
 .wb-export-menu { position:relative; }
-.wb-export-menu summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; border:1px solid #385742; border-radius:3px; padding:6px 11px; background:#fffdf6; color:#193c32; font-size:12px; font-weight:650; }
-.wb-export-menu summary::-webkit-details-marker { display:none; }
-.wb-export-menu summary:hover { background:#edf1e4; }
-.wb-export-popover { position:absolute; right:0; top:calc(100% + 4px); z-index:20; min-width:210px; padding:6px; border:1px solid #9ba89a; border-radius:4px; background:#fffdf6; box-shadow:0 6px 18px rgba(25,60,50,0.16); display:grid; gap:4px; }
+.wb-export-trigger { display:inline-flex; align-items:center; gap:6px; border:1px solid #385742; border-radius:3px; padding:6px 11px; background:#fffdf6; color:#193c32; font-size:12px; font-weight:650; }
+.wb-export-trigger:hover { background:#edf1e4; }
+.wb-export-popover { position:absolute; right:0; top:calc(100% + 4px); z-index:30; min-width:210px; padding:6px; border:1px solid #9ba89a; border-radius:4px; background:#fffdf6; box-shadow:0 6px 18px rgba(25,60,50,0.18); display:grid; gap:4px; }
+.wb-export-popover.is-up { top:auto; bottom:calc(100% + 4px); box-shadow:0 -6px 18px rgba(25,60,50,0.18); }
 .wb-export-popover button { width:100%; text-align:left; border:1px solid transparent; border-radius:3px; padding:7px 10px; background:transparent; color:#193c32; font-size:12px; font-weight:600; }
 .wb-export-popover button:enabled:hover { background:#edf1e4; border-color:#cbd0c1; }
 .wb-action-list { margin:0 0 10px; padding:9px 11px; border:1px solid #cf8f7d; border-radius:3px; background:#fff9f5; display:grid; gap:7px; }
@@ -154,8 +154,8 @@
   .wb-choose, .wb-template-btn, .wb-export { min-height:44px; }
   .wb-batch-filter, .wb-scan-cancel, .wb-retry-btn, .wb-primary-review, .wb-action-item button { min-height:44px; padding:8px 12px; font-size:12px; }
   .wb-export-menu { width:100%; }
-  .wb-export-menu summary { min-height:44px; width:100%; justify-content:space-between; }
-  .wb-export-popover { position:static; margin-top:6px; box-shadow:none; }
+  .wb-export-trigger { min-height:44px; width:100%; justify-content:space-between; }
+  .wb-export-popover { left:0; right:0; min-width:0; }
   .wb-export-popover button { min-height:44px; }
   .wb-tech-details summary { min-height:44px; display:flex; align-items:center; }
   .wb-page-chip { min-height:44px; padding:8px 10px; }

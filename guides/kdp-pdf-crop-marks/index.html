@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP Crop Marks &amp; PDF Page Boxes: Why Printer Marks Get Rejected | The Proof Desk</title>
+  <meta name="description" content="Why Amazon KDP rejects crop marks and printer marks, how Canva and InDesign export checkboxes expand page boxes, and how MediaBox, CropBox, TrimBox, and BleedBox trigger 'wrong size' errors." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-pdf-crop-marks/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP Crop Marks &amp; PDF Page Boxes: Why Printer Marks Get Rejected" />
+  <meta property="og:description" content="KDP forbids crop marks on interiors and covers. Learn how Canva/InDesign printer-mark boxes and mismatched MediaBox/CropBox dimensions trigger rejections — and inspect your PDF page boxes locally." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-pdf-crop-marks/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="%BASE_URL%mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP Rejects Crop Marks — and How MediaBox / CropBox / TrimBox / BleedBox Cause 'Wrong Size' Errors",
+        "description": "Official Amazon KDP rules banning crop and printer marks, Canva vs. InDesign/Affinity export settings, and how PDF page boxes (MediaBox, CropBox, TrimBox, BleedBox) cause size-mismatch rejections.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-pdf-crop-marks/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Crop Marks & PDF Page Boxes", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-pdf-crop-marks/" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="%BASE_URL%mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP</a>
+        <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+        <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+        <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover</a>
+        <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI</a>
+        <a class="nav-cta" href="%BASE_URL%?trim=trade&view=right&pages=100&bleed=1#workbench">Check Print Boxes →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Crop Marks &amp; PDF Page Boxes</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP PDF Export &amp; Page-Box Reference</p>
+      <h1>KDP Rejects Crop Marks — and How MediaBox / CropBox / TrimBox / BleedBox Cause “Wrong Size” Errors</h1>
+      <p class="lead">Commercial offset printers ask for crop marks and registration bars. <strong>Amazon KDP forbids them</strong> on both interior manuscripts and full-wrap covers. Even worse, ticking printer marks — or cropping a finished PDF instead of re-exporting — leaves oversized PDF page boxes behind, causing files that “look right” in your viewer to fail KDP upload.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%?trim=trade&view=right&pages=100&bleed=1#workbench">Check Interior PDF &amp; Print Boxes →</a>
+        <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=100#workbench">Check 6″ × 9″ Full-Wrap Cover</a>
+      </div>
+      <p class="privacy-note">100% browser-side inspection: drop your PDF to scan visible page sizes first, then click <strong>Check print boxes</strong> to inspect MediaBox, CropBox, TrimBox, and BleedBox locally — nothing is ever uploaded.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="official-ban">
+        <h2 id="official-ban">1. Official KDP Rule: No Crop Marks, Trim Marks, or Registration Marks</h2>
+        <p>Unlike traditional print houses that trim sheets manually using corner marks, KDP’s automated press calculates trim lines directly from the <strong>exact physical page dimensions of your PDF</strong>. Any marks drawn outside the page area expand the page box or risk printing inside the finished book.</p>
+        <div class="callout">
+          <p class="callout-title">Official KDP File Specifications</p>
+          <p>Per <a href="https://kdp.amazon.com/en_US/help/topic/G202145060" target="_blank" rel="noreferrer">KDP Save Your Manuscript File (G202145060) ↗</a>: <em>“Submitted files should not contain crop marks, trim marks, bookmarks, comments, invisible objects, annotations, placeholder text, or metadata. Printer’s marks should be disabled.”</em></p>
+          <p style="margin-top:8px;">Per <a href="https://kdp.amazon.com/en_US/help/topic/G201834260" target="_blank" rel="noreferrer">KDP Fix Paperback and Hardcover Formatting Issues (G201834260) ↗</a>: <em>“Your cover file should be a PDF sized with bleed and <strong>no surrounding white space or crop marks</strong>.”</em></p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="app-comparison">
+        <h2 id="app-comparison">2. Canva vs. InDesign / Affinity: Why Printer Marks Break KDP Dimensions</h2>
+        <p>Most crop-mark rejections happen because an author followed general commercial-printing advice (“turn on crop marks and bleed”) instead of KDP’s exact-box workflow:</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Amazon KDP Requirement</th>
+                <th>Canva “Crop marks and bleed” Checked</th>
+                <th>InDesign / Affinity “All Printer’s Marks” Checked</th>
+                <th>What The Proof Desk Checks Locally</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Crop / trim / registration marks &amp; colour bars</strong></td>
+                <td><strong>Forbidden</strong> on both interior manuscripts and covers.</td>
+                <td>Adds visible corner crop marks and expands the canvas on all 4 sides.</td>
+                <td>Adds mark slug area outside the bleed, inflating the PDF MediaBox.</td>
+                <td>Reads PDF page-box geometry only; does <strong>not</strong> detect drawn mark vectors.</td>
+              </tr>
+              <tr>
+                <td><strong>Interior target page size</strong></td>
+                <td>No Bleed = exact trim; With Bleed = <code>trim + 0.125″ W</code>, <code>+ 0.25″ H</code> (3 outer sides only).</td>
+                <td>If your canvas already includes bleed, ticking this option <strong>double-adds bleed</strong> and traps you in a “resize by 3.2 mm” loop.</td>
+                <td>Output page box expands to <code>trim + bleed + marks</code>, exceeding KDP’s expected width and height.</td>
+                <td>Compares visible CropBox to KDP target, then flags hidden MediaBox or BleedBox mismatches.</td>
+              </tr>
+              <tr>
+                <td><strong>Full-wrap paperback / hardcover cover</strong></td>
+                <td>1 continuous PDF page with <code>0.125″</code> outer bleed (paperback) or <code>15 mm</code> wrap (hardcover), <strong>no white border or crop marks</strong>.</td>
+                <td>Same double-bleed &amp; white-margin expansion around the full wrap.</td>
+                <td>Extra mark margin around cover triggers KDP cover-size or zoom errors.</td>
+                <td>Checks 1-page full-wrap dimensions and all four PDF page boxes.</td>
+              </tr>
+              <tr>
+                <td><strong>Correct export workflow</strong></td>
+                <td>Bake bleed into the page size; disable every printer’s mark on export.</td>
+                <td>Build canvas at exact 300 DPI bleed pixels (see <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Guide</a>); leave <strong>Crop marks and bleed unchecked</strong>.</td>
+                <td>Marks &amp; Bleeds panel: keep <strong>Use Document Bleed Settings</strong> (if bleeding), <strong>uncheck all Marks</strong>.</td>
+                <td>Drop PDF → review visible sizes → click <strong>Check print boxes</strong>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="four-boxes">
+        <h2 id="four-boxes">3. Why a PDF That “Looks Like 6″ × 9″” Still Fails: PDF Page Boxes Explained</h2>
+        <p>A single PDF page can store up to four nested rectangle coordinates. When you export with printer marks, run a “crop PDF” utility, or print-to-PDF, one box can shrink while another stays oversized:</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>PDF Page Box</th>
+                <th>What It Represents</th>
+                <th>How It Causes KDP “Wrong Size” Rejections</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>MediaBox</strong></td>
+                <td>The full underlying sheet/canvas boundary (required on every page).</td>
+                <td>Cropping a PDF in Preview or Acrobat only shrinks the CropBox — leaving hidden oversized MediaBox canvas (and sometimes hidden marks) behind.</td>
+              </tr>
+              <tr>
+                <td><strong>CropBox</strong></td>
+                <td>The visible region displayed by most PDF viewers (defaults to MediaBox if omitted).</td>
+                <td>Your screen viewer shows <code>6.125″ × 9.25″</code>, so you assume the file is right, while MediaBox or BleedBox still disagrees.</td>
+              </tr>
+              <tr>
+                <td><strong>TrimBox</strong></td>
+                <td>The intended finished trim size of the printed page (e.g., <code>6″ × 9″</code>).</td>
+                <td>An outdated or shifted TrimBox inside InDesign/Affinity exports can signal mismatched trim/bleed geometry.</td>
+              </tr>
+              <tr>
+                <td><strong>BleedBox</strong></td>
+                <td>The region to which full-bleed artwork extends before trimming.</td>
+                <td>If BleedBox extends outside MediaBox, or CropBox does not intersect MediaBox properly, automated preflight checks flag box geometry errors.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px;"><strong>Best practice:</strong> Never fix a wrong-size PDF by dragging a crop rectangle over an existing PDF. Always adjust the document size or bleed settings in your source layout app (Canva, InDesign, Affinity Publisher, Word) and re-export a clean PDF with all printer’s marks disabled.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="export-checklist">
+        <h2 id="export-checklist">4. Quick Clean-Export Checklist Before Uploading to KDP</h2>
+        <ol>
+          <li><strong>Single pages, not spreads:</strong> Export interior manuscripts as individual pages (even for picture books) — never 2-page spreads.</li>
+          <li><strong>Bake bleed into the page size (when needed):</strong> If even one interior page has edge-to-edge art or backgrounds, every page must be <code>+0.125″</code> wider and <code>+0.25″</code> taller. See <a href="%BASE_URL%guides/bleed-vs-no-bleed/">KDP Bleed vs No Bleed</a>.</li>
+          <li><strong>Turn off every printer’s mark:</strong> Uncheck Crop Marks, Bleed Marks, Registration Marks, Colour Bars, and Page Information in InDesign/Affinity; uncheck <em>Crop marks and bleed</em> in Canva PDF Print.</li>
+          <li><strong>Check all four page boxes locally:</strong> Drop your exported PDF into The Proof Desk workbench. First verify the visible CropBox page sizes across up to 828 pages, then click <strong>Check print boxes</strong> to inspect <code>MediaBox</code>, <code>CropBox</code>, <code>TrimBox</code>, and <code>BleedBox</code> and toggle the 4-color box overlay on your preview.</li>
+          <li><strong>Finish in KDP Print Previewer:</strong> Order a physical proof copy after Print Previewer passes cleanly.</li>
+        </ol>
+        <div class="callout callout-green" style="margin-top:16px;">
+          <p class="callout-title">Honest Tool Scope: What The Proof Desk Does (and Does Not) Check</p>
+          <p>The workbench reads PDF page boxes (<code>MediaBox</code>, <code>CropBox</code>, <code>TrimBox</code>, <code>BleedBox</code>) locally in your browser and can flag hidden MediaBox area, disjoint CropBox, and BleedBox outside MediaBox. The default page scan uses the visible CropBox. It does <strong>not</strong> detect or remove drawn crop/registration mark artwork, does not strip annotations, and does not rewrite your PDF for upload. Always re-export without printer’s marks from your design app, then confirm in KDP Print Previewer.</p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%?trim=trade&view=right&pages=100&bleed=1#workbench">
+            <span>Free Local Tool</span>
+            <strong>KDP PDF Page-Box &amp; Bleed Preflight Workbench</strong>
+            <p>Drop your interior or cover PDF locally, scan visible page sizes up to 828 pages, and run on-demand <strong>Check print boxes</strong> to inspect MediaBox, CropBox, TrimBox, and BleedBox with 4-color preview overlays.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/canva-kdp-bleed/">
+            <span>Canva Workflow</span>
+            <strong>Canva KDP Template Size &amp; Bleed</strong>
+            <p>Why Canva’s “Crop marks and bleed” checkbox breaks 3-sided KDP interior bleed, plus exact 300 DPI pixel dimensions.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/bleed-vs-no-bleed/">
+            <span>Bleed &amp; Margins</span>
+            <strong>KDP Bleed vs No Bleed &amp; Gutter Chart</strong>
+            <p>Compare No Bleed vs. Bleed page sizes, 24–828p inside gutters, and the 3 upload mismatches behind bleed emails.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/paperback-spine-width/">
+            <span>Paperback Covers</span>
+            <strong>Paperback Spine Width Formula</strong>
+            <p>Full-wrap cover dimensions, all 4 paper multipliers, 79 → 80 rounding, and LTR/RTL barcode placement.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-300-dpi/">
+            <span>Image Resolution</span>
+            <strong>KDP 300 DPI Pixel Size Chart</strong>
+            <p>Effective DPI at printed size, 300 DPI pixel chart by trim &amp; cover, and local embedded image PPI inspection.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Template</a>
+      <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+      <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+      <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover Size</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI Resolution</a>
+      <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks &amp; Page Boxes</a>
+    </div>
+  </footer>
+</body>
+</html>
