@@ -88,6 +88,12 @@ const guideLinks = [
     desc: 'All 4 KDP US paper multipliers, 79 → 80 printed page rounding example, spine text safe zones, and LTR/RTL barcode placement.',
     href: `${import.meta.env.BASE_URL}guides/paperback-spine-width/`,
   },
+  {
+    tag: 'Bleed & Margins',
+    title: 'KDP Bleed vs No Bleed & Gutter by Page Count',
+    desc: 'Side-by-side Bleed vs No Bleed dimensions, 0.25″ vs 0.375″ margins, 24–828p gutter chart, coloring book rules, and 3 common upload mismatches.',
+    href: `${import.meta.env.BASE_URL}guides/bleed-vs-no-bleed/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {

@@ -1,6 +1,7 @@
-import type { Geometry, PageView, Trim } from './geometry'
+import type { AnyTrim, Geometry, PageView } from './geometry'
 
 const fmtIn = (n: number) => Number(n.toFixed(3)).toString()
+const fmtMm = (n: number) => (Math.round((n + 1e-9) * 100) / 100).toFixed(2)
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256)
@@ -77,7 +78,7 @@ export async function canvasToDpiPngBlob(canvas: HTMLCanvasElement, dpi = 300): 
  * ready to import into Canva, Procreate, Photoshop, or Affinity as an alignment overlay.
  */
 export function render300DpiTemplateCanvas(
-  trim: Trim,
+  trim: AnyTrim,
   bleed: boolean,
   view: PageView,
   pages: number,
@@ -90,7 +91,7 @@ export function render300DpiTemplateCanvas(
   if (!ctx) return null
 
   const dpi = 300
-  const { width, height, bleed: bleedIn, outerSafe, pageWidth, gutter, trimWidth, spineWidth, printedPages, spineTextAllowed, spineTextSafeMargin } = geometry
+  const { width, height, bleed: bleedIn, outerSafe, pageWidth, gutter, trimWidth, spineWidth, printedPages, spineTextAllowed, spineTextSafeMargin, hardcover } = geometry
 
   // Light warm drafting background so template is readable in both light and dark editors
   ctx.fillStyle = '#fffdf8'
@@ -115,7 +116,119 @@ export function render300DpiTemplateCanvas(
     ctx.stroke()
   }
 
-  if (view === 'cover') {
+  if (hardcover) {
+    const wrap = hardcover.wrapIn
+    const boardW = hardcover.frontBoardWidthIn
+    const boardH = hardcover.frontBoardHeightIn
+    const hinge = hardcover.hingeIn
+    const safeInset = hardcover.safeInsetIn
+    const spineX = wrap + boardW
+
+    // Red 15 mm (0.591") outer wrap zone
+    ctx.fillStyle = 'rgba(207, 51, 37, 0.24)'
+    ctx.fillRect(0, 0, width, wrap)
+    ctx.fillRect(0, height - wrap, width, wrap)
+    ctx.fillRect(0, wrap, wrap, height - 2 * wrap)
+    ctx.fillRect(width - wrap, wrap, wrap, height - 2 * wrap)
+
+    ctx.strokeStyle = '#b3342d'
+    ctx.lineWidth = 3 / dpi
+    ctx.strokeRect(wrap, wrap, width - 2 * wrap, height - 2 * wrap)
+
+    // 10 mm spine hinge bands (inside back & front boards)
+    ctx.fillStyle = 'rgba(49, 89, 74, 0.16)'
+    ctx.fillRect(spineX - hinge, wrap, hinge, boardH)
+    ctx.fillRect(spineX + spineWidth, wrap, hinge, boardH)
+
+    // Spine zone
+    ctx.fillStyle = 'rgba(24, 62, 57, 0.2)'
+    ctx.fillRect(spineX, 0, spineWidth, height)
+    ctx.strokeStyle = '#193c32'
+    ctx.lineWidth = 3 / dpi
+    ctx.setLineDash([0.12, 0.08])
+    ctx.beginPath()
+    ctx.moveTo(spineX, 0)
+    ctx.lineTo(spineX, height)
+    ctx.moveTo(spineX + spineWidth, 0)
+    ctx.lineTo(spineX + spineWidth, height)
+    ctx.moveTo(spineX - hinge, wrap)
+    ctx.lineTo(spineX - hinge, wrap + boardH)
+    ctx.moveTo(spineX + spineWidth + hinge, wrap)
+    ctx.lineTo(spineX + spineWidth + hinge, wrap + boardH)
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    if (spineTextAllowed && spineWidth > spineTextSafeMargin * 2 + 0.02) {
+      ctx.strokeStyle = '#ab680a'
+      ctx.lineWidth = 2.5 / dpi
+      ctx.setLineDash([0.08, 0.06])
+      ctx.strokeRect(
+        spineX + spineTextSafeMargin,
+        wrap + safeInset,
+        spineWidth - spineTextSafeMargin * 2,
+        boardH - 2 * safeInset,
+      )
+      ctx.setLineDash([])
+    }
+
+    // Safe boxes inside boards (16 mm / 0.635" from outer board edges; outside 10 mm hinge)
+    const panels = [
+      { x: wrap + safeInset, w: boardW - safeInset - hinge, title: 'BACK BOARD (LTR)' },
+      { x: spineX + spineWidth + hinge, w: boardW - safeInset - hinge, title: 'FRONT BOARD (LTR)' },
+    ]
+    for (const panel of panels) {
+      const safeY = wrap + safeInset
+      const safeH = boardH - 2 * safeInset
+      ctx.strokeStyle = '#ab680a'
+      ctx.lineWidth = 3 / dpi
+      ctx.setLineDash([0.1, 0.07])
+      ctx.strokeRect(panel.x, safeY, panel.w, safeH)
+      ctx.setLineDash([])
+
+      ctx.fillStyle = 'rgba(25, 60, 50, 0.5)'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = '700 0.25px Georgia, serif'
+      ctx.fillText(panel.title, panel.x + panel.w / 2, height * 0.42)
+      ctx.font = '500 0.14px "SFMono-Regular", Consolas, monospace'
+      ctx.fillText(
+        `Board: ${fmtMm(hardcover.frontBoardWidthMm)} × ${fmtMm(hardcover.frontBoardHeightMm)} mm · Wrap 15 mm · Hinge 10 mm`,
+        panel.x + panel.w / 2,
+        height * 0.42 + 0.34,
+      )
+      ctx.fillText('REFERENCE PREVIEW — verify print file against KDP Cover Calculator', panel.x + panel.w / 2, height * 0.42 + 0.58)
+    }
+
+    // Hardcover LTR ISBN barcode: 2.0" × 1.2", at least 0.76" (19 mm) from bottom of cover & 0.25" (6 mm) from spine hinge
+    const bcW = 2.0
+    const bcH = 1.2
+    const bcX = spineX - hinge - 0.25 - bcW
+    const bcY = height - 0.76 - bcH
+    if (bcX > wrap + 0.1 && bcY > wrap + 0.1) {
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(bcX, bcY, bcW, bcH)
+      ctx.strokeStyle = '#193c32'
+      ctx.lineWidth = 3 / dpi
+      ctx.strokeRect(bcX, bcY, bcW, bcH)
+      ctx.fillStyle = '#193c32'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = '700 0.18px "SFMono-Regular", Consolas, monospace'
+      ctx.fillText('ISBN BARCODE (LTR)', bcX + bcW / 2, bcY + bcH / 2 - 0.18)
+      ctx.font = '500 0.125px "Helvetica Neue", Arial, sans-serif'
+      ctx.fillStyle = '#526159'
+      ctx.fillText('2.0" × 1.2" · ≥0.76" bottom · ≥0.25" hinge', bcX + bcW / 2, bcY + bcH / 2 + 0.14)
+    }
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = 'rgba(25, 60, 50, 0.62)'
+    ctx.font = '600 0.12px "SFMono-Regular", Consolas, monospace'
+    ctx.fillText(
+      `KDP Hardcover Preview (LTR · Ref Only) · ${trim.width}"×${trim.height}" · ${pages}p ${geometry.paper.label.split(' ')[0]} · Full ${fmtMm(hardcover.fullWidthMm)}×${fmtMm(hardcover.fullHeightMm)} mm (${fmtIn(width)}"×${fmtIn(height)}") · Spine ${fmtMm(hardcover.spineMm)} mm`,
+      width / 2,
+      height - wrap - 0.18,
+    )
+  } else if (view === 'cover') {
     const spineX = bleedIn + trimWidth
     // Red 0.125" outer bleed zone
     ctx.fillStyle = 'rgba(207, 51, 37, 0.24)'

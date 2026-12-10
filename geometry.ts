@@ -7,6 +7,18 @@ export const trims = [
   { id: 'large', width: 8.5, height: 11, label: '8.5″ × 11″ · Activity' },
 ] as const
 
+/**
+ * Official Amazon KDP US Case Laminate Hardcover trim sizes (5 trims only).
+ * Source: https://kdp.amazon.com/en_US/help/topic/G201834180 & https://kdp.amazon.com/cover-calculator
+ */
+export const hardcoverTrims = [
+  { id: 'hc-5.5x8.5', width: 5.5, height: 8.5, label: '5.5″ × 8.5″ · Hardcover' },
+  { id: 'hc-6x9', width: 6, height: 9, label: '6″ × 9″ · Hardcover' },
+  { id: 'hc-6.14x9.21', width: 6.14, height: 9.21, label: '6.14″ × 9.21″ · Hardcover' },
+  { id: 'hc-7x10', width: 7, height: 10, label: '7″ × 10″ · Hardcover' },
+  { id: 'hc-8.25x11', width: 8.25, height: 11, label: '8.25″ × 11″ · Hardcover' },
+] as const
+
 export const paperStocks = [
   { id: 'premium-color', label: 'Premium color (picture books)', thickness: 0.002347 },
   { id: 'standard-color', label: 'Standard color', thickness: 0.002252 },
@@ -14,9 +26,25 @@ export const paperStocks = [
   { id: 'cream', label: 'Black & white · Cream paper', thickness: 0.0025 },
 ] as const
 
+/**
+ * Standard Color is not available for KDP Case Laminate Hardcover.
+ */
+export const hardcoverPaperStocks = [
+  { id: 'white', label: 'Black & white · White paper', thickness: 0.002252 },
+  { id: 'cream', label: 'Black & white · Cream paper', thickness: 0.0025 },
+  { id: 'premium-color', label: 'Premium color · White paper', thickness: 0.002347 },
+] as const
+
+export type BindingType = 'paperback' | 'hardcover'
 export type Trim = (typeof trims)[number]
+export type HardcoverTrim = (typeof hardcoverTrims)[number]
+export type AnyTrim = Trim | HardcoverTrim
 export type PaperStock = (typeof paperStocks)[number]
+export type HardcoverPaperStock = (typeof hardcoverPaperStocks)[number]
 export type PageView = 'right' | 'left' | 'spread' | 'cover'
+
+export const MM_PER_INCH = 25.4
+export const HARDCOVER_PAGE_LIMITS: PageRange = { min: 76, max: 550 }
 
 export type PageRange = { min: number; max: number }
 
@@ -63,17 +91,31 @@ export const KDP_PAGE_LIMITS: Record<Trim['id'], Record<PaperStock['id'], PageRa
   },
 }
 
-export function pageRangeFor(trim: Trim, paper: PaperStock, view: PageView): PageRange {
-  if (view === 'cover') return KDP_PAGE_LIMITS[trim.id][paper.id]
-  const stocks = Object.values(KDP_PAGE_LIMITS[trim.id])
+export function pageRangeFor(
+  trim: AnyTrim,
+  paper: PaperStock | HardcoverPaperStock,
+  view: PageView,
+  binding: BindingType = 'paperback',
+): PageRange {
+  if (binding === 'hardcover') return HARDCOVER_PAGE_LIMITS
+  const pbTrimId = trim.id as Trim['id']
+  const pbLimits = KDP_PAGE_LIMITS[pbTrimId] ?? KDP_PAGE_LIMITS.square
+  if (view === 'cover') return pbLimits[paper.id as PaperStock['id']] ?? pbLimits.white
+  const stocks = Object.values(pbLimits)
   return {
     min: Math.min(...stocks.map(s => s.min)),
     max: Math.max(...stocks.map(s => s.max)),
   }
 }
 
-export function validatePageCount(pages: number, trim: Trim, paper: PaperStock, view: PageView) {
-  const range = pageRangeFor(trim, paper, view)
+export function validatePageCount(
+  pages: number,
+  trim: AnyTrim,
+  paper: PaperStock | HardcoverPaperStock,
+  view: PageView,
+  binding: BindingType = 'paperback',
+) {
+  const range = pageRangeFor(trim, paper, view, binding)
   const isInt = Number.isInteger(pages)
   const valid = isInt && pages >= range.min && pages <= range.max
   const clamped = Number.isFinite(pages)
@@ -81,17 +123,21 @@ export function validatePageCount(pages: number, trim: Trim, paper: PaperStock, 
     : range.min
   const reason = valid
     ? ''
-    : view === 'cover'
-      ? `KDP requires ${range.min}–${range.max} pages for ${trim.width}″ × ${trim.height}″ on ${paper.label} (entered ${pages}).`
-      : `KDP paperback range for ${trim.width}″ × ${trim.height}″ is ${range.min}–${range.max} pages (entered ${pages}).`
+    : binding === 'hardcover'
+      ? `KDP Cover Calculator enforces ${range.min}–${range.max} pages for Case Laminate hardcover (Print Options table lists 75–550; entered ${pages}).`
+      : view === 'cover'
+        ? `KDP requires ${range.min}–${range.max} pages for ${trim.width}″ × ${trim.height}″ on ${paper.label} (entered ${pages}).`
+        : `KDP paperback range for ${trim.width}″ × ${trim.height}″ is ${range.min}–${range.max} pages (entered ${pages}).`
   return { valid, min: range.min, max: range.max, clamped, reason }
 }
 
 /**
  * KDP prints paperback sheets in even page counts; an odd manuscript page count is
  * rounded up by 1 blank final page when computing spine thickness.
+ * Note: Hardcover Cover Calculator uses the entered page count directly (accepts odd counts).
  */
-export function printedPageCount(pages: number) {
+export function printedPageCount(pages: number, binding: BindingType = 'paperback') {
+  if (binding === 'hardcover') return pages
   return pages % 2 === 0 ? pages : pages + 1
 }
 
@@ -103,21 +149,101 @@ export function gutterForPages(pages: number) {
   return 0.875
 }
 
+export type HardcoverMetrics = {
+  wrapMm: number
+  hingeMm: number
+  safeInsetMm: number
+  frontBoardWidthMm: number
+  frontBoardHeightMm: number
+  spineMm: number
+  fullWidthMm: number
+  fullHeightMm: number
+  wrapIn: number
+  hingeIn: number
+  safeInsetIn: number
+  frontBoardWidthIn: number
+  frontBoardHeightIn: number
+}
+
 export function pageGeometry(
-  trim: Trim,
+  trim: AnyTrim,
   withBleed: boolean,
   view: PageView,
   pages: number,
-  paper: PaperStock = paperStocks[0],
+  paper: PaperStock | HardcoverPaperStock = paperStocks[0],
+  binding: BindingType = 'paperback',
 ) {
-  const printedPages = printedPageCount(pages)
-  const pageLimits = pageRangeFor(trim, paper, view)
+  const printedPages = printedPageCount(pages, binding)
+  const pageLimits = pageRangeFor(trim, paper, view, binding)
+
+  if (binding === 'hardcover') {
+    // Keep unrounded mm intermediates matching KDP US Case Laminate Cover Calculator, convert to inches last.
+    const wrapMm = 15
+    const hingeMm = 10
+    const safeInsetMm = 16 // 0.635" / 16 mm from board edge per KDP Hardcover Help
+    const trimWidthMm = trim.width * MM_PER_INCH
+    const trimHeightMm = trim.height * MM_PER_INCH
+    const frontBoardWidthMm = trimWidthMm + 5
+    const frontBoardHeightMm = trimHeightMm + 6
+    const spineMm = 4.8 + pages * paper.thickness * MM_PER_INCH
+    const fullWidthMm = 2 * frontBoardWidthMm + spineMm + 2 * wrapMm
+    const fullHeightMm = frontBoardHeightMm + 2 * wrapMm
+
+    const wrapIn = wrapMm / MM_PER_INCH
+    const hingeIn = hingeMm / MM_PER_INCH
+    const safeInsetIn = safeInsetMm / MM_PER_INCH
+    const frontBoardWidthIn = frontBoardWidthMm / MM_PER_INCH
+    const frontBoardHeightIn = frontBoardHeightMm / MM_PER_INCH
+    const spineWidth = spineMm / MM_PER_INCH
+    const width = fullWidthMm / MM_PER_INCH
+    const height = fullHeightMm / MM_PER_INCH
+
+    const hardcover: HardcoverMetrics = {
+      wrapMm,
+      hingeMm,
+      safeInsetMm,
+      frontBoardWidthMm,
+      frontBoardHeightMm,
+      spineMm,
+      fullWidthMm,
+      fullHeightMm,
+      wrapIn,
+      hingeIn,
+      safeInsetIn,
+      frontBoardWidthIn,
+      frontBoardHeightIn,
+    }
+
+    return {
+      binding,
+      width,
+      height,
+      pageWidth: frontBoardWidthIn + wrapIn,
+      trimWidth: trim.width,
+      trimHeight: trim.height,
+      bleed: wrapIn,
+      view: 'cover' as PageView,
+      gutter: gutterForPages(pages),
+      outerSafe: wrapIn + safeInsetIn,
+      printedPages,
+      spineWidth,
+      spineTextAllowed: pages >= 80,
+      spineTextSafeMargin: 0.0625,
+      pageLimits,
+      paper,
+      hardcover,
+      targetWidth: Math.ceil(width * 300),
+      targetHeight: Math.ceil(height * 300),
+    }
+  }
+
   if (view === 'cover') {
     const bleed = 0.125
     const spineWidth = Number((printedPages * paper.thickness).toFixed(4))
     const width = Number((trim.width * 2 + spineWidth + 2 * bleed).toFixed(4))
     const height = Number((trim.height + 2 * bleed).toFixed(4))
     return {
+      binding,
       width,
       height,
       pageWidth: trim.width + bleed,
@@ -133,6 +259,7 @@ export function pageGeometry(
       spineTextSafeMargin: 0.0625,
       pageLimits,
       paper,
+      hardcover: null as HardcoverMetrics | null,
       targetWidth: Math.ceil(width * 300),
       targetHeight: Math.ceil(height * 300),
     }
@@ -142,6 +269,7 @@ export function pageGeometry(
   const width = pageWidth * (view === 'spread' ? 2 : 1)
   const height = trim.height + 2 * bleed
   return {
+    binding,
     width,
     height,
     pageWidth,
@@ -157,6 +285,7 @@ export function pageGeometry(
     spineTextSafeMargin: 0.0625,
     pageLimits,
     paper,
+    hardcover: null as HardcoverMetrics | null,
     targetWidth: Math.ceil(width * 300),
     targetHeight: Math.ceil(height * 300),
   }
@@ -219,7 +348,34 @@ export type PdfDiagnosis = ReturnType<typeof diagnosePdfPage>
 
 export function parseSetupFromSearch(search: string) {
   const params = new URLSearchParams(search)
-  const trim = trims.find(t => t.id === params.get('trim'))
+  const rawBinding = params.get('binding')
+  const rawTrimParam = params.get('trim')
+  const isHardcover = rawBinding === 'hardcover' || Boolean(rawTrimParam?.startsWith('hc-'))
+  const binding: BindingType = isHardcover ? 'hardcover' : 'paperback'
+
+  if (binding === 'hardcover') {
+    const hcTrim = hardcoverTrims.find(t => t.id === rawTrimParam) ?? hardcoverTrims[1] // default 6x9
+    const hcPaper = hardcoverPaperStocks.find(p => p.id === params.get('paper')) ?? hardcoverPaperStocks[0] // default white
+    const rawPages = Number(params.get('pages'))
+    const pageCheck = Number.isInteger(rawPages) && rawPages > 0
+      ? validatePageCount(rawPages, hcTrim, hcPaper, 'cover', 'hardcover')
+      : null
+    const pages = pageCheck ? (pageCheck.valid ? rawPages : pageCheck.clamped) : 100
+    const pagesAdjusted = Boolean(pageCheck && !pageCheck.valid)
+    return {
+      binding,
+      trim: undefined as Trim | undefined,
+      hcTrim,
+      view: 'cover' as PageView,
+      paper: undefined as PaperStock | undefined,
+      hcPaper,
+      pages,
+      pagesAdjusted,
+      bleed: true as boolean | undefined,
+    }
+  }
+
+  const trim = trims.find(t => t.id === rawTrimParam)
   const rawView = params.get('view')
   const view: PageView | undefined =
     rawView === 'right' || rawView === 'left' || rawView === 'spread' || rawView === 'cover' ? rawView : undefined
@@ -229,23 +385,41 @@ export function parseSetupFromSearch(search: string) {
   const effectivePaper = paper ?? paperStocks[0]
   const effectiveView = view ?? 'right'
   const pageCheck = Number.isInteger(rawPages) && rawPages > 0
-    ? validatePageCount(rawPages, effectiveTrim, effectivePaper, effectiveView)
+    ? validatePageCount(rawPages, effectiveTrim, effectivePaper, effectiveView, 'paperback')
     : null
   const pages = pageCheck ? (pageCheck.valid ? rawPages : pageCheck.clamped) : undefined
   const pagesAdjusted = Boolean(pageCheck && !pageCheck.valid)
   const rawBleed = params.get('bleed')
   const bleed = rawBleed === '0' ? false : rawBleed === '1' ? true : undefined
-  return { trim, view, paper, pages, pagesAdjusted, bleed }
+  return {
+    binding,
+    trim,
+    hcTrim: hardcoverTrims[1],
+    view,
+    paper,
+    hcPaper: hardcoverPaperStocks[0],
+    pages,
+    pagesAdjusted,
+    bleed,
+  }
 }
 
 export function buildSetupSearch(setup: {
-  trimId: Trim['id']
+  binding?: BindingType
+  trimId: AnyTrim['id']
   view: PageView
   bleed: boolean
   pages: number
-  paperId: PaperStock['id']
+  paperId: PaperStock['id'] | HardcoverPaperStock['id']
 }) {
   const params = new URLSearchParams()
+  if (setup.binding === 'hardcover') {
+    params.set('binding', 'hardcover')
+    params.set('trim', setup.trimId)
+    params.set('paper', setup.paperId)
+    params.set('pages', String(setup.pages))
+    return `?${params.toString()}`
+  }
   params.set('trim', setup.trimId)
   params.set('view', setup.view)
   params.set('pages', String(setup.pages))

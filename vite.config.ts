@@ -13,6 +13,7 @@ export default defineConfig({
         canvaBleed: fromRoot('./guides/canva-kdp-bleed/index.html'),
         squareBleed: fromRoot('./guides/8-5x8-5-bleed-size/index.html'),
         spineWidth: fromRoot('./guides/paperback-spine-width/index.html'),
+        bleedVsNoBleed: fromRoot('./guides/bleed-vs-no-bleed/index.html'),
       },
     },
   },
