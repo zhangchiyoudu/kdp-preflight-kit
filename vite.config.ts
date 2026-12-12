@@ -42,6 +42,7 @@ export default defineConfig({
         rejectionDecoder: fromRoot('./rejection-decoder/index.html'),
         trimSizeFinder: fromRoot('./trim-size-finder/index.html'),
         barcodeCalculator: fromRoot('./barcode-calculator/index.html'),
+        bleedCalculator: fromRoot('./bleed-calculator/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },

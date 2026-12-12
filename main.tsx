@@ -239,9 +239,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}barcode-calculator/`,
   },
   {
+    tag: 'Bleed & Canva',
+    title: 'KDP Bleed Size & Canva 300 DPI Pixel Calculator (3-Side Bleed)',
+    desc: 'Get exact 3-side interior bleed PDF sizes (+0.125 in W / +0.25 in H, 0 in spine), 1-click Canva 300 DPI pixels, 2-page spread sizes & gutter tiers for 16 PB, 5 HC, or custom trims.',
+    href: `${import.meta.env.BASE_URL}bleed-calculator/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (9 Tools + 20 Guides)',
-    desc: 'One-page directory of all 9 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Margin, 300 DPI, Spine, Barcode, Royalty, Checklist) with stage filters and searchable 20-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (10 Tools + 20 Guides)',
+    desc: 'One-page directory of all 10 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Royalty, Checklist) with stage filters and searchable 20-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

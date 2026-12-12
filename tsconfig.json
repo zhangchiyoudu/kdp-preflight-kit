@@ -27,6 +27,7 @@
     "rejection-decoder/*.ts",
     "trim-size-finder/*.ts",
     "barcode-calculator/*.ts",
+    "bleed-calculator/*.ts",
     "tools/*.ts"
   ]
 }
