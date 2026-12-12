@@ -72,7 +72,7 @@ function renderSvgChart(res: AdsCalcResult) {
   const botPad = 24
   const h = topPad + res.scenarios.length * rowH + botPad
   const padL = 88
-  const padR = 152
+  const padR = 172
   const chartW = w - padL - padR
   const zeroX = padL + chartW / 2
 
@@ -185,12 +185,29 @@ function renderSvgChart(res: AdsCalcResult) {
     valTxt.setAttribute('font-size', '11.5')
     valTxt.setAttribute('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
     valTxt.setAttribute('font-weight', sc.isCurrent ? '800' : '600')
+    const compactVal = `${formatUsd(profit, true)}${sc.isCurrent ? ' ★' : ''}`
     const fullVal = `${formatUsd(profit, true)} (${formatPct(sc.actualAcosPct)})${sc.isCurrent ? ' ★' : ''}`
-    valTxt.textContent = fullVal.length > 22 ? `${formatUsd(profit, true)}${sc.isCurrent ? ' ★' : ''}` : fullVal
+    valTxt.setAttribute('data-compact', compactVal)
+    valTxt.textContent = fullVal.length > 20 ? compactVal : fullVal
     svg.appendChild(valTxt)
   })
 
   svgHost.replaceChildren(svg)
+  // Live getBBox guard so right-side labels (and ★) never clip on any OS font metric
+  for (const t of Array.from(svg.querySelectorAll<SVGTextElement>('text[data-compact]'))) {
+    try {
+      const box = t.getBBox()
+      if (box.x + box.width > w - 8) {
+        t.textContent = t.getAttribute('data-compact') || t.textContent
+        const box2 = t.getBBox()
+        if (box2.x + box2.width > w - 8) {
+          t.setAttribute('font-size', '10')
+        }
+      }
+    } catch {
+      // Ignore if SVG is not laid out
+    }
+  }
   svgCap.textContent = `Active row (★): ${res.cvrPct}% CVR (${res.clicksPerSale.toFixed(1)} clicks/sale) at ${res.cpcExact} CPC → CPA ${formatUsd(res.cpa)}, Actual ACOS ${formatPct(res.actualAcosPct)}, Net ${formatUsd(res.netProfitTotal, true)}/sale.`
 }
 
@@ -286,11 +303,15 @@ function render() {
     r.deliveryOrPrintCost !== null
       ? `KDP ${r.mode === 'ebook' ? 'delivery' : 'printing'} cost: ${formatUsd(r.deliveryOrPrintCost)}`
       : 'Custom manual royalty mode'
+  const baseCent = formatUsd(r.maxCpcBase)
+  const baseApprox = r.maxCpcBaseExact !== baseCent ? ` (≈${baseCent} rounded)` : ''
+  const bonusCent = formatUsd(r.maxCpcWithBonus)
+  const bonusApprox = r.maxCpcWithBonusExact !== bonusCent ? ` (≈${bonusCent} rounded)` : ''
   lastSummary = [
     `KDP Amazon Ads ACOS & Profit Estimate — ${r.modeSummary}`,
     `${costLine} | Net royalty/sale: ${formatUsd(r.royaltyPerSale)}${r.readThroughBonus > 0 ? ` (+${formatUsd(r.readThroughBonus)} optional read-through = ${formatUsd(r.totalValuePerSale)})` : ''}`,
     `Break-even ACOS: ${formatPct(r.breakEvenAcosPct)} (ROAS ${r.breakEvenRoas.toFixed(2)}x)${r.readThroughBonus > 0 ? ` | With read-through: ${formatPct(r.breakEvenAcosWithBonusPct)}` : ''}`,
-    `Max break-even CPC at ${r.cvrPct}% CVR: ${r.maxCpcBaseExact}${r.readThroughBonus > 0 ? ` (${r.maxCpcWithBonusExact} w/ read-through)` : ''}`,
+    `Max break-even CPC at ${r.cvrPct}% CVR: ${r.maxCpcBaseExact}${baseApprox}${r.readThroughBonus > 0 ? ` (${r.maxCpcWithBonusExact}${bonusApprox} w/ read-through)` : ''}`,
     `Simulated at ${r.cpcExact} CPC & ${r.cvrPct}% CVR (${r.clicksPerSale.toFixed(1)} clicks/sale): CPA ${formatUsd(r.cpa)} | Actual ACOS ${formatPct(r.actualAcosPct)} | Net ${formatUsd(r.netProfitTotal, true)}/sale`,
   ].join('\n')
 
