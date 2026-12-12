@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-cf/
 .env*
 !.env.example
 .qa/

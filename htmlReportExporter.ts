@@ -235,6 +235,7 @@ const INLINE_REPORT_CSS = `
   .card-note { font-size: 11.5px; color: #45544c; margin: 0; overflow-wrap: anywhere; }
   .kv { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
   .kv th, .kv td { border: 1px solid #d7dcd1; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+  .kv.flagged-table th:first-child, .kv.flagged-table td:first-child { white-space: nowrap; overflow-wrap: normal; word-break: normal; width: 1%; }
   .kv th { background: #f0f2ea; color: #193c32; font-weight: 700; }
   .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
   .badge {
@@ -305,6 +306,8 @@ const INLINE_REPORT_CSS = `
     .kv.flagged-table td {
       border: 0;
       padding: 4px 0;
+      width: 100% !important;
+      white-space: normal !important;
     }
     .kv.flagged-table td + td {
       border-top: 1px solid #e3e6dc;

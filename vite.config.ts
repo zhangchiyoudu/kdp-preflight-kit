@@ -3,8 +3,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 const fromRoot = (rel: string) => decodeURIComponent(new URL(rel, import.meta.url).pathname)
 
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+const rawBase = env?.VITE_BASE || '/kdp-preflight-kit/'
+const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+
 export default defineConfig({
-  base: '/kdp-preflight-kit/',
+  base: normalizedBase,
   plugins: [tailwindcss()],
   build: {
     rollupOptions: {
