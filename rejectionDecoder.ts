@@ -95,9 +95,14 @@ function approxEq(a: number, b: number, tol = 0.04) {
 
 function extractPageNumbers(text: string): number[] {
   const found = new Set<number>()
+  // Exclude total-page modifiers (e.g., "320-page 6x9 paperback") and dimension pairs
+  // (e.g., `6" x 9"`, `7×10`) so trim widths after "-page" are never misread as page numbers.
+  const cleaned = text
+    .replace(/\b\d{1,2}(?:\.\d{1,3})?\s*(?:"|″|in(?:ch(?:es)?)?)?\s*(?:x|×|by)\s*\d{1,2}(?:\.\d{1,3})?\s*(?:"|″|in(?:ch(?:es)?)?)?/gi, ' ')
+    .replace(/\b\d{2,3}[\s-]+page\b/gi, ' ')
   const pattern = /\bpages?\s*(?:#\s*)?(\d{1,3}(?:\s*(?:,|and|&|-|–|to)\s*\d{1,3})*)/gi
   let match: RegExpExecArray | null
-  while ((match = pattern.exec(text)) !== null) {
+  while ((match = pattern.exec(cleaned)) !== null) {
     const raw = match[1]
     const tokens = raw.split(/\s*(?:,|and|&)\s*/i)
     for (const token of tokens) {
@@ -283,7 +288,7 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
   const mentionsBleed = /\bbleed\b|0\.125|3\.2\s*mm|beyond\s+the\s+trim/i.test(text)
 
   // 1. Spine text too close to edge
-  if (/\bspine\b/i.test(text) && /(too\s+close|0\.0625|1\.6\s*mm|wrap\s+onto|edge|margin|shift)/i.test(text)) {
+  if (/\bspine\b/i.test(text) && /(too\s+close|too\s+little\s+space|0\.0625|1\.6\s*mm|wrap\s+onto|edge|margin|shift)/i.test(text)) {
     add({
       id: 'spine-text-margin',
       title: 'Spine text too close to spine folds',
@@ -353,8 +358,22 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
     })
   }
 
-  // 6. Page size ≠ trim size
-  if (/(page\s+size|trim\s+size|expected[\s\S]{0,60}submitted|submitted[\s\S]{0,60}expected|wrong\s+size|size\s+mismatch)/i.test(text)) {
+  // Split into sentence/line clauses so cover-size vs interior-size mismatches are not cross-triggered.
+  const clauses = text
+    .split(/[\n\r]+|(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(Boolean)
+  const coverClauseRe = /\b(?:cover|full[\s-]?wrap|wrap\s+width|hardcover\s+cover|paperback\s+cover)\b/i
+  const interiorSizeCueRe = /(page\s+size|trim\s+size|interior\s+(?:size|dimensions?)|expected[\s\S]{0,60}submitted|submitted[\s\S]{0,60}expected|wrong\s+size|size\s+mismatch)/i
+  const coverSizeMismatchRe = /(cover\s+(?:size|dimensions?|width|height)|full[\s-]?wrap\s+(?:size|dimensions?)|wrap\s+(?:size|width|dimensions?)|dimension(?:s)?\s+(?:do\s+not|does\s+not|doesn'?t)\s+match|size\s+(?:do\s+not|does\s+not|doesn'?t)\s+match|discrepanc|expected[\s\S]{0,60}submitted|submitted[\s\S]{0,60}expected|wrong\s+size|size\s+mismatch|single[\s-]?page\s+(?:cover|wrap)|multi[\s-]?page\s+cover|too\s+(?:small|large|wide|narrow|short|tall)|resize\s+(?:your\s+)?cover)/i
+
+  // 6. Page size ≠ trim size (interior PDF only; do not fire on pure cover-size clauses)
+  const hasInteriorSizeMismatch = clauses.some((c) => {
+    if (!interiorSizeCueRe.test(c)) return false
+    if (coverClauseRe.test(c) && !/(page\s+size|interior|manuscript)/i.test(c)) return false
+    return true
+  })
+  if (hasInteriorSizeMismatch) {
     add({
       id: 'page-size-mismatch',
       title: 'PDF page size does not match selected KDP trim + bleed',
@@ -368,8 +387,9 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
     })
   }
 
-  // 7. Cover size / dimensions mismatch
-  if (/\bcover\b/i.test(text) && /(size|dimension|discrepancy|expected|page\s*count|spine|wrap|fit)/i.test(text)) {
+  // 7. Cover size / dimensions mismatch (requires explicit size/dimension mismatch evidence in a cover clause)
+  const hasCoverSizeMismatch = clauses.some((c) => coverClauseRe.test(c) && coverSizeMismatchRe.test(c))
+  if (hasCoverSizeMismatch) {
     add({
       id: 'cover-size-mismatch',
       title: 'Full-wrap cover PDF dimensions do not match book specs',
