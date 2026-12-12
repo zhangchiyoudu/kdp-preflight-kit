@@ -40,6 +40,7 @@ export default defineConfig({
         marginCalculator: fromRoot('./margin-calculator/index.html'),
         dpiCalculator: fromRoot('./dpi-calculator/index.html'),
         rejectionDecoder: fromRoot('./rejection-decoder/index.html'),
+        trimSizeFinder: fromRoot('./trim-size-finder/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },

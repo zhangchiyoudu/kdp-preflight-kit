@@ -227,9 +227,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}rejection-decoder/`,
   },
   {
+    tag: 'Trim Size Finder',
+    title: 'KDP Trim Size, Bleed & Page-Limit Finder (16 PB + 5 HC)',
+    desc: 'Filter all 17 standard US paperback & Case Laminate hardcover trims by Regular vs Large print-cost tier, Expanded Distribution eligibility, paper stock, and page count.',
+    href: `${import.meta.env.BASE_URL}trim-size-finder/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (7 Tools + 20 Guides)',
-    desc: 'One-page directory of all 7 browser-only KDP tools (PDF Workbench, Rejection Decoder, Margin, 300 DPI, Spine, Royalty, Checklist) with stage filters and searchable 20-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (8 Tools + 20 Guides)',
+    desc: 'One-page directory of all 8 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Margin, 300 DPI, Spine, Royalty, Checklist) with stage filters and searchable 20-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

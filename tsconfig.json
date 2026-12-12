@@ -25,6 +25,7 @@
     "margin-calculator/*.ts",
     "dpi-calculator/*.ts",
     "rejection-decoder/*.ts",
+    "trim-size-finder/*.ts",
     "tools/*.ts"
   ]
 }
