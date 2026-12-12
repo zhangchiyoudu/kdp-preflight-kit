@@ -1,5 +1,6 @@
 import {
   calculateKdpAds,
+  formatCpc,
   formatPct,
   formatUsd,
   type AdsBookMode,
@@ -42,7 +43,9 @@ const svgHost = document.getElementById('ad-svg-host') as HTMLElement
 const svgCap = document.getElementById('ad-svg-cap') as HTMLElement
 const copyBtn = document.getElementById('ad-copy') as HTMLButtonElement
 
+const DEFAULT_COPY_LABEL = 'Copy ACOS & Profit Summary'
 let lastSummary = ''
+let copyResetTimer: ReturnType<typeof setTimeout> | null = null
 
 function syncModeFields() {
   const mode = modeSelect.value as AdsBookMode
@@ -101,7 +104,8 @@ function renderSvgChart(res: AdsCalcResult) {
   title.setAttribute('font-size', '12.5')
   title.setAttribute('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
   title.setAttribute('font-weight', '700')
-  title.textContent = `Net Profit / Loss per Ad Sale at ${formatUsd(res.cpc)} CPC (by Conversion Rate)`
+  const displayCpc = res.cpcExact.length > 10 ? formatCpc(res.cpc) : res.cpcExact
+  title.textContent = `Net Profit / Loss per Ad Sale at ${displayCpc} CPC (by Conversion Rate)`
   svg.appendChild(title)
 
   const zeroLine = document.createElementNS(ns, 'line')
@@ -187,7 +191,7 @@ function renderSvgChart(res: AdsCalcResult) {
   })
 
   svgHost.replaceChildren(svg)
-  svgCap.textContent = `Active row (★): ${res.cvrPct}% CVR (${res.clicksPerSale.toFixed(1)} clicks/sale) at ${formatUsd(res.cpc)} CPC → CPA ${formatUsd(res.cpa)}, Actual ACOS ${formatPct(res.actualAcosPct)}, Net ${formatUsd(res.netProfitTotal, true)}/sale.`
+  svgCap.textContent = `Active row (★): ${res.cvrPct}% CVR (${res.clicksPerSale.toFixed(1)} clicks/sale) at ${res.cpcExact} CPC → CPA ${formatUsd(res.cpa)}, Actual ACOS ${formatPct(res.actualAcosPct)}, Net ${formatUsd(res.netProfitTotal, true)}/sale.`
 }
 
 function render() {
@@ -236,14 +240,19 @@ function render() {
       ? `Total w/ read-through (${formatUsd(r.totalValuePerSale)} ÷ $${r.listPrice.toFixed(2)}) · Book-1-only: ${formatPct(r.breakEvenAcosPct)} · ROAS ${r.breakEvenRoasWithBonus.toFixed(2)}×.`
       : `${formatUsd(r.royaltyPerSale)} royalty ÷ $${r.listPrice.toFixed(2)} list (${r.royaltyTierLabel}) · Break-even ROAS ${r.breakEvenRoas.toFixed(2)}×.`
 
-  outMaxCpc.textContent = formatUsd(r.readThroughBonus > 0 ? r.maxCpcWithBonus : r.maxCpcBase)
+  const activeMaxCpc = r.readThroughBonus > 0 ? r.maxCpcWithBonus : r.maxCpcBase
+  const activeMaxCpcExact = formatCpc(activeMaxCpc)
+  const activeMaxCpcCent = formatUsd(activeMaxCpc)
+  const approxNote = activeMaxCpcExact !== activeMaxCpcCent ? ` (≈${activeMaxCpcCent} rounded)` : ''
+
+  outMaxCpc.textContent = activeMaxCpcExact
   outMaxCpcSub.textContent =
     r.readThroughBonus > 0
-      ? `Max CPC at ${r.cvrPct}% CVR w/ read-through (Book-1-only max CPC: ${formatUsd(r.maxCpcBase)} · ${r.clicksPerSale.toFixed(1)} clicks/sale).`
-      : `Max break-even CPC at ${r.cvrPct}% CVR (~${r.clicksPerSale.toFixed(1)} clicks per sale).`
+      ? `Exact max CPC at ${r.cvrPct}% CVR w/ read-through${approxNote} (Book-1-only: ${formatCpc(r.maxCpcBase)} · ${r.clicksPerSale.toFixed(1)} clicks/sale).`
+      : `Exact break-even CPC at ${r.cvrPct}% CVR${approxNote} (~${r.clicksPerSale.toFixed(1)} clicks per sale).`
 
   outActualAcos.textContent = formatPct(r.actualAcosPct)
-  outActualAcosSub.textContent = `Simulated CPA ${formatUsd(r.cpa)} (${formatUsd(r.cpc)} CPC × ${r.clicksPerSale.toFixed(1)} clicks/sale).`
+  outActualAcosSub.textContent = `Simulated CPA ${formatUsd(r.cpa)} (${r.cpcExact} CPC × ${r.clicksPerSale.toFixed(1)} clicks/sale).`
 
   outNetCard.className =
     r.verdict === 'profit'
@@ -256,7 +265,7 @@ function render() {
     r.verdict === 'profit'
       ? `Profitable ad sale (+${formatUsd(r.netProfitTotal)} after ${formatUsd(r.cpa)} ad spend).`
       : r.verdict === 'loss'
-        ? `Losing ${formatUsd(Math.abs(r.netProfitTotal))}/sale — lower CPC below ${formatUsd(r.readThroughBonus > 0 ? r.maxCpcWithBonus : r.maxCpcBase)} or raise CVR.`
+        ? `Losing ${formatUsd(Math.abs(r.netProfitTotal))}/sale — lower CPC below ${activeMaxCpcExact} or raise CVR.`
         : `Exact break-even ($0.00 net per ad sale after ${formatUsd(r.cpa)} ad spend).`
 
   if (r.warnings.length > 0) {
@@ -281,8 +290,8 @@ function render() {
     `KDP Amazon Ads ACOS & Profit Estimate — ${r.modeSummary}`,
     `${costLine} | Net royalty/sale: ${formatUsd(r.royaltyPerSale)}${r.readThroughBonus > 0 ? ` (+${formatUsd(r.readThroughBonus)} optional read-through = ${formatUsd(r.totalValuePerSale)})` : ''}`,
     `Break-even ACOS: ${formatPct(r.breakEvenAcosPct)} (ROAS ${r.breakEvenRoas.toFixed(2)}x)${r.readThroughBonus > 0 ? ` | With read-through: ${formatPct(r.breakEvenAcosWithBonusPct)}` : ''}`,
-    `Max break-even CPC at ${r.cvrPct}% CVR: ${formatUsd(r.maxCpcBase)}${r.readThroughBonus > 0 ? ` (${formatUsd(r.maxCpcWithBonus)} w/ read-through)` : ''}`,
-    `Simulated at ${formatUsd(r.cpc)} CPC & ${r.cvrPct}% CVR (${r.clicksPerSale.toFixed(1)} clicks/sale): CPA ${formatUsd(r.cpa)} | Actual ACOS ${formatPct(r.actualAcosPct)} | Net ${formatUsd(r.netProfitTotal, true)}/sale`,
+    `Max break-even CPC at ${r.cvrPct}% CVR: ${formatCpc(r.maxCpcBase)}${r.readThroughBonus > 0 ? ` (${formatCpc(r.maxCpcWithBonus)} w/ read-through)` : ''}`,
+    `Simulated at ${r.cpcExact} CPC & ${r.cvrPct}% CVR (${r.clicksPerSale.toFixed(1)} clicks/sale): CPA ${formatUsd(r.cpa)} | Actual ACOS ${formatPct(r.actualAcosPct)} | Net ${formatUsd(r.netProfitTotal, true)}/sale`,
   ].join('\n')
 
   renderSvgChart(r)
@@ -335,13 +344,23 @@ for (const el of [modeSelect, priceInput, mbInput, pagesInput, inkSelect, trimSe
 
 copyBtn.addEventListener('click', async () => {
   if (!lastSummary) return
+  if (copyResetTimer !== null) {
+    clearTimeout(copyResetTimer)
+    copyResetTimer = null
+  }
   try {
     await navigator.clipboard.writeText(lastSummary)
-    const orig = copyBtn.textContent
     copyBtn.textContent = 'Copied Summary!'
-    setTimeout(() => { copyBtn.textContent = orig }, 1600)
+    copyResetTimer = setTimeout(() => {
+      copyBtn.textContent = DEFAULT_COPY_LABEL
+      copyResetTimer = null
+    }, 1600)
   } catch {
     copyBtn.textContent = 'Clipboard blocked'
+    copyResetTimer = setTimeout(() => {
+      copyBtn.textContent = DEFAULT_COPY_LABEL
+      copyResetTimer = null
+    }, 1600)
   }
 })
 

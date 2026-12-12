@@ -56,6 +56,7 @@ export interface AdsCalcResult {
   breakEvenRoas: number
   breakEvenRoasWithBonus: number
   cpc: number
+  cpcExact: string
   cvrPct: number
   clicksPerSale: number
   maxCpcBase: number
@@ -98,6 +99,26 @@ export function formatUsd(val: number, signed = false): string {
   if (neg) return `-$${absStr}`
   if (signed && clean > 0) return `+$${absStr}`
   return `$${absStr}`
+}
+
+/** Format CPC preserving sub-cent precision (2 to 4 decimals, stripping trailing zeros beyond 2). */
+export function formatCpc(val: number): string {
+  const rounded = Math.round(val * 10000) / 10000
+  const clean = Math.abs(rounded) < 1e-9 ? 0 : rounded
+  const fixed4 = clean.toFixed(4)
+  const [intPart, frac4] = fixed4.split('.')
+  const trimmedFrac = frac4.replace(/0+$/, '')
+  const finalFrac = trimmedFrac.length <= 2 ? frac4.slice(0, 2) : trimmedFrac
+  return `$${Number(intPart).toLocaleString('en-US')}.${finalFrac}`
+}
+
+function normalizeExactDecimalUsd(raw: string): string {
+  const s = raw.trim()
+  const [rawInt, rawFrac = ''] = s.split('.')
+  const intPart = rawInt.replace(/^0+(?=\d)/, '') || '0'
+  const trimmedFrac = rawFrac.replace(/0+$/, '')
+  const finalFrac = trimmedFrac.length === 0 ? '00' : trimmedFrac.length === 1 ? `${trimmedFrac}0` : trimmedFrac
+  return `$${intPart}.${finalFrac}`
 }
 
 export function formatPct(val: number): string {
@@ -280,7 +301,7 @@ export function calculateKdpAds(input: AdsCalcInput): { ok: true; result: AdsCal
 
   if (readThroughBonus > 0) {
     warnings.push(
-      `Includes your optional +${formatUsd(readThroughBonus)} read-through / KU bonus per sale (user-supplied estimate, not guaranteed by Amazon). Book-1-only break-even ACOS is ${formatPct(breakEvenAcosPct)} (max CPC ${formatUsd(maxCpcBase)}).`
+      `Includes your optional +${formatUsd(readThroughBonus)} read-through / KU bonus per sale (user-supplied estimate, not guaranteed by Amazon). Book-1-only break-even ACOS is ${formatPct(breakEvenAcosPct)} (exact max CPC ${formatCpc(maxCpcBase)}).`
     )
   }
   if (cpc < 0.02) {
@@ -333,6 +354,7 @@ export function calculateKdpAds(input: AdsCalcInput): { ok: true; result: AdsCal
       breakEvenRoas,
       breakEvenRoasWithBonus,
       cpc,
+      cpcExact: normalizeExactDecimalUsd(input.cpcRaw),
       cvrPct,
       clicksPerSale,
       maxCpcBase,
