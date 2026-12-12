@@ -139,7 +139,7 @@ export interface EbookRoyaltyResult {
   min35Required: number
   royalty70: number | null
   royalty35: number | null
-  recommendedOption: '70%' | '35%' | 'none'
+  recommendedOption: '70%' | '35%' | 'tie' | 'none'
   recommendedTitle: string
   recommendedDetail: string
   payoutDiff: number
@@ -151,6 +151,7 @@ export function calculateEbookRoyalty(opts: {
   marketId: EbookMarketId
   listPriceRaw: string
   fileMbRaw: string
+  exactFileBytes?: bigint | null
   vatPctRaw: string
   kdpSelect: boolean
 }): { result: EbookRoyaltyResult | null; error: string } {
@@ -159,12 +160,31 @@ export function calculateEbookRoyalty(opts: {
   if (!parsedPrice) {
     return { result: null, error: 'Enter a positive decimal list price (up to 40 characters, e.g., 4.99; scientific notation is not accepted).' }
   }
-  const parsedMb = parseStrictDecimalFraction(opts.fileMbRaw)
-  if (!parsedMb) {
-    return { result: null, error: 'Enter a positive decimal eBook file size in MB (up to 40 characters, e.g., 2.5 or 15; max KDP upload is 650 MB).' }
-  }
-  if (cmpFrac(parsedMb.frac, { num: 650n, den: 1n }) > 0) {
-    return { result: null, error: 'Amazon KDP maximum eBook file size is 650 MB.' }
+
+  let mbFrac: Fraction
+  let fileMb: number
+  let fileMbExact: string
+  if (opts.exactFileBytes !== undefined && opts.exactFileBytes !== null) {
+    if (opts.exactFileBytes <= 0n) {
+      return { result: null, error: 'Selected file is 0 bytes. Choose a non-empty .epub, .kpf, or .pdf file or type a file size in MB.' }
+    }
+    mbFrac = { num: opts.exactFileBytes, den: 1_048_576n }
+    if (cmpFrac(mbFrac, { num: 650n, den: 1n }) > 0) {
+      return { result: null, error: 'Amazon KDP maximum eBook file size is 650 MB.' }
+    }
+    fileMb = Number(opts.exactFileBytes) / 1_048_576
+    fileMbExact = `${fileMb.toFixed(3)} MB (${opts.exactFileBytes.toLocaleString('en-US')} bytes)`
+  } else {
+    const parsedMb = parseStrictDecimalFraction(opts.fileMbRaw)
+    if (!parsedMb) {
+      return { result: null, error: 'Enter a positive decimal eBook file size in MB (up to 40 characters, e.g., 2.5 or 15; max KDP upload is 650 MB).' }
+    }
+    if (cmpFrac(parsedMb.frac, { num: 650n, den: 1n }) > 0) {
+      return { result: null, error: 'Amazon KDP maximum eBook file size is 650 MB.' }
+    }
+    mbFrac = parsedMb.frac
+    fileMb = parsedMb.numVal
+    fileMbExact = parsedMb.norm
   }
   const parsedVat = parseNonNegDecimal(opts.vatPctRaw === '' ? '0' : opts.vatPctRaw)
   if (!parsedVat || cmpFrac(parsedVat.frac, { num: 50n, den: 1n }) > 0) {
@@ -172,9 +192,7 @@ export function calculateEbookRoyalty(opts: {
   }
 
   const priceFrac = parsedPrice.frac
-  const mbFrac = parsedMb.frac
   const listPrice = parsedPrice.numVal
-  const fileMb = parsedMb.numVal
   const vatPct = parsedVat.numVal
 
   // Official KDP VAT deduction: (vatRate / (1 + vatRate)) * listPrice, rounded to currency precision
@@ -236,24 +254,29 @@ export function calculateEbookRoyalty(opts: {
     breakEvenNote = `At ${formatMoney(listPrice, market)} (${vatPct > 0 ? `${parsedVat.norm}% VAT → ${formatMoney(netListPrice, market)} net` : '0% VAT'}), files larger than ${breakEvenMb.toFixed(2)} MB earn more under the 35% option.`
   }
 
-  let recommendedOption: '70%' | '35%' | 'none' = 'none'
+  let recommendedOption: '70%' | '35%' | 'tie' | 'none' = 'none'
   let recommendedTitle = 'List price outside KDP bounds'
   let recommendedDetail = reason35
   let payoutDiff = 0
 
   if (royalty70 !== null && royalty35 !== null) {
-    if (royalty70 >= royalty35) {
+    if (royalty70 > royalty35) {
       recommendedOption = '70%'
       payoutDiff = roundCurrency(royalty70 - royalty35, market.decimals)
       recommendedTitle = `70% Royalty wins (+${formatMoney(payoutDiff, market)} / sale)`
       recommendedDetail = deliveryWaivedJp
         ? `Japan waives delivery fees at ≥ 10 MB — 70% earns ${formatMoney(royalty70, market)} vs ${formatMoney(royalty35, market)} at 35%.`
         : `70% earns ${formatMoney(royalty70, market)} after ${formatMoney(deliveryCost, market)} delivery fee, beating 35% (${formatMoney(royalty35, market)}).`
-    } else {
+    } else if (royalty35 > royalty70) {
       recommendedOption = '35%'
       payoutDiff = roundCurrency(royalty35 - royalty70, market.decimals)
       recommendedTitle = `35% Royalty wins (+${formatMoney(payoutDiff, market)} / sale)`
-      recommendedDetail = `Large ${parsedMb.norm} MB file creates a ${formatMoney(deliveryCost, market)} delivery fee under 70% (${formatMoney(royalty70, market)} net) — choosing 35% earns ${formatMoney(royalty35, market)} with zero delivery cost!`
+      recommendedDetail = `Large ${fileMbExact}${fileMbExact.includes('MB') ? '' : ' MB'} file creates a ${formatMoney(deliveryCost, market)} delivery fee under 70% (${formatMoney(royalty70, market)} net) — choosing 35% earns ${formatMoney(royalty35, market)} with zero delivery cost!`
+    } else {
+      recommendedOption = 'tie'
+      payoutDiff = 0
+      recommendedTitle = `Tie — Both 70% & 35% pay ${formatMoney(royalty70, market)} / sale`
+      recommendedDetail = `At ${fileMbExact}${fileMbExact.includes('MB') ? '' : ' MB'}, 70% after the ${formatMoney(deliveryCost, market)} delivery fee equals 35% (${formatMoney(0, market)} fee). Compressing images below ${breakEvenMb !== null ? `${breakEvenMb.toFixed(2)} MB` : 'this size'} favors 70%; larger files favor 35%.`
     }
   } else if (royalty70 !== null) {
     recommendedOption = '70%'
@@ -273,7 +296,7 @@ export function calculateEbookRoyalty(opts: {
       market,
       listPriceExact: parsedPrice.norm,
       listPrice,
-      fileMbExact: parsedMb.norm,
+      fileMbExact,
       fileMb,
       billedMb,
       vatPctExact: parsedVat.norm,

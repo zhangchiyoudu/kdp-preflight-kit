@@ -29,6 +29,7 @@ const svgWrap = document.getElementById('eb-svg-wrap') as HTMLElement
 const svgCap = document.getElementById('eb-svg-cap') as HTMLElement
 
 let lastCopyText = ''
+let selectedFileBytes: bigint | null = null
 
 function populateMarkets() {
   marketSelect.replaceChildren()
@@ -75,11 +76,9 @@ function fmtCompactNum(s: string): string {
 function renderSvg(r: EbookRoyaltyResult) {
   const W = 760
   const H = 340
-  const padL = 78
   const padR = 36
   const padT = 46
   const padB = 54
-  const plotW = W - padL - padR
   const plotH = H - padT - padB
 
   const maxMb = Math.max(
@@ -96,11 +95,18 @@ function renderSvg(r: EbookRoyaltyResult) {
     r.royalty35 ?? 0,
   )
 
+  const pay35Val = Math.max(0, 0.35 * r.netListPrice)
+  const yMaxLabel = formatMoney(maxPay, r.market)
+  const y35Label = formatMoney(pay35Val, r.market)
+  const y0Label = formatMoney(0, r.market)
+  const maxLabelChars = Math.max(yMaxLabel.length, y35Label.length, y0Label.length)
+  const padL = Math.max(84, Math.ceil(maxLabelChars * 7.6) + 20)
+  const plotW = W - padL - padR
+
   const xOf = (mb: number) => padL + (Math.min(mb, clampedMaxMb) / clampedMaxMb) * plotW
   const yOf = (pay: number) => padT + plotH - (Math.max(0, Math.min(pay, maxPay)) / maxPay) * plotH
 
   // 35% line (flat across MB)
-  const pay35Val = Math.max(0, 0.35 * r.netListPrice)
   const y35 = yOf(pay35Val)
 
   // 70% curve polyline (handles JP >= 10 MB step-up cleanly!)
@@ -150,9 +156,9 @@ function renderSvg(r: EbookRoyaltyResult) {
       ` : ''}
 
       <!-- Y-axis ticks -->
-      <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#495d54">${formatMoney(maxPay, r.market)}</text>
-      <text x="${padL - 8}" y="${(y35 + 4).toFixed(1)}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="#8d5308">${formatMoney(pay35Val, r.market)}</text>
-      <text x="${padL - 8}" y="${padT + plotH + 4}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#495d54">${formatMoney(0, r.market)}</text>
+      <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#495d54">${yMaxLabel}</text>
+      <text x="${padL - 8}" y="${(y35 + 4).toFixed(1)}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="#8d5308">${y35Label}</text>
+      <text x="${padL - 8}" y="${padT + plotH + 4}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#495d54">${y0Label}</text>
 
       <!-- X-axis ticks -->
       <text x="${padL}" y="${padT + plotH + 20}" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#495d54">0 MB</text>
@@ -162,9 +168,10 @@ function renderSvg(r: EbookRoyaltyResult) {
     </svg>
   `
 
+  const mbUnitLabel = r.fileMbExact.includes('MB') ? r.fileMbExact : `${r.fileMbExact} MB`
   svgCap.textContent = r.breakEvenMb !== null
-    ? `Solid dark green = 70% royalty after delivery fee · Gold dashed = 35% royalty (0 fee) · Red dashed = your ${r.fileMbExact} MB file · Red dot = ${r.breakEvenMb.toFixed(2)} MB break-even crossover.`
-    : `Solid dark green = 70% royalty (Japan waives delivery fee at ≥ 10 MB) · Gold dashed = 35% royalty · Red dashed = your ${r.fileMbExact} MB file.`
+    ? `Solid dark green = 70% royalty after delivery fee · Gold dashed = 35% royalty (0 fee) · Red dashed = your ${mbUnitLabel} file · Red dot = ${r.breakEvenMb.toFixed(2)} MB break-even crossover.`
+    : `Solid dark green = 70% royalty (Japan waives delivery fee at ≥ 10 MB) · Gold dashed = 35% royalty · Red dashed = your ${mbUnitLabel} file.`
 }
 
 function render() {
@@ -172,6 +179,7 @@ function render() {
     marketId: marketSelect.value as EbookMarketId,
     listPriceRaw: priceInput.value,
     fileMbRaw: mbInput.value,
+    exactFileBytes: selectedFileBytes,
     vatPctRaw: vatInput.value,
     kdpSelect: selectCheck.checked,
   })
@@ -193,9 +201,10 @@ function render() {
     out70Sub.textContent = r.reason70
   }
 
+  const mbLabel = r.fileMbExact.includes('MB') ? r.fileMbExact : `${r.fileMbExact} MB`
   if (r.royalty35 !== null) {
     out35.textContent = `${formatMoney(r.royalty35, r.market)} / sale`
-    out35Sub.textContent = `0.35 × ${formatMoney(r.netListPrice, r.market)} net · ${formatMoney(0, r.market)} delivery cost (min price for ${r.fileMbExact} MB: ${formatMoney(r.min35Required, r.market)}).`
+    out35Sub.textContent = `0.35 × ${formatMoney(r.netListPrice, r.market)} net · ${formatMoney(0, r.market)} delivery cost (min price for ${mbLabel}: ${formatMoney(r.min35Required, r.market)}).`
   } else {
     out35.textContent = 'Not eligible'
     out35Sub.textContent = r.reason35
@@ -204,13 +213,13 @@ function render() {
   outBreak.textContent = r.breakEvenMb !== null ? `${r.breakEvenMb.toFixed(2)} MB` : 'No crossover (JP ≥ 10 MB)'
   outBreakSub.textContent = r.breakEvenNote
 
-  lastCopyText = `KDP eBook (${r.market.domain}, ${r.market.symbol}${r.listPriceExact}, ${r.fileMbExact} MB, ${r.vatPctExact}% VAT): 70% = ${r.royalty70 !== null ? formatMoney(r.royalty70, r.market) : 'ineligible'} (delivery ${formatMoney(r.deliveryCost, r.market)}) | 35% = ${r.royalty35 !== null ? formatMoney(r.royalty35, r.market) : 'ineligible'} | Best: ${r.recommendedOption}`
+  lastCopyText = `KDP eBook (${r.market.domain}, ${r.market.symbol}${r.listPriceExact}, ${mbLabel}, ${r.vatPctExact}% VAT): 70% = ${r.royalty70 !== null ? formatMoney(r.royalty70, r.market) : 'ineligible'} (delivery ${formatMoney(r.deliveryCost, r.market)}) | 35% = ${r.royalty35 !== null ? formatMoney(r.royalty35, r.market) : 'ineligible'} | Best: ${r.recommendedOption}`
   copyBtn.disabled = false
 
   if (r.recommendedOption === 'none') {
     setAlert(r.reason35, true)
   } else if (r.recommendedOption === '35%' && r.eligible70) {
-    setAlert(`Delivery-fee crossover alert: at ${r.fileMbExact} MB, 35% beats 70% by ${formatMoney(r.payoutDiff, r.market)} per sale. Either select 35% or compress images below ${r.breakEvenMb?.toFixed(2)} MB.`, false)
+    setAlert(`Delivery-fee crossover alert: at ${mbLabel}, 35% beats 70% by ${formatMoney(r.payoutDiff, r.market)} per sale. Either select 35% or compress images below ${r.breakEvenMb?.toFixed(2)} MB.`, false)
   } else if (!r.eligible70 && r.market.requiresKdpSelectFor70 && !r.kdpSelect) {
     setAlert(r.reason70, false)
   } else {
@@ -229,7 +238,16 @@ marketSelect.addEventListener('change', () => {
   render()
 })
 
-for (const el of [priceInput, mbInput, vatInput, selectCheck]) {
+mbInput.addEventListener('input', () => {
+  selectedFileBytes = null
+  render()
+})
+mbInput.addEventListener('change', () => {
+  selectedFileBytes = null
+  render()
+})
+
+for (const el of [priceInput, vatInput, selectCheck]) {
   el.addEventListener('input', render)
   el.addEventListener('change', render)
 }
@@ -237,9 +255,10 @@ for (const el of [priceInput, mbInput, vatInput, selectCheck]) {
 fileInput.addEventListener('change', () => {
   const f = fileInput.files?.[0]
   if (!f) return
-  const mb = Math.max(0.001, f.size / (1024 * 1024))
-  mbInput.value = mb.toFixed(3)
-  fileNote.textContent = `Read locally (0 bytes uploaded): ${f.size.toLocaleString('en-US')} bytes ≈ ${mb.toFixed(3)} MB. Note: KDP's converted Kindle file size after upload may differ slightly from raw EPUB/KPF/PDF size.`
+  selectedFileBytes = BigInt(f.size)
+  const mb = f.size / 1_048_576
+  mbInput.value = f.size > 0 ? mb.toFixed(3) : '0'
+  fileNote.textContent = `Read locally from exact bytes (0 bytes uploaded): ${f.size.toLocaleString('en-US')} bytes (≈ ${mb.toFixed(3)} MB). Tier checks use exact byte count; KDP's final converted file size after upload may differ slightly.`
   render()
 })
 
@@ -255,6 +274,8 @@ copyBtn.addEventListener('click', async () => {
 
 for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-eb-preset]'))) {
   btn.addEventListener('click', () => {
+    selectedFileBytes = null
+    fileInput.value = ''
     const p = btn.dataset.ebPreset
     fileNote.textContent = 'Optional: pick a local .epub, .kpf, or .pdf to read its exact size in MB locally — 0 bytes leave your device.'
     if (p === 'us-novel') {
