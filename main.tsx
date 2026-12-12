@@ -233,9 +233,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}trim-size-finder/`,
   },
   {
+    tag: 'Barcode Zone',
+    title: 'KDP Barcode Size & Back-Cover Safe Zone Calculator (LTR, RTL & HC)',
+    desc: 'Check exact 2×1.2 in barcode dimensions (600×360 px at 300 DPI), paperback 0.25 in vs hardcover 0.76 in bottom + 10 mm hinge clearances, RTL mirroring & live SVG blueprint.',
+    href: `${import.meta.env.BASE_URL}barcode-calculator/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (8 Tools + 20 Guides)',
-    desc: 'One-page directory of all 8 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Margin, 300 DPI, Spine, Royalty, Checklist) with stage filters and searchable 20-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (9 Tools + 20 Guides)',
+    desc: 'One-page directory of all 9 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Margin, 300 DPI, Spine, Barcode, Royalty, Checklist) with stage filters and searchable 20-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

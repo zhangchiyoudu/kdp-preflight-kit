@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free KDP Barcode Size &amp; Back-Cover Safe Zone Calculator (LTR, RTL &amp; Hardcover) | The Proof Desk</title>
+  <meta name="description" content="Calculate Amazon KDP back-cover ISBN barcode placement, 2x1.2 in reservation box (600x360 px at 300 DPI), paperback 0.25 in clearance, RTL lower-left mirroring, hardcover 0.76 in bottom &amp; 10 mm hinge rules, and clear blurb safe zone locally in your browser." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/barcode-calculator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free KDP Barcode Size &amp; Back-Cover Safe Zone Calculator" />
+  <meta property="og:description" content="Interactive KDP back-cover ISBN barcode placement &amp; compliance checker for Paperback LTR, Paperback RTL, and Case Laminate Hardcover with live SVG blueprint." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/barcode-calculator/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .bc-panel {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .bc-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .bc-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .bc-chip:hover { background: #ece6d7; }
+    .bc-form {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .bc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #193c32;
+    }
+    .bc-field select, .bc-field input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 600 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .bc-alert {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .bc-alert.is-error {
+      border-color: #d99b8c;
+      background: #fdf3f1;
+      color: #8c2614;
+    }
+    .bc-alert[hidden] { display: none; }
+    .bc-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .bc-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .bc-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .bc-kicker {
+      font: 700 12px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5c6e65;
+    }
+    .bc-card.is-primary .bc-kicker { color: #d6c087; }
+    .bc-val-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .bc-val {
+      font: 800 clamp(19px, 2.4vw, 25px)/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      margin: 6px 0;
+      color: #193c32;
+    }
+    .bc-card.is-primary .bc-val { color: #fff; }
+    .bc-sub { font-size: 13px; line-height: 1.42; color: #495d54; }
+    .bc-card.is-primary .bc-sub { color: #d6ebe1; }
+    .bc-mini-btn {
+      appearance: none;
+      border: 1px solid #d6c087;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .bc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .bc-svg-box {
+      margin-top: 18px;
+      padding: 12px;
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+    }
+    .bc-svg-cap {
+      margin: 8px 4px 2px;
+      font: 600 12.5px/1.45 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #29463c;
+      text-align: center;
+    }
+    .btn-primary.is-disabled {
+      opacity: 0.52;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+    @media (max-width: 820px) {
+      .bc-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .bc-form, .bc-results { grid-template-columns: 1fr; }
+      .bc-panel { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP Barcode Size & Back-Cover Safe Zone Calculator",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/barcode-calculator/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What size should my back-cover ISBN barcode be on KDP paperback vs hardcover?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "For paperbacks, KDP suggests a 2 x 1.2 in (50.8 x 30.5 mm, 600 x 360 px at 300 DPI) barcode with a minimum custom size of 1.4 x 0.8 in (35.56 x 20.3 mm). For Case Laminate hardcovers, KDP specifies 2 x 1.2 in at 300 DPI — if a custom hardcover barcode is non-compliant, KDP replaces it with a 2 x 1.2 in white box."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much clearance must I leave around the KDP barcode box?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On paperbacks, leave at least 0.25 in (6.3 mm) from the spine and trim edge of the cover. On Case Laminate hardcovers, leave at least 0.76 in (19 mm) from the bottom of the cover and at least 0.25 in (6 mm) from the spine hinge, keeping all text and the barcode out of the 0.4 in (10 mm) hinge zone."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where does the barcode go on a right-to-left (RTL) KDP paperback?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On right-to-left paperbacks, the full-wrap cover puts the front cover to the left of the spine and the back cover to the right, and the barcode sits in the lower left-hand corner of the back cover. Japanese two-stage barcodes are not supported on KDP."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Should I add my own barcode or let KDP place one for free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Unless you have a specific print-workflow need for a custom 100 percent K black vector barcode on solid white, the safest option is to leave the barcode area completely free of text, QR codes, and images so KDP adds a compliant barcode automatically. Always verify final cover layout on KDP's official cover template and Print Previewer."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Barcode calculator navigation">
+        <a href="%BASE_URL%tools/">All Tools</a>
+        <a href="%BASE_URL%spine-calculator/">Spine</a>
+        <a href="%BASE_URL%margin-calculator/">Margins</a>
+        <a href="%BASE_URL%trim-size-finder/">Trims</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <a href="%BASE_URL%tools/">Free Tools</a>
+        <span>/</span>
+        <span>KDP Barcode Size &amp; Safe Zone Calculator</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">100% Browser-Only · Paperback LTR/RTL &amp; Case Laminate Hardcover · Official KDP Rules</span>
+        <h1>Free KDP Barcode Size &amp; Back-Cover Safe Zone Calculator</h1>
+        <p class="lead">Check exact back-cover ISBN barcode size (<strong>2″ × 1.2″</strong> / 600 × 360 px at 300 DPI), paperback <strong>0.25″</strong> vs hardcover <strong>0.76″ bottom + 10 mm hinge</strong> clearances, RTL mirroring, and clear blurb safe area — with a live SVG back-cover blueprint.</p>
+      </section>
+
+      <section class="bc-panel" aria-label="KDP barcode placement calculator">
+        <div class="bc-presets" aria-label="Quick presets">
+          <button type="button" class="bc-chip" data-bc-preset="pb-ltr-6x9">Paperback LTR 6×9 (2″ × 1.2″)</button>
+          <button type="button" class="bc-chip" data-bc-preset="pb-rtl-6x9">Paperback RTL 6×9 (Lower-Left)</button>
+          <button type="button" class="bc-chip" data-bc-preset="hc-6x9">Hardcover 6×9 (0.76″ Bottom + 10 mm Hinge)</button>
+          <button type="button" class="bc-chip" data-bc-preset="pb-min">Custom PB Min (5×8 · 1.4″ × 0.8″)</button>
+        </div>
+
+        <div class="bc-form">
+          <label class="bc-field">
+            Format &amp; Reading Direction
+            <select id="bc-mode">
+              <option value="pb-ltr" selected>Paperback · LTR</option>
+              <option value="pb-rtl">Paperback · RTL</option>
+              <option value="hc-ltr">Hardcover (Case Laminate)</option>
+            </select>
+          </label>
+          <label class="bc-field">
+            Trim Size
+            <select id="bc-trim"></select>
+          </label>
+          <label class="bc-field">
+            Barcode Width (in)
+            <input id="bc-box-w" type="text" inputmode="decimal" value="2" autocomplete="off" />
+          </label>
+          <label class="bc-field">
+            Barcode Height (in)
+            <input id="bc-box-h" type="text" inputmode="decimal" value="1.2" autocomplete="off" />
+          </label>
+        </div>
+
+        <div id="bc-alert" class="bc-alert" role="status" hidden></div>
+
+        <div class="bc-results">
+          <div class="bc-card is-primary">
+            <div class="bc-kicker">Barcode Box Dimensions</div>
+            <div class="bc-val-row">
+              <div id="bc-out-box" class="bc-val">—</div>
+              <button id="bc-copy" class="bc-mini-btn" type="button">Copy specs</button>
+            </div>
+            <div id="bc-out-box-sub" class="bc-sub">—</div>
+          </div>
+
+          <div class="bc-card">
+            <div class="bc-kicker">KDP Compliance Status</div>
+            <div id="bc-out-verdict" class="bc-val">—</div>
+            <div id="bc-out-verdict-sub" class="bc-sub">—</div>
+          </div>
+
+          <div class="bc-card">
+            <div class="bc-kicker">Minimum Required Clearances</div>
+            <div id="bc-out-clear" class="bc-val">—</div>
+            <div id="bc-out-clear-sub" class="bc-sub">—</div>
+          </div>
+
+          <div class="bc-card">
+            <div class="bc-kicker">Clear Back-Cover Blurb Zone (Above Barcode)</div>
+            <div id="bc-out-safe" class="bc-val">—</div>
+            <div id="bc-out-safe-sub" class="bc-sub">—</div>
+          </div>
+        </div>
+
+        <div class="bc-svg-box">
+          <div id="bc-svg-wrap"></div>
+          <p id="bc-svg-cap" class="bc-svg-cap"></p>
+        </div>
+
+        <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+          <a id="bc-wb-link" class="btn-primary" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=200#workbench">Preview Cover in Workbench →</a>
+          <a class="btn-secondary" href="%BASE_URL%spine-calculator/">Calculate Full-Wrap Cover &amp; Spine →</a>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Official KDP Barcode Rules Checklist (G5HDYGP4BXLX4RUW / GDTKFJPNQCBTMRV6)</h2>
+        <ul>
+          <li><strong>100% K black on solid white:</strong> Never use RGB black, rich CMYK black, or registration black; place upright and square to the cover edge, unflattened on its own vector layer (300 PPI if rasterized).</li>
+          <li><strong>No text, art, or QR codes in the reserved box:</strong> Covers with elements inside the barcode zone are rejected; QR/UPC codes cannot occupy the ISBN barcode area.</li>
+          <li><strong>Let KDP place it free when unsure:</strong> Leave the shaded area from KDP’s official Cover Calculator template clear of live text and artwork so KDP adds a compliant barcode automatically.</li>
+        </ul>
+      </section>
+
+      <section class="section">
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What size should my back-cover ISBN barcode be on KDP paperback vs hardcover?</summary>
+            <p>For paperbacks, KDP suggests a 2 x 1.2 in (50.8 x 30.5 mm, 600 x 360 px at 300 DPI) barcode with a minimum custom size of 1.4 x 0.8 in (35.56 x 20.3 mm). For Case Laminate hardcovers, KDP specifies 2 x 1.2 in at 300 DPI — if a custom hardcover barcode is non-compliant, KDP replaces it with a 2 x 1.2 in white box.</p>
+          </details>
+          <details>
+            <summary>How much clearance must I leave around the KDP barcode box?</summary>
+            <p>On paperbacks, leave at least 0.25 in (6.3 mm) from the spine and trim edge of the cover. On Case Laminate hardcovers, leave at least 0.76 in (19 mm) from the bottom of the cover and at least 0.25 in (6 mm) from the spine hinge, keeping all text and the barcode out of the 0.4 in (10 mm) hinge zone.</p>
+          </details>
+          <details>
+            <summary>Where does the barcode go on a right-to-left (RTL) KDP paperback?</summary>
+            <p>On right-to-left paperbacks, the full-wrap cover puts the front cover to the left of the spine and the back cover to the right, and the barcode sits in the lower left-hand corner of the back cover. Japanese two-stage barcodes are not supported on KDP.</p>
+          </details>
+          <details>
+            <summary>Should I add my own barcode or let KDP place one for free?</summary>
+            <p>Unless you have a specific print-workflow need for a custom 100 percent K black vector barcode on solid white, the safest option is to leave the barcode area completely free of text, QR codes, and images so KDP adds a compliant barcode automatically. Always verify final cover layout on KDP's official cover template and Print Previewer.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%tools/">All Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%rejection-decoder/">Rejection Decoder</a>
+      <a href="%BASE_URL%trim-size-finder/">Trim Size Finder</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+      <a href="%BASE_URL%guides/kdp-barcode-placement/">Barcode Guide</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./barcode-calculator.ts"></script>
+</body>
+</html>
