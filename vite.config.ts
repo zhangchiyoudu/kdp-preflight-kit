@@ -47,6 +47,7 @@ export default defineConfig({
         bleedCalculator: fromRoot('./bleed-calculator/index.html'),
         ebookRoyaltyCalculator: fromRoot('./ebook-royalty-calculator/index.html'),
         keywordCounter: fromRoot('./keyword-counter/index.html'),
+        wordCountPageCalculator: fromRoot('./word-count-page-calculator/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },

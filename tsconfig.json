@@ -30,6 +30,7 @@
     "bleed-calculator/*.ts",
     "ebook-royalty-calculator/*.ts",
     "keyword-counter/*.ts",
+    "word-count-page-calculator/*.ts",
     "tools/*.ts"
   ]
 }

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free KDP Word Count to Page Count Calculator (By Trim Size, Font &amp; Spine) | The Proof Desk</title>
+  <meta name="description" content="Convert manuscript word count to estimated Amazon KDP paperback or hardcover page count across all 16 paperback and 5 hardcover trims, font sizes (10-13 pt), line spacing, reading time, KDP min/max page checks, gutter tier, and spine width — 100% browser-only." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/word-count-page-calculator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free KDP Word Count to Page Count Calculator (By Trim Size &amp; Font)" />
+  <meta property="og:description" content="Estimate KDP paperback or hardcover page count, words per page, reading time, audiobook length, KDP min/max page fit, gutter tier, and paperback spine width from any word count or local .txt/.md draft — 0 uploads." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/word-count-page-calculator/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — Free KDP Word Count to Page Count, Reading Time and Spine Estimator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Free KDP Word Count to Page Count Calculator" />
+  <meta name="twitter:description" content="Estimate KDP print pages across 16 paperback &amp; 5 hardcover trims, font size, spacing, reading time, gutter tier, and spine width locally." />
+  <meta name="twitter:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .wc-panel {
+      background: #fffdf8;
+      border: 1px solid #d7cfc0;
+      border-radius: 16px;
+      padding: 22px;
+      margin: 22px 0 28px;
+      box-shadow: 0 8px 24px rgba(25, 60, 50, 0.05);
+    }
+    .wc-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .wc-chip {
+      appearance: none;
+      border: 1px solid #c9bfae;
+      background: #f6f2e8;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font: 600 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .wc-chip:hover { background: #ebe4d5; border-color: #193c32; }
+    .wc-form {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .wc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font: 600 12.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #29463c;
+    }
+    .wc-field input,
+    .wc-field select {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #c9bfae;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: 500 14px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #fff;
+      color: #182b24;
+    }
+    .wc-file-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      padding: 11px 14px;
+      border: 1px dashed #bfb5a2;
+      border-radius: 11px;
+      background: #faf8f1;
+      margin-bottom: 16px;
+    }
+    .wc-file-bar input[type="file"] {
+      max-width: 100%;
+      font-size: 13px;
+      color: #193c32;
+    }
+    .wc-file-note {
+      font-size: 12.5px;
+      color: #495d54;
+      overflow-wrap: anywhere;
+    }
+    .wc-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .wc-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .wc-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .wc-kicker {
+      font: 700 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5c6e65;
+    }
+    .wc-card.is-primary .wc-kicker { color: #d6c087; }
+    .wc-val {
+      font: 800 clamp(17px, 2vw, 21px)/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      margin: 5px 0;
+      color: #193c32;
+      overflow-wrap: anywhere;
+    }
+    .wc-card.is-primary .wc-val { color: #fff; }
+    .wc-sub { font-size: 12.5px; line-height: 1.4; color: #495d54; overflow-wrap: anywhere; }
+    .wc-card.is-primary .wc-sub { color: #d6ebe1; }
+
+    .wc-alert {
+      margin: 0 0 14px;
+      padding: 12px 15px;
+      border-radius: 11px;
+      background: #fef9eb;
+      border: 1px solid #d9b15f;
+      color: #5f3f06;
+      font-size: 13.5px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .wc-alert.is-error {
+      background: #fff2ef;
+      border-color: #d98673;
+      color: #7c2411;
+    }
+    .wc-alert ul { margin: 0; padding-left: 18px; }
+    .wc-alert li + li { margin-top: 4px; }
+    .wc-chart-box {
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 12px;
+      background: #faf8f1;
+      margin-bottom: 16px;
+    }
+    .wc-svg-cap {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #495d54;
+      overflow-wrap: anywhere;
+    }
+    .wc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .wc-mini-btn {
+      appearance: none;
+      border: 1px solid #c9bfae;
+      background: #f6f2e8;
+      color: #193c32;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font: 700 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .wc-mini-btn:hover { background: #ebe4d5; border-color: #193c32; }
+    @media (max-width: 900px) {
+      .wc-form, .wc-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .wc-panel { padding: 15px; }
+      .wc-form, .wc-summary { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP Word Count to Page Count, Reading Time & Spine Estimator",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/word-count-page-calculator/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How many pages is 50,000 or 80,000 words in a 6x9 Amazon KDP paperback?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "At standard trade typesetting (6x9 inches, 11 pt serif font, 1.25 line spacing, about 305 words per page), 50,000 words typically formats to roughly 180-190 pages including chapter breaks and front/back matter, and 80,000 words formats to roughly 280-290 pages. Exact page count always depends on your chosen typeface, dialogue density, headings, and illustrations."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does trim size change my KDP print page count and printing cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Smaller trims like 5x8 inches hold roughly 202-209 words per page, while 6x9 holds roughly 305 words per page and 7x10 holds roughly 418 words per page. Moving an 80,000-word novel (24 chapters, 8 front/back pages) from 5x8 (~404 pages) to 6x9 (~284 pages) cuts 120 printed pages while keeping Regular Trim per-page print pricing (trims up to 6.12 x 9 inches)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does KDP round odd page counts up for paperback spine width, and when can I add spine text?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. KDP paperbacks print double-sided leaves, so odd page counts round up to the next even page when calculating spine width and printing cost. Per KDP Help (G201953020), paperback spine text requires at least 79 pages (80 printed pages) plus a 0.0625-inch safety margin on both sides of the spine text."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the local .txt / .md word counter upload my manuscript to any server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Your file is read locally inside your browser using the browser File API with zero network requests — 0 bytes of your manuscript ever leave your device."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Word count calculator navigation">
+        <a class="nav-tools" href="%BASE_URL%tools/">All 13 Tools</a>
+        <a href="%BASE_URL%spine-calculator/">Spine</a>
+        <a href="%BASE_URL%margin-calculator/">Margins</a>
+        <a href="%BASE_URL%calculator/">Print Royalty</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <a href="%BASE_URL%tools/">Free Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Word Count to Page Count Calculator</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">100% Browser-Only · Trim-Aware Typesetting Estimate + Official KDP Page, Gutter &amp; Spine Rules</p>
+      <h1>Free KDP Word Count to Page Count, Reading Time &amp; Spine Calculator</h1>
+      <p class="lead">Estimate how many printed pages your manuscript will run across all <strong>16 KDP paperback</strong> and <strong>5 Case Laminate hardcover</strong> trims, check official KDP min/max page limits, inside gutter tier, reading &amp; audiobook time, and paperback spine width — or drop a local <code>.txt</code> / <code>.md</code> draft with <strong>0 bytes uploaded</strong>.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="wc-panel" aria-label="KDP word count to page count calculator">
+        <div class="wc-presets" role="group" aria-label="Quick book presets">
+          <button type="button" class="wc-chip" data-wc-preset="novel">Standard Novel (80k · 6×9)</button>
+          <button type="button" class="wc-chip" data-wc-preset="nonfiction">Nonfiction Guide (45k · 6×9 · 12 pt)</button>
+          <button type="button" class="wc-chip" data-wc-preset="novella">Novella (20k · 5×8)</button>
+          <button type="button" class="wc-chip" data-wc-preset="epic">Epic Fantasy (160k · 6×9 · 10 pt)</button>
+          <button type="button" class="wc-chip" data-wc-preset="hardcover">Hardcover (70k · 6×9)</button>
+        </div>
+
+        <div class="wc-form">
+          <label class="wc-field">
+            Manuscript Word Count
+            <input id="wc-words" type="text" inputmode="numeric" value="80000" autocomplete="off" />
+          </label>
+          <label class="wc-field">
+            Binding Format
+            <select id="wc-binding">
+              <option value="paperback">Paperback (16 US trims)</option>
+              <option value="hardcover">Hardcover Case Laminate (5 trims)</option>
+            </select>
+          </label>
+          <label class="wc-field">
+            KDP Trim Size
+            <select id="wc-trim"></select>
+          </label>
+          <label class="wc-field">
+            Paper Stock
+            <select id="wc-paper"></select>
+          </label>
+          <label class="wc-field">
+            Body Font Size
+            <select id="wc-font">
+              <option value="10">10 pt (Dense / Epic)</option>
+              <option value="11" selected>11 pt (Standard Trade)</option>
+              <option value="12">12 pt (Nonfiction / Easy Read)</option>
+              <option value="13">13 pt (Large / Generous)</option>
+            </select>
+          </label>
+          <label class="wc-field">
+            Line Spacing
+            <select id="wc-spacing">
+              <option value="1.15">1.15× (Compact)</option>
+              <option value="1.25" selected>1.25× (Standard Book)</option>
+              <option value="1.4">1.40× (Airy / Workbook)</option>
+            </select>
+          </label>
+          <label class="wc-field">
+            Number of Chapters
+            <input id="wc-chapters" type="text" inputmode="numeric" value="24" autocomplete="off" />
+          </label>
+          <label class="wc-field">
+            Front + Back Matter Pages
+            <input id="wc-matter" type="text" inputmode="numeric" value="8" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="wc-file-bar">
+          <label for="wc-file" style="font: 700 12.5px/1.2 -apple-system, sans-serif; color: #193c32;">Count Local Draft (.txt / .md):</label>
+          <input id="wc-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" />
+          <span id="wc-file-note" class="wc-file-note">Optional: drop or choose a local .txt / .md draft to count words locally (0 uploads).</span>
+        </div>
+
+        <div id="wc-error" class="wc-alert is-error" role="alert" hidden></div>
+
+        <div class="wc-summary">
+          <div class="wc-card is-primary">
+            <div class="wc-kicker">Estimated Print Pages</div>
+            <div id="wc-out-pages" class="wc-val">~284 pages</div>
+            <div id="wc-out-pages-sub" class="wc-sub"></div>
+          </div>
+          <div class="wc-card">
+            <div class="wc-kicker">Words Per Page &amp; Gutter</div>
+            <div id="wc-out-wpp" class="wc-val">~305 w/p</div>
+            <div id="wc-out-wpp-sub" class="wc-sub"></div>
+          </div>
+          <div class="wc-card">
+            <div class="wc-kicker">Est. Reading Time</div>
+            <div id="wc-out-time" class="wc-val">5 hr 20 min</div>
+            <div id="wc-out-time-sub" class="wc-sub"></div>
+          </div>
+          <div class="wc-card">
+            <div class="wc-kicker">KDP Limit &amp; Spine</div>
+            <div id="wc-out-kdp" class="wc-val">Fits KDP</div>
+            <div id="wc-out-kdp-sub" class="wc-sub"></div>
+          </div>
+        </div>
+
+        <div id="wc-warns" class="wc-alert" role="status" hidden></div>
+
+        <div class="wc-chart-box">
+          <div id="wc-svg-host"></div>
+          <p id="wc-svg-cap" class="wc-svg-cap"></p>
+        </div>
+
+        <div class="wc-actions">
+          <button type="button" id="wc-copy" class="wc-mini-btn">Copy Estimate Summary</button>
+          <a id="wc-link-wb" class="btn-primary" data-base="%BASE_URL%" href="%BASE_URL%?trim=trade&view=cover&paper=cream&pages=284#workbench">Preview Cover in Workbench →</a>
+          <a class="btn-secondary" href="%BASE_URL%spine-calculator/">Exact Spine Calculator</a>
+          <a class="btn-secondary" href="%BASE_URL%margin-calculator/">Margin &amp; Gutter Calculator</a>
+          <a class="btn-secondary" href="%BASE_URL%calculator/">Print Cost &amp; Royalty</a>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="ref-table">
+        <h2 id="ref-table">Quick Reference: Word Count to KDP Print Pages (11 pt · 1.25× · 8 Matter Pages)</h2>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Word Count (Chapters)</th>
+                <th>5″ × 8″</th>
+                <th>5.5″ × 8.5″</th>
+                <th>6″ × 9″ (~305 w/p)</th>
+                <th>Silent Read (~250 WPM)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>20,000</code> (10 ch. · Novella)</td><td>~110p</td><td>~92p</td><td>~80p</td><td>~1 hr 20 min</td></tr>
+              <tr><td><code>45,000</code> (14 ch. · Nonfiction)</td><td>~232p</td><td>~192p</td><td>~164p</td><td>~3 hr</td></tr>
+              <tr><td><code>80,000</code> (24 ch. · Novel)</td><td>~404p</td><td>~334p</td><td>~284p</td><td>~5 hr 20 min</td></tr>
+              <tr><td><code>120,000</code> (32 ch. · Long Fiction)</td><td>~620p</td><td>~496p</td><td>~418p</td><td>~8 hr</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><em>Estimate disclaimer:</em> Word-count-to-page conversions are planning estimates (typical real-world formatting varies ±12% based on typeface width, dialogue frequency, tables, and artwork). Always recalculate your exact spine width and cover wrap after exporting your final layout PDF.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>How many pages is 50,000 or 80,000 words in a 6x9 Amazon KDP paperback?</summary>
+            <p>At standard trade typesetting (6x9 inches, 11 pt serif font, 1.25 line spacing, about 305 words per page), 50,000 words typically formats to roughly 180-190 pages including chapter breaks and front/back matter, and 80,000 words formats to roughly 280-290 pages. Exact page count always depends on your chosen typeface, dialogue density, headings, and illustrations.</p>
+          </details>
+          <details>
+            <summary>How does trim size change my KDP print page count and printing cost?</summary>
+            <p>Smaller trims like 5x8 inches hold roughly 202-209 words per page, while 6x9 holds roughly 305 words per page and 7x10 holds roughly 418 words per page. Moving an 80,000-word novel (24 chapters, 8 front/back pages) from 5x8 (~404 pages) to 6x9 (~284 pages) cuts 120 printed pages while keeping Regular Trim per-page print pricing (trims up to 6.12 x 9 inches).</p>
+          </details>
+          <details>
+            <summary>Does KDP round odd page counts up for paperback spine width, and when can I add spine text?</summary>
+            <p>Yes. KDP paperbacks print double-sided leaves, so odd page counts round up to the next even page when calculating spine width and printing cost. Per KDP Help (G201953020), paperback spine text requires at least 79 pages (80 printed pages) plus a 0.0625-inch safety margin on both sides of the spine text.</p>
+          </details>
+          <details>
+            <summary>Does the local .txt / .md word counter upload my manuscript to any server?</summary>
+            <p>No. Your file is read locally inside your browser using the browser File API with zero network requests — 0 bytes of your manuscript ever leave your device.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="callout">
+        <strong>Independent planning estimator</strong> — The Proof Desk is not affiliated with Amazon or KDP. KDP page-count limits, gutter tiers, and paperback spine factors follow published KDP Help guidelines (<code>GVBQ3CMEQW3W2VL6</code> / <code>G201953020</code> / <code>GDTKFJPNQCBTMRV6</code>); always verify final layout and spine width inside KDP Print Previewer.
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%tools/">All 13 Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%trim-size-finder/">Trim Size Finder</a>
+      <a href="%BASE_URL%bleed-calculator/">Bleed Calculator</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%barcode-calculator/">Barcode Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%calculator/">Print Royalty</a>
+      <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+      <a href="%BASE_URL%keyword-counter/">Keyword Checker</a>
+      <a href="%BASE_URL%rejection-decoder/">Rejection Decoder</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./word-count-page-calculator.ts"></script>
+</body>
+</html>

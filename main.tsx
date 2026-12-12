@@ -247,19 +247,25 @@ const guideLinks = [
   {
     tag: 'eBook Royalty',
     title: 'KDP eBook Royalty & Delivery Cost Calculator (35% vs 70% · 2026 Band)',
-    desc: 'Compare 35% vs 70% eBook payouts across 9 marketplaces (July 7, 2026 $2.99–$12.99 band), find the exact MB break-even crossover & read local EPUB/KPF file size with 0 uploads.',
+    desc: 'Compare 35% vs 70% eBook payouts across 9 marketplaces (July 7, 2026 Amazon.com $2.99–$12.99 + 8 local bands), find the MB crossover & read local EPUB/KPF size with 0 uploads.',
     href: `${import.meta.env.BASE_URL}ebook-royalty-calculator/`,
   },
   {
     tag: 'Keywords & HTML',
     title: 'KDP 7-Keyword Counter, Title Limit & Description HTML Checker',
-    desc: 'Check Title + Subtitle (<200 chars), all 7 keyword slots (50 chars each) for duplicate words & prohibited claims, and 4,000-char KDP HTML book descriptions with XSS-safe live preview.',
+    desc: 'Check Title + Subtitle (<200 chars), all 7 keyword slots (50 chars each) for Unicode duplicate words & prohibited claims, and 4,000-char 12-tag KDP HTML descriptions locally.',
     href: `${import.meta.env.BASE_URL}keyword-counter/`,
   },
   {
+    tag: 'Word Count → Pages',
+    title: 'KDP Word Count to Page Count, Reading Time & Spine Calculator',
+    desc: 'Convert manuscript word count (or a local .txt/.md draft with 0 uploads) into estimated KDP print pages across 16 paperback & 5 hardcover trims, gutter tier, and spine width.',
+    href: `${import.meta.env.BASE_URL}word-count-page-calculator/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (12 Tools + 20 Guides)',
-    desc: 'One-page directory of all 12 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print Royalty, eBook Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 20-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (13 Tools + 22 Guides)',
+    desc: 'One-page directory of all 13 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print & eBook Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 22-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const
