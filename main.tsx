@@ -247,7 +247,7 @@ function Header() {
   return <header className="masthead"><div className="page-shell masthead-inner">
     <a className="wordmark" href="#top" aria-label="The Proof Desk home"><img src={mark} width="34" height="34" alt="" /> The Proof Desk</a>
     <nav className="flex items-center" aria-label="Main navigation">
-      <a href={`${import.meta.env.BASE_URL}tools/`}>Free tools</a>
+      <a className="nav-tools" href={`${import.meta.env.BASE_URL}tools/`}>Free tools</a>
       <a href="#size-chart">Size chart</a>
       <a href="#guides">Guides</a>
       <a href="#rejection-decoder">KDP errors</a>

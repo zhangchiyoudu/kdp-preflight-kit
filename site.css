@@ -117,10 +117,14 @@ button:disabled { cursor: default; }
   .decoder-jump { min-height: 44px; padding: 10px 14px; font-size: 13px; }
 }
 @media (max-width: 660px) {
-  .page-shell { width: 90%; }
-  .masthead-inner { min-height: 62px; }
-  .masthead nav a:not(.nav-workbench) { display: none; }
-  .nav-workbench { font-size: 12px; gap: 4px; padding: 7px 9px; }
+  .page-shell { width: 92%; }
+  .masthead-inner { min-height: 62px; gap: 8px; }
+  .wordmark { font-size: 18px; gap: 7px; }
+  .wordmark img { width: 26px; height: 26px; }
+  .masthead nav { gap: 6px; }
+  .masthead nav a:not(.nav-workbench):not(.nav-tools) { display: none; }
+  .nav-tools { display: inline-flex; align-items: center; border: 1px solid var(--rule); padding: 7px 8px; font-size: 12px; white-space: nowrap; }
+  .nav-workbench { font-size: 12px; gap: 4px; padding: 7px 8px; white-space: nowrap; }
   .hero { grid-template-columns: 1fr; padding-block: 32px; gap: 24px; }
   .hero h1 { font-size: clamp(38px, 9.8vw, 52px); margin-block: 14px; }
   .product-name { font-size: 10px; }

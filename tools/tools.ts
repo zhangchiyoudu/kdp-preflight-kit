@@ -32,12 +32,20 @@ for (const btn of filterButtons) {
   })
 }
 
+function normalizeSearchText(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/(\d)\s*[×✕]\s*(\d)/g, '$1x$2')
+    .replace(/[″“”]/g, '"')
+    .replace(/[′‘’]/g, "'")
+}
+
 function applyGuideFilter() {
-  const q = (guideSearch?.value || '').trim().toLowerCase()
+  const q = normalizeSearchText((guideSearch?.value || '').trim())
   const tokens = q ? q.split(/\s+/).filter(Boolean) : []
   let shown = 0
   for (const item of guideItems) {
-    const haystack = (item.dataset.guideSearch || item.textContent || '').toLowerCase()
+    const haystack = normalizeSearchText(`${item.textContent || ''} ${item.dataset.guideSearch || ''}`)
     const match = tokens.length === 0 || tokens.every((tok) => haystack.includes(tok))
     item.hidden = !match
     if (match) shown++
