@@ -191,6 +191,36 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}guides/kdp-coloring-book-formatting/`,
   },
   {
+    tag: 'eBook 70% vs 35%',
+    title: 'KDP eBook Royalty 70% vs 35% (July 2026 $2.99–$12.99 Band & 9 Stores)',
+    desc: 'July 7, 2026 expanded 70% bands across 9 Kindle marketplaces, VAT & per-MB delivery fees, Japan 10 MB waiver, KDP Select gate, and MB crossover estimates.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-ebook-royalty-70-vs-35-2026/`,
+  },
+  {
+    tag: 'Keywords & HTML',
+    title: 'KDP 7 Backend Keywords, Title Limit (<200 Chars) & Description HTML Guide',
+    desc: 'Title+Subtitle 199-char cap, 7×50 keyword box deduplication, prohibited terms (G201298500), and the official 12-tag KDP Book Description HTML allowlist.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-7-keywords-title-description-html/`,
+  },
+  {
+    tag: 'Word Count Chart',
+    title: 'KDP Word Count to Page Count Chart: 5×8, 5.5×8.5 & 6×9, Gutters & Spine',
+    desc: '20k–200k word-to-page reference across 5×8, 5.5×8.5 & 6×9 trims, 79-page spine text threshold, 5 official inside gutter tiers, and 550-page hardcover limits.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-word-count-to-page-count/`,
+  },
+  {
+    tag: 'KENP & Kindle+',
+    title: 'Amazon KDP Select & Kindle+ KENP Royalties: Global Fund & 3,000-Page Cap',
+    desc: 'Monthly Global Fund rate formula, official 3,000-KENP cap per customer (G5HHMLVVEW48MQYW), Start Reading Location, first-time-read rules, and borrow-vs-sale tables.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-select-kenp-royalties-3000-page-cap/`,
+  },
+  {
+    tag: 'Box Set & Omnibus',
+    title: 'Amazon KDP Box Set & Omnibus Formatting: 828p Print Cap, Spine & $12.99 Cliff',
+    desc: 'Paper-specific max pages (828p White / 776p Cream / 812p Groundwood / 600p Std Color / 550p HC), 0.875″ gutter, max spines, 3,000-KENP cap, and the $12.99 cliff.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-series-box-set-formatting/`,
+  },
+  {
     tag: '15-Point Checklist',
     title: 'KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page Sheet)',
     desc: 'Interactive and 1-page printable A4/Letter paperback preflight checklist covering bleed, gutters, 300 DPI, 5 paper spine multipliers, barcode, and Previewer.',
@@ -270,8 +300,8 @@ const guideLinks = [
   },
   {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (14 Tools + 22 Guides)',
-    desc: 'One-page directory of all 14 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook & KENP Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 22-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (14 Tools + 25 Guides)',
+    desc: 'One-page directory of all 14 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook & KENP Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 25-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const
