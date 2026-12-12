@@ -220,6 +220,12 @@ const guideLinks = [
     desc: 'Check real effective print DPI from pixels or a local PNG/JPG (never uploaded), compare 200/300/600 DPI bands, and copy exact 300 DPI canvas pixels.',
     href: `${import.meta.env.BASE_URL}dpi-calculator/`,
   },
+  {
+    tag: 'All Free Tools',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (6 Tools + 20 Guides)',
+    desc: 'One-page directory of all 6 browser-only KDP tools (PDF Workbench, Margin, 300 DPI, Spine, Royalty, Checklist) with stage filters and searchable 20-guide index.',
+    href: `${import.meta.env.BASE_URL}tools/`,
+  },
 ] as const
 
 function safeHttpsUrl(value: string | undefined) {
@@ -241,6 +247,7 @@ function Header() {
   return <header className="masthead"><div className="page-shell masthead-inner">
     <a className="wordmark" href="#top" aria-label="The Proof Desk home"><img src={mark} width="34" height="34" alt="" /> The Proof Desk</a>
     <nav className="flex items-center" aria-label="Main navigation">
+      <a href={`${import.meta.env.BASE_URL}tools/`}>Free tools</a>
       <a href="#size-chart">Size chart</a>
       <a href="#guides">Guides</a>
       <a href="#rejection-decoder">KDP errors</a>

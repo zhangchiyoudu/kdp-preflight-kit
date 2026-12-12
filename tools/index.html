@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free Amazon KDP Formatting Tools &amp; Calculators (100% Browser-Only) | The Proof Desk</title>
+  <meta name="description" content="All 6 free browser-only Amazon KDP tools in one hub: 3-layer PDF Preflight Workbench, Print Cost &amp; Royalty Calculator (8 marketplaces), Spine &amp; Cover Size Calculator (5 papers), Margin &amp; Gutter Calculator, 300 DPI Image Checker, and Printable 15-Point Checklist — plus 20 official-rule guides. Zero uploads." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/tools/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free Amazon KDP Formatting Tools &amp; Calculators (100% Browser-Only)" />
+  <meta property="og:description" content="Six free client-side Amazon KDP preflight tools and calculators (PDF checker, royalty, spine/cover, margin/gutter, 300 DPI, 15-point checklist) plus 20 formatting guides. Files never leave your device." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/tools/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .th-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 18px 0 16px;
+      padding: 14px 16px;
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 12px;
+    }
+    .th-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .th-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .th-chip:hover { background: #ece6d7; }
+    .th-chip.is-active {
+      background: #193c32;
+      border-color: #193c32;
+      color: #faf8f1;
+    }
+    .th-count {
+      font: 600 12.5px/1.3 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #495d54;
+    }
+    .th-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 0 0 24px;
+    }
+    .th-card {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .th-card[hidden] { display: none; }
+    .th-card.is-flagship {
+      border-color: #193c32;
+      background: #f6faf7;
+    }
+    .th-card-kicker {
+      font: 700 11.5px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #aa4b31;
+      margin: 0 0 6px;
+    }
+    .th-card h2 {
+      margin: 0 0 8px;
+      font: 700 20px/1.22 Georgia, "Times New Roman", serif;
+      color: #193c32;
+    }
+    .th-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #364b42;
+    }
+    .th-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .th-spec {
+      font: 600 11.5px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      background: #f4f1e6;
+      border: 1px solid #dcd4c3;
+      color: #27443a;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+    .th-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid #e7e1d3;
+    }
+    .th-open {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #193c32;
+      color: #faf8f1;
+      text-decoration: none;
+      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .th-open:hover { background: #265245; }
+    .th-secondary-link {
+      font: 600 12.5px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #2f5748;
+    }
+    .th-search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 12px;
+    }
+    .th-search-input {
+      flex: 1 1 260px;
+      padding: 10px 12px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .th-clear-btn {
+      appearance: none;
+      border: 1px solid #c2b8a3;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .th-clear-btn[hidden] { display: none; }
+    .th-guide-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .th-guide-item {
+      background: #fff;
+      border: 1px solid #dcd4c3;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .th-guide-item[hidden] { display: none; }
+    .th-guide-cat {
+      font: 700 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #aa4b31;
+    }
+    .th-guide-item a {
+      font: 700 15px/1.3 Georgia, "Times New Roman", serif;
+      color: #193c32;
+      text-decoration: none;
+    }
+    .th-guide-item a:hover { text-decoration: underline; }
+    .th-guide-note {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #495d54;
+    }
+    .th-empty {
+      margin: 12px 0 0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13.5px;
+    }
+    .th-empty[hidden] { display: none; }
+    @media (max-width: 760px) {
+      .th-grid, .th-guide-list { grid-template-columns: 1fr; }
+      .th-card { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "name": "Free Amazon KDP Formatting Tools & Calculators",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/tools/",
+        "description": "Six 100% browser-only Amazon KDP preflight tools and calculators plus 20 official-rule formatting guides."
+      },
+      {
+        "@type": "ItemList",
+        "name": "The Proof Desk — Free Browser-Only KDP Tools",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "3-Layer KDP PDF Preflight Workbench & Cover Overlay", "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Margin, Gutter & Bleed Calculator (24–828p)", "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/margin-calculator/" },
+          { "@type": "ListItem", "position": 3, "name": "KDP 300 DPI Image Resolution & Pixel Size Calculator (Local Checker)", "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/dpi-calculator/" },
+          { "@type": "ListItem", "position": 4, "name": "KDP Spine Width & Full-Wrap Cover Size Calculator (5 Paper Stocks)", "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/spine-calculator/" },
+          { "@type": "ListItem", "position": 5, "name": "KDP Print Cost & Royalty Calculator (8 Marketplaces)", "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/calculator/" },
+          { "@type": "ListItem", "position": 6, "name": "KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page A4 / Letter)", "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/checklist/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Are all six KDP tools really free and 100% browser-only?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Every calculator, checklist, image pixel checker, and PDF preflight check on The Proof Desk runs locally inside your browser with no account required and zero file uploads — your manuscript PDFs and illustrations never leave your device."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which tool should I use first before designing a KDP book?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Start with the Margin, Gutter & Bleed Calculator to lock your trim size, interior PDF page size, and inside gutter tier, then check artwork dimensions in the 300 DPI Image Resolution Calculator before exporting. Once your final even page count is set, use the Spine & Cover Size Calculator for your full-wrap cover and run your exported PDF through the Preflight Workbench."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do these calculators cover both KDP paperback and Case Laminate hardcover?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, where Amazon KDP publishes specs: the Margin & Gutter Calculator supports 16 US paperback trims (plus custom sizes) and all 5 Case Laminate hardcover trims (5.5x8.5, 6x9, 6.14x9.21, 7x10, and 8.25x11 in), the Print Cost & Royalty Calculator covers paperback and hardcover across 8 marketplaces, and the Workbench & Spine tools disclose official paperback and hardcover wrap rules."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "If every check passes here, is my KDP book guaranteed to be approved?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The Proof Desk is an independent preflight suite not affiliated with Amazon and cannot guarantee KDP approval. Always upload and inspect your final interior and cover files inside KDP Print Previewer before clicking publish."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Free tools directory navigation">
+        <a href="%BASE_URL%margin-calculator/">Margins</a>
+        <a href="%BASE_URL%dpi-calculator/">300 DPI</a>
+        <a href="%BASE_URL%spine-calculator/">Spine</a>
+        <a href="%BASE_URL%calculator/">Royalty</a>
+        <a href="%BASE_URL%checklist/">Checklist</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <span>Free Amazon KDP Tools Hub</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">100% Browser-Only Suite · 6 Free Tools + 20 Official-Rule Guides · Zero Uploads</span>
+        <h1>Free Amazon KDP Formatting Tools &amp; Calculators</h1>
+        <p class="lead">Every KDP preflight tool on <strong>The Proof Desk</strong> runs locally inside your browser with no login, no watermarks, and <strong>zero file uploads</strong>. Filter by publishing stage below or search all 20 official-rule formatting guides.</p>
+      </section>
+
+      <div class="th-filter-bar" role="region" aria-label="Filter tools by publishing stage">
+        <div class="th-chips">
+          <button type="button" class="th-chip is-active" data-stage-filter="all" aria-pressed="true">All 6 Tools</button>
+          <button type="button" class="th-chip" data-stage-filter="setup" aria-pressed="false">1. Before Formatting</button>
+          <button type="button" class="th-chip" data-stage-filter="preflight" aria-pressed="false">2. Before Uploading PDF</button>
+          <button type="button" class="th-chip" data-stage-filter="pricing" aria-pressed="false">3. Cover, Pricing &amp; Launch</button>
+        </div>
+        <span id="th-tool-count" class="th-count" aria-live="polite">Showing 6 of 6 free tools</span>
+      </div>
+
+      <section class="th-grid" aria-label="Free KDP tools directory">
+        <article class="th-card is-flagship" data-tool-stages="preflight">
+          <div>
+            <p class="th-card-kicker">Flagship Preflight · Local PDF Engine</p>
+            <h2>1. 3-Layer KDP PDF Preflight Workbench</h2>
+            <p>Drop a paperback or hardcover manuscript PDF locally to audit trim/bleed boxes, printer crop marks, unembedded fonts, transparency/layers, image DPI, and gutter margins — plus download 300 DPI Canva/Procreate PNG guide overlays and decode KDP rejection emails.</p>
+            <div class="th-specs">
+              <span class="th-spec">0 bytes uploaded</span>
+              <span class="th-spec">PDF boxes + fonts + DPI</span>
+              <span class="th-spec">300 DPI PNG guides</span>
+            </div>
+          </div>
+          <div class="th-card-actions">
+            <a class="th-open" href="%BASE_URL%#workbench">Open Preflight Workbench →</a>
+            <a class="th-secondary-link" href="%BASE_URL%#rejection-decoder">Rejection Decoder ↓</a>
+          </div>
+        </article>
+
+        <article class="th-card" data-tool-stages="setup preflight">
+          <div>
+            <p class="th-card-kicker">Interior Setup · 24–828 Pages</p>
+            <h2>2. KDP Margin, Gutter &amp; Bleed Calculator</h2>
+            <p>Calculate exact bleed PDF page dimensions (+0.125″ width, +0.25″ height), minimum inside gutter across all 5 KDP page-count tiers (0.375″–0.875″), outside margins, live safe area, and 300 DPI interior pixels with a live facing-spread SVG diagram.</p>
+            <div class="th-specs">
+              <span class="th-spec">16 PB + 5 HC trims</span>
+              <span class="th-spec">KDP mm + exact mm</span>
+              <span class="th-spec">Word Inside vs Gutter note</span>
+            </div>
+          </div>
+          <div class="th-card-actions">
+            <a class="th-open" href="%BASE_URL%margin-calculator/">Open Margin Calculator →</a>
+            <a class="th-secondary-link" href="%BASE_URL%guides/kdp-gutter-margins/">Gutter guide</a>
+          </div>
+        </article>
+
+        <article class="th-card" data-tool-stages="setup preflight">
+          <div>
+            <p class="th-card-kicker">Image Sharpness · Local Pixel Reader</p>
+            <h2>3. KDP 300 DPI Image Resolution Calculator</h2>
+            <p>Check real effective print DPI (minimum of horizontal and vertical axes) against KDP’s &lt;200 low-res, 300 recommended, and 600 manga/comic thresholds. Choose a local PNG/JPG/WebP to read exact pixels in-browser with 0 upload requests, or copy rounded-up 300 DPI canvas pixels.</p>
+            <div class="th-specs">
+              <span class="th-spec">Exact rational DPI math</span>
+              <span class="th-spec">Local PNG/JPG/WebP</span>
+              <span class="th-spec">16 trims + custom</span>
+            </div>
+          </div>
+          <div class="th-card-actions">
+            <a class="th-open" href="%BASE_URL%dpi-calculator/">Open 300 DPI Checker →</a>
+            <a class="th-secondary-link" href="%BASE_URL%guides/kdp-300-dpi/">300 DPI guide</a>
+          </div>
+        </article>
+
+        <article class="th-card" data-tool-stages="setup pricing">
+          <div>
+            <p class="th-card-kicker">Full-Wrap Cover · 5 Paper Factors</p>
+            <h2>4. KDP Spine Width &amp; Full-Wrap Cover Calculator</h2>
+            <p>Compute paperback spine width, full-wrap PDF cover dimensions, inches/mm, and 300 DPI canvas pixels for White, Cream, Groundwood, Standard Color (disclosing KDP’s G201953020 vs G201857950 delta), and Premium Color — with live cover blueprint and 79/80-page spine text eligibility.</p>
+            <div class="th-specs">
+              <span class="th-spec">80 trim×paper limits</span>
+              <span class="th-spec">Live SVG blueprint</span>
+              <span class="th-spec">79/80p spine text rule</span>
+            </div>
+          </div>
+          <div class="th-card-actions">
+            <a class="th-open" href="%BASE_URL%spine-calculator/">Open Spine Calculator →</a>
+            <a class="th-secondary-link" href="%BASE_URL%guides/paperback-spine-width/">Spine guide</a>
+          </div>
+        </article>
+
+        <article class="th-card" data-tool-stages="pricing">
+          <div>
+            <p class="th-card-kicker">Unit Economics · 8 Marketplaces</p>
+            <h2>5. KDP Print Cost &amp; Royalty Calculator</h2>
+            <p>Estimate official KDP printing cost, minimum list price, 50% vs 60% paperback/hardcover royalty tiers, and 40% Expanded Distribution net payout across US, UK, EU, CA, AU, PL, SE, and JP — automatically handling Regular vs Large trim pricing.</p>
+            <div class="th-specs">
+              <span class="th-spec">8 KDP marketplaces</span>
+              <span class="th-spec">Paperback &amp; Hardcover</span>
+              <span class="th-spec">50% / 60% / 40% ED</span>
+            </div>
+          </div>
+          <div class="th-card-actions">
+            <a class="th-open" href="%BASE_URL%calculator/">Open Royalty Calculator →</a>
+            <a class="th-secondary-link" href="%BASE_URL%guides/kdp-paperback-vs-hardcover/">PB vs HC guide</a>
+          </div>
+        </article>
+
+        <article class="th-card" data-tool-stages="preflight pricing">
+          <div>
+            <p class="th-card-kicker">Final QA Sheet · Printable A4 / Letter</p>
+            <h2>6. KDP Pre-Publish 15-Point Final Checklist</h2>
+            <p>An interactive, tick-as-you-go pre-upload checklist covering bleed, gutters, 300 DPI, embedded fonts, crop marks, transparency flattening, 5 paper spine multipliers, barcode zone, 3 categories / 7 keywords, and Print Previewer — prints cleanly to 1 page A4 or US Letter.</p>
+            <div class="th-specs">
+              <span class="th-spec">15 official checkpoints</span>
+              <span class="th-spec">1-page print layout</span>
+              <span class="th-spec">Zero login</span>
+            </div>
+          </div>
+          <div class="th-card-actions">
+            <a class="th-open" href="%BASE_URL%checklist/">Open 15-Point Checklist →</a>
+            <a class="th-secondary-link" href="%BASE_URL%guides/kdp-print-previewer-errors/">Previewer errors</a>
+          </div>
+        </article>
+      </section>
+
+      <section class="section">
+        <h2>Quick Triage: Which Tool Solves My Problem?</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>What you need right now</th><th>Best tool</th><th>Key official rule checked</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>My PDF was rejected or shows red lines in Previewer</td><td><a href="%BASE_URL%#workbench">PDF Preflight Workbench</a></td><td>Page boxes, bleed, crop marks, fonts, transparency &amp; DPI</td></tr>
+              <tr><td>Need interior page size &amp; inside gutter before designing</td><td><a href="%BASE_URL%margin-calculator/">Margin &amp; Gutter Calculator</a></td><td>+0.125″ W / +0.25″ H bleed; 0.375″–0.875″ gutter tiers</td></tr>
+              <tr><td>Images look blurry or AI art is 1024×1024 px</td><td><a href="%BASE_URL%dpi-calculator/">300 DPI Image Checker</a></td><td>Effective DPI = min(X, Y); &lt;200 low-res, ≥300 recommended</td></tr>
+              <tr><td>Need exact paperback spine width &amp; full-wrap cover size</td><td><a href="%BASE_URL%spine-calculator/">Spine &amp; Cover Calculator</a></td><td>5 official paper factors + 79/80p spine text minimum</td></tr>
+              <tr><td>Checking break-even price, royalty &amp; Expanded Distribution</td><td><a href="%BASE_URL%calculator/">Print Cost &amp; Royalty Calculator</a></td><td>50% vs 60% tiers + Regular vs Large trim across 8 stores</td></tr>
+              <tr><td>Final sanity check right before clicking Publish</td><td><a href="%BASE_URL%checklist/">15-Point Printable Checklist</a></td><td>15 checkpoints from trim &amp; barcode to optional proof copy</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Search All 20 Official-Rule KDP Reference Guides</h2>
+        <p>Every guide cites current Amazon KDP Help documentation and pairs directly with the interactive tools above.</p>
+        <div class="th-search-bar">
+          <label for="th-guide-search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Filter KDP guides by keyword</label>
+          <input id="th-guide-search" class="th-search-input" type="search" placeholder="Filter 20 guides (e.g. bleed, Canva, spine, barcode, coloring, 6x9, hardcover, fonts)..." autocomplete="off" />
+          <button id="th-guide-clear" class="th-clear-btn" type="button" hidden>Clear</button>
+          <span id="th-guide-count" class="th-count" aria-live="polite">Showing 20 of 20 free KDP guides</span>
+        </div>
+
+        <ul class="th-guide-list" aria-label="20 free Amazon KDP formatting guides">
+          <li class="th-guide-item" data-guide-item data-guide-search="canva bleed template pdf print size 0.125 0.25">
+            <span class="th-guide-cat">Bleed &amp; Trim</span>
+            <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP Template Size: Bleed, Margins &amp; PDF Export Settings</a>
+            <span class="th-guide-note">Exact Canva canvas sizes (+0.125″ W / +0.25″ H) and PDF Print settings without crop marks.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="8.5x8.5 square picture book bleed 8.625 8.75 2588 2625">
+            <span class="th-guide-cat">Bleed &amp; Trim</span>
+            <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">KDP 8.5″ × 8.5″ Template &amp; Bleed Size (Inches, 300 DPI Pixels &amp; Cover)</a>
+            <span class="th-guide-note">8.625″ × 8.75″ bleed PDF dimensions, 2588 × 2625 px canvas, and picture-book safe margins.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="bleed vs no bleed page size margins gutter">
+            <span class="th-guide-cat">Bleed &amp; Trim</span>
+            <a href="%BASE_URL%guides/bleed-vs-no-bleed/">KDP Bleed vs No Bleed: Page Size, Margins and Gutter by Page Count</a>
+            <span class="th-guide-note">When to choose Bleed vs No Bleed and how outside margin minimums change (0.25″ vs 0.375″).</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="6x9 trim size 6.125 9.25 novel nonfiction trade paperback">
+            <span class="th-guide-cat">Bleed &amp; Trim</span>
+            <a href="%BASE_URL%guides/kdp-6x9-trim-size/">KDP 6×9 Trim Size: Bleed Dimensions (6.125″×9.25″), Margins, Page Limits &amp; Cover Width</a>
+            <span class="th-guide-note">Complete 6×9 paperback &amp; hardcover specs, page limits across 5 papers, and spine examples.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="trim sizes chart 16 paperback 5 hardcover expanded distribution large trim">
+            <span class="th-guide-cat">Bleed &amp; Trim</span>
+            <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">KDP Trim Sizes Chart: All 16 Paperback &amp; 5 Hardcover Sizes, Bleed &amp; Expanded Distribution</a>
+            <span class="th-guide-note">Full official matrix of regular vs large trims, bleed targets, and Expanded Distribution eligibility.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="gutter margins inside outside page count 0.375 0.5 0.625 0.75 0.875 word mirror">
+            <span class="th-guide-cat">Margins &amp; Pages</span>
+            <a href="%BASE_URL%guides/kdp-gutter-margins/">KDP Gutter Margins by Page Count (0.375″ to 0.875″ Chart + Fix)</a>
+            <span class="th-guide-note">All 5 KDP page-count tiers plus the Word Mirror Margins Inside vs Gutter rule.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="page count requirements minimum maximum 24 72 75 550 828 blank pages 4 10">
+            <span class="th-guide-cat">Margins &amp; Pages</span>
+            <a href="%BASE_URL%guides/kdp-page-count-requirements/">KDP Page Count Requirements: Min &amp; Max by Trim Size + Blank Page Rules</a>
+            <span class="th-guide-note">24–828p paperback &amp; 75–550p hardcover limits, Standard Color 72p floor, and 4/10 blank-page cap.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="paperback spine width formula paper multipliers white cream color 0.002252 0.0025 0.002347">
+            <span class="th-guide-cat">Cover &amp; Spine</span>
+            <a href="%BASE_URL%guides/paperback-spine-width/">KDP Paperback Spine Width Formula, Paper Multipliers &amp; 0.0625″ Text Margin</a>
+            <span class="th-guide-note">Official thickness factors for all 5 paper stocks and full-wrap cover width/height equations.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="spine text minimum pages 79 80 0.0625 safe margin">
+            <span class="th-guide-cat">Cover &amp; Spine</span>
+            <a href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">KDP Spine Text: 79-Page Minimum, 0.0625″ Safe Margin &amp; Paper Multipliers</a>
+            <span class="th-guide-note">Why books under 79 pages (80 even) cannot have spine text and how to size narrow spine type.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="hardcover cover size case laminate wrap 15mm hinge 10mm 5 trims">
+            <span class="th-guide-cat">Cover &amp; Spine</span>
+            <a href="%BASE_URL%guides/hardcover-cover-size/">KDP Hardcover Cover Size: Wrap, Hinge and Spine for Case Laminate (5 Trim Sizes)</a>
+            <span class="th-guide-note">Case Laminate 15 mm wrap, 10 mm hinge zone, and 75–550p hardcover rules.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="barcode placement size 2x1.2 0.25 clearance isbn rtl hardcover back cover">
+            <span class="th-guide-cat">Cover &amp; Spine</span>
+            <a href="%BASE_URL%guides/kdp-barcode-placement/">KDP Barcode Size &amp; Placement: 2″ × 1.2″, 0.25″ Clearance, RTL &amp; Hardcover</a>
+            <span class="th-guide-note">Exact back-cover barcode reservation box, minimum custom barcode size, and RTL placement.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="300 dpi image resolution blurry pixels 200 600 manga comic 650mb">
+            <span class="th-guide-cat">Images, Fonts &amp; PDF</span>
+            <a href="%BASE_URL%guides/kdp-300-dpi/">KDP 300 DPI Image Resolution: Pixel Size Chart by Trim and Why Exports Look Blurry</a>
+            <span class="th-guide-note">Why pixel counts beat DPI metadata tags, plus 200/300/600 DPI thresholds and 650 MB cap.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="crop marks trim marks pdf page boxes mediabox trimbox bleedbox printer marks">
+            <span class="th-guide-cat">Images, Fonts &amp; PDF</span>
+            <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">KDP Crop Marks &amp; PDF Page Boxes: Why Printer Marks Get Rejected</a>
+            <span class="th-guide-note">Why KDP rejects crop/registration marks and how MediaBox vs TrimBox affects page size checks.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="embed fonts embedded subset hidden fonts previewer pdf/x">
+            <span class="th-guide-cat">Images, Fonts &amp; PDF</span>
+            <a href="%BASE_URL%guides/kdp-embed-fonts/">KDP Fonts Not Embedded: Embedded vs Embedded Subset, and Hidden Fonts That Fail Previewer</a>
+            <span class="th-guide-note">How to verify embedded fonts and catch invisible space/blank-line fonts that trigger errors.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="flatten pdf transparency layers annotations bookmarks encrypted locked pdf/x-1a">
+            <span class="th-guide-cat">Images, Fonts &amp; PDF</span>
+            <a href="%BASE_URL%guides/kdp-flatten-pdf-transparency/">KDP Flatten Transparency: Layers, Annotations, Bookmarks and Locked PDFs Explained</a>
+            <span class="th-guide-note">Fixing white boxes, drop-shadow artifacts, unflattened layers, and security-locked exports.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="rgb vs cmyk color cover spot colors standard color premium color black">
+            <span class="th-guide-cat">Images, Fonts &amp; PDF</span>
+            <a href="%BASE_URL%guides/kdp-rgb-vs-cmyk/">KDP RGB vs CMYK: Print Cover Color, Spot Colors &amp; Standard vs Premium Color</a>
+            <span class="th-guide-note">When CMYK helps covers, why spot/Pantone colors shift, and Standard vs Premium Color ink rules.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="print previewer errors warnings red lines rejection decoder fix hub">
+            <span class="th-guide-cat">Troubleshooting</span>
+            <a href="%BASE_URL%guides/kdp-print-previewer-errors/">KDP Print Previewer Errors vs Warnings: Red Lines, Margins &amp; 14-Category Fix Hub</a>
+            <span class="th-guide-note">How to read blocking Previewer errors vs warnings and triage 14 high-frequency KDP issues.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="low content books journal planner notebook isbn category box barcode line width">
+            <span class="th-guide-cat">Book Types &amp; Pricing</span>
+            <a href="%BASE_URL%guides/kdp-low-content-books/">KDP Low-Content Books: ISBN Rules, Category Box, Barcode &amp; Formatting Specs</a>
+            <span class="th-guide-note">Low-content checkbox rules, free KDP ISBN exclusion, minimum 0.75 pt lines, and barcode limits.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="paperback vs hardcover trims page limits print cost royalty specs">
+            <span class="th-guide-cat">Book Types &amp; Pricing</span>
+            <a href="%BASE_URL%guides/kdp-paperback-vs-hardcover/">KDP Paperback vs Hardcover: Trim Sizes, Page Limits, Print Cost &amp; Cover Specs</a>
+            <span class="th-guide-note">Side-by-side comparison of paperback and Case Laminate hardcover specs, costs, and royalties.</span>
+          </li>
+          <li class="th-guide-item" data-guide-item data-guide-search="coloring book formatting blank backs single sided low content box 590 8.5x11 8.5x8.5">
+            <span class="th-guide-cat">Book Types &amp; Pricing</span>
+            <a href="%BASE_URL%guides/kdp-coloring-book-formatting/">KDP Coloring Book Formatting: Bleed Size, Blank Backs, Low-Content Box &amp; 590-Page Limit</a>
+            <span class="th-guide-note">Official rules for single-sided coloring books, Expanded Distribution exclusion, and 590p max.</span>
+          </li>
+        </ul>
+        <p id="th-guide-empty" class="th-empty" hidden>No guides matched that keyword. Try broader terms such as <strong>bleed</strong>, <strong>spine</strong>, <strong>gutter</strong>, <strong>300 dpi</strong>, <strong>fonts</strong>, or <strong>hardcover</strong>.</p>
+      </section>
+
+      <section class="section">
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Are all six KDP tools really free and 100% browser-only?</summary>
+            <p>Yes. Every calculator, checklist, image pixel checker, and PDF preflight check on The Proof Desk runs locally inside your browser with no account required and zero file uploads — your manuscript PDFs and illustrations never leave your device.</p>
+          </details>
+          <details>
+            <summary>Which tool should I use first before designing a KDP book?</summary>
+            <p>Start with the Margin, Gutter &amp; Bleed Calculator to lock your trim size, interior PDF page size, and inside gutter tier, then check artwork dimensions in the 300 DPI Image Resolution Calculator before exporting. Once your final even page count is set, use the Spine &amp; Cover Size Calculator for your full-wrap cover and run your exported PDF through the Preflight Workbench.</p>
+          </details>
+          <details>
+            <summary>Do these calculators cover both KDP paperback and Case Laminate hardcover?</summary>
+            <p>Yes, where Amazon KDP publishes specs: the Margin &amp; Gutter Calculator supports 16 US paperback trims (plus custom sizes) and all 5 Case Laminate hardcover trims (5.5x8.5, 6x9, 6.14x9.21, 7x10, and 8.25x11 in), the Print Cost &amp; Royalty Calculator covers paperback and hardcover across 8 marketplaces, and the Workbench &amp; Spine tools disclose official paperback and hardcover wrap rules.</p>
+          </details>
+          <details>
+            <summary>If every check passes here, is my KDP book guaranteed to be approved?</summary>
+            <p>No. The Proof Desk is an independent preflight suite not affiliated with Amazon and cannot guarantee KDP approval. Always upload and inspect your final interior and cover files inside KDP Print Previewer before clicking publish.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./tools.ts"></script>
+</body>
+</html>
