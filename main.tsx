@@ -263,9 +263,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}word-count-page-calculator/`,
   },
   {
+    tag: 'KDP Select KENP',
+    title: 'KDP Select KENP & Kindle+ Page-Read Royalty Calculator',
+    desc: 'Model monthly KDP Select Global Fund payouts across illustrative per-page rates, check KDP’s official 3,000-KENP customer cap, and compare full borrows vs direct US eBook sales.',
+    href: `${import.meta.env.BASE_URL}kenp-royalty-calculator/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (13 Tools + 22 Guides)',
-    desc: 'One-page directory of all 13 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print & eBook Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 22-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (14 Tools + 22 Guides)',
+    desc: 'One-page directory of all 14 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook & KENP Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 22-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

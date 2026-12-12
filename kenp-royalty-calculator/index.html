@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free KDP Select KENP &amp; Kindle+ Royalty Calculator (3,000-Page Cap &amp; Sale Compare) | The Proof Desk</title>
+  <meta name="description" content="Calculate estimated Amazon KDP Select / Kindle+ KENP page-read payouts using any assumed monthly Global Fund rate, check KDP's official 3,000-KENP cap per customer (G5HHMLVVEW48MQYW), and compare a complete borrow against a direct US 70%/35% eBook sale — 100% browser-only." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/kenp-royalty-calculator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free KDP Select KENP &amp; Kindle+ Royalty Calculator (3,000-Page Cap)" />
+  <meta property="og:description" content="Estimate monthly KENP payouts across illustrative KDP Select Global Fund rates, flag books over KDP's 3,000-KENP cap per customer, and compare full Kindle+ borrows against direct eBook sales — 0 uploads." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/kenp-royalty-calculator/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — Free KDP Select KENP and Kindle+ Page-Read Royalty Calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Free KDP Select KENP &amp; Kindle+ Royalty Calculator" />
+  <meta name="twitter:description" content="Calculate KENP page-read payouts, check the 3,000-KENP customer cap, and compare Kindle+ borrows vs direct US eBook sales locally." />
+  <meta name="twitter:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .kn-panel {
+      background: #fffdf8;
+      border: 1px solid #d7cfc0;
+      border-radius: 16px;
+      padding: 22px;
+      margin: 22px 0 28px;
+      box-shadow: 0 8px 24px rgba(25, 60, 50, 0.05);
+    }
+    .kn-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .kn-chip {
+      appearance: none;
+      border: 1px solid #c9bfae;
+      background: #f6f2e8;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font: 600 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .kn-chip:hover { background: #ebe4d5; border-color: #193c32; }
+    .kn-rate-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+      color: #495d54;
+    }
+    .kn-form {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kn-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font: 600 12.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #29463c;
+    }
+    .kn-field input {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #c9bfae;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: 500 14px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #fff;
+      color: #182b24;
+    }
+    .kn-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kn-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .kn-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .kn-kicker {
+      font: 700 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5c6e65;
+    }
+    .kn-card.is-primary .kn-kicker { color: #d6c087; }
+    .kn-val {
+      font: 800 clamp(17px, 2vw, 21px)/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      margin: 5px 0;
+      color: #193c32;
+      overflow-wrap: anywhere;
+    }
+    .kn-card.is-primary .kn-val { color: #fff; }
+    .kn-sub { font-size: 12.5px; line-height: 1.4; color: #495d54; overflow-wrap: anywhere; }
+    .kn-card.is-primary .kn-sub { color: #d6ebe1; }
+
+    .kn-alert {
+      margin: 0 0 14px;
+      padding: 12px 15px;
+      border-radius: 11px;
+      background: #fef9eb;
+      border: 1px solid #d9b15f;
+      color: #5f3f06;
+      font-size: 13.5px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .kn-alert.is-error {
+      background: #fff2ef;
+      border-color: #d98673;
+      color: #7c2411;
+    }
+    .kn-alert ul { margin: 0; padding-left: 18px; }
+    .kn-alert li + li { margin-top: 4px; }
+    .kn-chart-box {
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 12px;
+      background: #faf8f1;
+      margin-bottom: 16px;
+    }
+    .kn-svg-cap {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #495d54;
+      overflow-wrap: anywhere;
+    }
+    .kn-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .kn-mini-btn {
+      appearance: none;
+      border: 1px solid #c9bfae;
+      background: #f6f2e8;
+      color: #193c32;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font: 700 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .kn-mini-btn:hover { background: #ebe4d5; border-color: #193c32; }
+    .kn-mini-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    @media (max-width: 960px) {
+      .kn-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kn-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .kn-panel { padding: 15px; }
+      .kn-form, .kn-summary { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP Select KENP & Kindle+ Royalty Calculator",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/kenp-royalty-calculator/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is the Amazon KDP Select KENP per-page royalty rate determined each month?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Per Amazon KDP Help (G5HHMLVVEW48MQYW), the KENP Rate for a marketplace equals that marketplace's KDP Select Global Fund amount divided by the total Kindle Edition Normalized Pages (KENP) read or listened to in that marketplace for the month. Amazon announces the prior month's Global Fund near the 15th of the following month, so per-page rates fluctuate and are never fixed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is KDP's maximum KENP page-read cap per customer for box sets and long books?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP Help (G5HHMLVVEW48MQYW) caps author earnings at a maximum of 3,000 Kindle Edition Normalized Pages (KENP) Read per title per customer. If a box set or omnibus measures 3,600 KENP, each borrowing customer can earn credit for at most 3,000 pages — the remaining 600 pages earn $0 per borrower."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do re-reads or Immersive Reading (Read + Listen) pay twice in Kindle+?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Under KDP Help (G201541130), you are paid only the first time a Kindle+ subscriber reads or listens to a given page of your title. Returning to pages already read or listened to does not earn extra royalties, and simultaneous Read and Listen (Immersive Reading) pays once at the higher applicable rate."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "When does a full Kindle+ KENP borrow pay more than a direct eBook sale?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A full borrow beats a direct sale whenever min(Book KENP, 3,000) multiplied by the monthly KENP rate exceeds your net direct eBook royalty after delivery costs. For example, at an illustrative $0.0045/page rate, a 900-KENP epic earns $4.05 per full borrow versus $3.18 on a direct $4.99 (3 MB) US 70% sale, whereas a 350-KENP novel earns $1.58 per full borrow versus $3.28 on a direct $4.99 (2 MB) sale."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="KENP calculator navigation">
+        <a class="nav-tools" href="%BASE_URL%tools/">All 14 Tools</a>
+        <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+        <a href="%BASE_URL%calculator/">Print Royalty</a>
+        <a href="%BASE_URL%word-count-page-calculator/">Word Count</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <a href="%BASE_URL%tools/">Free Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Select KENP &amp; Kindle+ Royalty Calculator</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">100% Browser-Only · Official KDP Select Global Fund &amp; KENP Rules (G5HHMLVVEW48MQYW / G201541130)</p>
+      <h1>Free KDP Select KENP &amp; Kindle+ Page-Read Royalty Calculator</h1>
+      <p class="lead">Model monthly <strong>KDP Select / Kindle+</strong> payouts across any assumed per-page rate using exact BigInt math, automatically enforce KDP’s official <strong>3,000-KENP cap per customer</strong>, and compare a complete Kindle+ borrow against a direct <strong>Amazon.com 70% / 35%</strong> eBook sale — 0 bytes leave your browser.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="kn-panel" aria-label="KDP Select KENP royalty calculator">
+        <div class="kn-presets" role="group" aria-label="Book scenario presets">
+          <button type="button" class="kn-chip" data-kn-preset="novel">Standard Novel (100k KENP · 350p · $4.99)</button>
+          <button type="button" class="kn-chip" data-kn-preset="epic">Long Epic (150k KENP · 900p · $4.99)</button>
+          <button type="button" class="kn-chip" data-kn-preset="boxset">Mega Box Set (3,600p · Triggers 3,000 Cap)</button>
+          <button type="button" class="kn-chip" data-kn-preset="novella">Novella (50k KENP · 120p · $2.99)</button>
+        </div>
+
+        <div class="kn-rate-row" role="group" aria-label="Illustrative KENP rate scenarios">
+          <span><strong>Illustrative rate scenarios:</strong></span>
+          <button type="button" class="kn-chip" data-kn-rate="0.0038">$0.0038</button>
+          <button type="button" class="kn-chip" data-kn-rate="0.0042">$0.0042</button>
+          <button type="button" class="kn-chip" data-kn-rate="0.0045">$0.0045</button>
+          <button type="button" class="kn-chip" data-kn-rate="0.0050">$0.0050</button>
+        </div>
+
+        <div class="kn-form">
+          <label class="kn-field">
+            Monthly KENP Read
+            <input id="kn-monthly" type="text" inputmode="numeric" value="100000" autocomplete="off" />
+          </label>
+          <label class="kn-field">
+            Assumed Rate ($ / KENP)
+            <input id="kn-rate" type="text" inputmode="decimal" value="0.0045" autocomplete="off" />
+          </label>
+          <label class="kn-field">
+            Book KENP Length (SRL→End)
+            <input id="kn-book-kenp" type="text" inputmode="numeric" value="350" autocomplete="off" />
+          </label>
+          <label class="kn-field">
+            US Direct List Price ($)
+            <input id="kn-price" type="text" inputmode="decimal" value="4.99" autocomplete="off" />
+          </label>
+          <label class="kn-field">
+            eBook File Size (MB)
+            <input id="kn-mb" type="text" inputmode="decimal" value="2" autocomplete="off" />
+          </label>
+        </div>
+
+        <div id="kn-error" class="kn-alert is-error" role="alert" hidden></div>
+
+        <div class="kn-summary">
+          <div class="kn-card is-primary">
+            <div class="kn-kicker">Est. Monthly KENP Payout</div>
+            <div id="kn-out-monthly" class="kn-val">$450.00</div>
+            <div id="kn-out-monthly-sub" class="kn-sub"></div>
+          </div>
+          <div class="kn-card">
+            <div class="kn-kicker">1 Complete Borrow (Cap ≤3,000)</div>
+            <div id="kn-out-full" class="kn-val">$1.58</div>
+            <div id="kn-out-full-sub" class="kn-sub"></div>
+          </div>
+          <div class="kn-card">
+            <div class="kn-kicker">1 Direct US eBook Sale</div>
+            <div id="kn-out-sale" class="kn-val">$3.28</div>
+            <div id="kn-out-sale-sub" class="kn-sub"></div>
+          </div>
+          <div class="kn-card">
+            <div class="kn-kicker">Borrow vs Direct Sale</div>
+            <div id="kn-out-verdict" class="kn-val">Direct sale +$1.70</div>
+            <div id="kn-out-verdict-sub" class="kn-sub"></div>
+          </div>
+        </div>
+
+        <div id="kn-warns" class="kn-alert" role="status" hidden></div>
+
+        <div class="kn-chart-box">
+          <div id="kn-svg-host"></div>
+          <p id="kn-svg-cap" class="kn-svg-cap"></p>
+        </div>
+
+        <div class="kn-actions">
+          <button type="button" id="kn-copy" class="kn-mini-btn">Copy KENP Summary</button>
+          <a class="btn-primary" href="%BASE_URL%ebook-royalty-calculator/">Compare 35% vs 70% Across 9 Stores →</a>
+          <a class="btn-secondary" href="%BASE_URL%word-count-page-calculator/">Word Count to Pages</a>
+          <a class="btn-secondary" href="%BASE_URL%calculator/">Print Cost &amp; Royalty</a>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="rules">
+        <h2 id="rules">Official KDP Select &amp; KENP Rules to Keep in Mind</h2>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Official KDP Rule</th>
+                <th>How It Works (KDP Help)</th>
+                <th>Author Takeaway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>3,000-KENP Customer Cap</strong></td>
+                <td>Max 3,000 KENP Read paid per title per customer (<code>G5HHMLVVEW48MQYW</code>)</td>
+                <td>Split 3,500+ KENP mega box sets into smaller bundles so readers don’t hit unpaid pages</td>
+              </tr>
+              <tr>
+                <td><strong>Start Reading Location (SRL)</strong></td>
+                <td>KENP counts from SRL (typically Chapter 1) to end, incl. images &amp; charts</td>
+                <td>Front-matter bloat before Chapter 1 does not earn KENP reads</td>
+              </tr>
+              <tr>
+                <td><strong>First-Time Reads Only</strong></td>
+                <td>Re-reads &amp; re-listens earn $0; Immersive Reading pays once at the higher rate (<code>G201541130</code>)</td>
+                <td>Never incentivize page-reads with giveaways, contests, or bonus content</td>
+              </tr>
+              <tr>
+                <td><strong>Monthly Global Fund Rate</strong></td>
+                <td>Marketplace Global Fund ÷ total marketplace KENP read; announced near the 15th</td>
+                <td>Budget across a range ($0.0038–$0.0050) rather than assuming a single fixed rate</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>How is the Amazon KDP Select KENP per-page royalty rate determined each month?</summary>
+            <p>Per Amazon KDP Help (G5HHMLVVEW48MQYW), the KENP Rate for a marketplace equals that marketplace's KDP Select Global Fund amount divided by the total Kindle Edition Normalized Pages (KENP) read or listened to in that marketplace for the month. Amazon announces the prior month's Global Fund near the 15th of the following month, so per-page rates fluctuate and are never fixed.</p>
+          </details>
+          <details>
+            <summary>What is KDP's maximum KENP page-read cap per customer for box sets and long books?</summary>
+            <p>KDP Help (G5HHMLVVEW48MQYW) caps author earnings at a maximum of 3,000 Kindle Edition Normalized Pages (KENP) Read per title per customer. If a box set or omnibus measures 3,600 KENP, each borrowing customer can earn credit for at most 3,000 pages — the remaining 600 pages earn $0 per borrower.</p>
+          </details>
+          <details>
+            <summary>Do re-reads or Immersive Reading (Read + Listen) pay twice in Kindle+?</summary>
+            <p>No. Under KDP Help (G201541130), you are paid only the first time a Kindle+ subscriber reads or listens to a given page of your title. Returning to pages already read or listened to does not earn extra royalties, and simultaneous Read and Listen (Immersive Reading) pays once at the higher applicable rate.</p>
+          </details>
+          <details>
+            <summary>When does a full Kindle+ KENP borrow pay more than a direct eBook sale?</summary>
+            <p>A full borrow beats a direct sale whenever min(Book KENP, 3,000) multiplied by the monthly KENP rate exceeds your net direct eBook royalty after delivery costs. For example, at an illustrative $0.0045/page rate, a 900-KENP epic earns $4.05 per full borrow versus $3.18 on a direct $4.99 (3 MB) US 70% sale, whereas a 350-KENP novel earns $1.58 per full borrow versus $3.28 on a direct $4.99 (2 MB) sale.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="callout">
+        <strong>Independent KENP scenario estimator</strong> — The Proof Desk is not affiliated with Amazon or KDP. Rules cite live Amazon KDP Help (<code>G5HHMLVVEW48MQYW</code> / <code>G201541130</code> / <code>G200634500</code>); actual monthly KDP Select payouts are finalized inside your KDP Reports dashboard.
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%tools/">All 14 Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+      <a href="%BASE_URL%calculator/">Print Royalty</a>
+      <a href="%BASE_URL%word-count-page-calculator/">Word Count</a>
+      <a href="%BASE_URL%keyword-counter/">Keyword Checker</a>
+      <a href="%BASE_URL%trim-size-finder/">Trim Size Finder</a>
+      <a href="%BASE_URL%bleed-calculator/">Bleed Calculator</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%barcode-calculator/">Barcode Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%rejection-decoder/">Rejection Decoder</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./kenp-royalty-calculator.ts"></script>
+</body>
+</html>

@@ -31,6 +31,7 @@
     "ebook-royalty-calculator/*.ts",
     "keyword-counter/*.ts",
     "word-count-page-calculator/*.ts",
+    "kenp-royalty-calculator/*.ts",
     "tools/*.ts"
   ]
 }

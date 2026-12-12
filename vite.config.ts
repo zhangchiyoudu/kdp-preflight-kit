@@ -48,6 +48,7 @@ export default defineConfig({
         ebookRoyaltyCalculator: fromRoot('./ebook-royalty-calculator/index.html'),
         keywordCounter: fromRoot('./keyword-counter/index.html'),
         wordCountPageCalculator: fromRoot('./word-count-page-calculator/index.html'),
+        kenpRoyaltyCalculator: fromRoot('./kenp-royalty-calculator/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },
