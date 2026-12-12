@@ -221,6 +221,24 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}guides/kdp-series-box-set-formatting/`,
   },
   {
+    tag: 'Amazon Ads ACOS',
+    title: 'Amazon KDP Ads Break-Even ACOS & Max CPC Chart (eBook vs Paperback vs Hardcover)',
+    desc: 'Exact break-even ACOS (65.7% eBook vs 29.3% paperback vs 23.0% hardcover), sub-cent max CPC ($0.328 / $0.439), and series read-through modeling rules.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-amazon-ads-break-even-acos/`,
+  },
+  {
+    tag: 'Expanded Dist.',
+    title: 'Amazon KDP Expanded Distribution: 40% Royalty Formula, Eligible Trims & Exclusions',
+    desc: 'Official 40% formula (2.5× print cost floor), full trim×paper eligibility chart, US/UK paperback scope, 90-day payout cycle, and 8-week update lag.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-expanded-distribution-royalty/`,
+  },
+  {
+    tag: 'ISBN & Barcodes',
+    title: 'Free KDP ISBN vs Buying Your Own ISBN: Imprint, Wide Distribution & Barcode Rules',
+    desc: 'Free KDP ISBN vs purchased ISBN, 100-char case-sensitive Bowker imprint matching, separate ISBN per format, low-content rules, and barcode specs.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-isbn-free-vs-own-barcode/`,
+  },
+  {
     tag: '15-Point Checklist',
     title: 'KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page Sheet)',
     desc: 'Interactive and 1-page printable A4/Letter paperback preflight checklist covering bleed, gutters, 300 DPI, 5 paper spine multipliers, barcode, and Previewer.',
@@ -306,8 +324,8 @@ const guideLinks = [
   },
   {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (15 Tools + 25 Guides)',
-    desc: 'One-page directory of all 15 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 25-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (15 Tools + 28 Guides)',
+    desc: 'One-page directory of all 15 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 28-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

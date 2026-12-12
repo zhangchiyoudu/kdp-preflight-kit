@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Amazon KDP Ads Break-Even ACOS &amp; Max CPC Chart (eBook vs Paperback vs Hardcover) | The Proof Desk</title>
+  <meta name="description" content="Exact Amazon KDP break-even ACOS, break-even ROAS, and maximum CPC bid chart comparing US Kindle eBooks (July 2026 $2.99–$12.99 70% band), paperbacks, and hardcovers — including why rounding $0.328 to $0.33 loses money per sale." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-amazon-ads-break-even-acos/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Amazon KDP Ads Break-Even ACOS &amp; Max CPC Chart (eBook vs Paperback vs Hardcover)" />
+  <meta property="og:description" content="Why a $4.99 eBook breaks even at 65.7% ACOS ($0.328 max CPC at 10% CVR) while a $14.99 300p paperback breaks even at 29.3% ACOS ($0.439 max CPC) — exact formulas and benchmarks." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-amazon-ads-break-even-acos/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP preflight tools and calculators" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Amazon KDP Ads Break-Even ACOS & Max CPC Chart (eBook vs Paperback vs Hardcover)",
+        "description": "Reference chart and formulas for Amazon KDP Sponsored Products profitability, comparing exact break-even ACOS, break-even ROAS, and exact sub-cent max CPC thresholds across US Kindle eBooks (July 7, 2026 70% band), paperbacks, and hardcovers.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-amazon-ads-break-even-acos/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Ads Break-Even ACOS & Max CPC", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-amazon-ads-break-even-acos/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is a good ACOS for Amazon KDP books?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A profitable ACOS depends on your book's format and royalty margin, not a single universal percentage. On Amazon.com with $0.00 series read-through, a $4.99 (2 MB) Kindle eBook breaks even at 65.7% ACOS, whereas a 300-page B&W paperback priced at $14.99 breaks even at 29.3% ACOS and a 300-page hardcover at $24.99 breaks even at 23.0% ACOS."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Amazon Ads ACOS look profitable at 40% for an eBook but lose money on a paperback?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Amazon Ads divides your ad spend by the retail list price (not your net royalty). Because print books deduct both Amazon's 40% retail cut and KDP printing costs ($4.60 on a 300p regular-trim US paperback), your net royalty is only 29.3% of the $14.99 cover price — so a 40% ACOS loses $1.61 per direct paperback sale."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why do sub-cent Max CPC thresholds like $0.328 or $0.439 matter when setting bids?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Exact break-even CPC equals Net Royalty x (Conversion Rate % / 100). At 10% conversion (10 clicks per sale), a $4.99 eBook ($3.28 royalty) breaks even at exactly $0.328 CPC — bidding a rounded $0.33 creates $3.30 CPA and loses $0.02 per sale. Likewise, a $14.99 paperback ($4.39 royalty) breaks even at $0.439 CPC, so $0.44 loses $0.01 per sale."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can a $0.99 Book 1 still run profitable Amazon Ads if I have sequels or KDP Select?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On Book 1 alone, a $0.99 (2 MB) US eBook earns $0.35 (35% royalty), giving a 35.4% break-even ACOS and only $0.042 max CPC at 12% conversion. Authors advertising $0.99 series starters rely on user-measured sequel read-through and qualifying Kindle+ KENP borrows — never guaranteed by Amazon — so track full-series profit carefully before bidding above Book-1 break-even."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%ads-acos-calculator/">Ads ACOS Calc</a>
+        <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+        <a href="%BASE_URL%calculator/">Print Royalty</a>
+        <a class="nav-tools" href="%BASE_URL%tools/">All 15 Tools</a>
+        <a class="nav-cta" href="%BASE_URL%ads-acos-calculator/">Calculate ACOS →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Ads Break-Even ACOS &amp; Max CPC</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP Advertising Profitability &amp; Bid-Math Reference (US)</p>
+      <h1>Amazon KDP Ads Break-Even ACOS &amp; Max CPC Chart (eBook vs Paperback vs Hardcover)</h1>
+      <p class="lead">The single biggest mistake KDP authors make with Amazon Ads is judging paperbacks and eBooks by the same ACOS percentage. Because Amazon Ads measures ACOS against <strong>retail list price</strong> rather than <strong>net royalty</strong>, a 40% ACOS is strongly profitable on a <code>$4.99</code> eBook (<code>65.7%</code> break-even) but loses money on every sale of a <code>$14.99</code> paperback (<code>29.3%</code> break-even).</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%ads-acos-calculator/">Open Interactive KDP Ads ACOS Calculator →</a>
+        <a class="btn-secondary" href="%BASE_URL%ebook-royalty-calculator/">eBook 70% vs 35% Calculator</a>
+        <a class="btn-secondary" href="%BASE_URL%tools/">All 15 Free KDP Tools</a>
+      </div>
+      <p class="privacy-note">Built-in royalty math uses published Amazon KDP US Help schedules — <a href="https://kdp.amazon.com/en_US/help/topic/G200634500" target="_blank" rel="noreferrer">Digital Pricing (G200634500) ↗</a>, <a href="https://kdp.amazon.com/en_US/help/topic/G201834340" target="_blank" rel="noreferrer">Paperback Printing Cost (G201834340) ↗</a>, and <a href="https://kdp.amazon.com/en_US/help/topic/GHT976ZKSKUXBB6H" target="_blank" rel="noreferrer">Hardcover Printing Cost (GHT976ZKSKUXBB6H) ↗</a>. Not affiliated with Amazon, Amazon Ads, or KDP.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="formulas">
+        <h2 id="formulas">1. The Four Exact Amazon Ads Formulas for KDP Books</h2>
+        <div class="callout">
+          <p><strong>Break-Even ACOS:</strong> <code>(Net Royalty ÷ List Price) × 100%</code><br />
+          <strong>Break-Even ROAS:</strong> <code>List Price ÷ Net Royalty</code><br />
+          <strong>Exact Max Break-Even CPC:</strong> <code>Net Royalty × (Conversion Rate % ÷ 100)</code><br />
+          <strong>Net Profit per Ad Sale:</strong> <code>Net Royalty + Optional Read-Through − (CPC × 100 ÷ Conversion Rate %)</code></p>
+        </div>
+        <p>Notice that <strong>Exact Max Break-Even CPC</strong> is always an exact terminating decimal in USD (for example <code>$3.28 × 10% = $0.328</code>). Because Amazon Ads bids are entered in whole cents, rounding <code>$0.328</code> up to <code>$0.33</code> pushes CPA to <code>$3.30</code> (<code>-$0.02/sale</code>), whereas bidding <code>$0.32</code> or lower keeps every direct sale strictly profitable at 10% conversion.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="benchmark">
+        <h2 id="benchmark">2. US Break-Even ACOS &amp; Exact Max CPC Benchmark Chart ($0 Read-Through)</h2>
+        <p>All five rows below match the exact outputs of our <a href="%BASE_URL%ads-acos-calculator/">KDP Ads ACOS Calculator</a> under official <strong>Amazon.com (US)</strong> rules (including the July 7, 2026 <code>$2.99–$12.99</code> 70% eBook band and Regular-trim 300-page B&amp;W print tables):</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Format, Price &amp; Spec</th>
+                <th>KDP Cost</th>
+                <th>Net Royalty</th>
+                <th>Break-Even ACOS / ROAS</th>
+                <th>Exact Max CPC (@ 10% CVR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Kindle eBook</strong> (<code>$2.99</code> · <code>1.5 MB</code> · 70%)</td>
+                <td><code>$0.23</code> delivery</td>
+                <td><code>$1.93</code></td>
+                <td><strong><code>64.5%</code></strong> (<code>1.55×</code>)</td>
+                <td><code>$0.193</code> (≈<code>$0.19</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Kindle eBook</strong> (<code>$4.99</code> · <code>2 MB</code> · 70%)</td>
+                <td><code>$0.30</code> delivery</td>
+                <td><code>$3.28</code></td>
+                <td><strong><code>65.7%</code></strong> (<code>1.52×</code>)</td>
+                <td><code>$0.328</code> (≈<code>$0.33</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>eBook Box Set</strong> (<code>$12.99</code> · <code>10 MB</code> · 70%)</td>
+                <td><code>$1.50</code> delivery</td>
+                <td><code>$8.04</code></td>
+                <td><strong><code>61.9%</code></strong> (<code>1.62×</code>)</td>
+                <td><code>$0.804</code> (≈<code>$0.80</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Paperback</strong> (300p B&amp;W Reg · <code>$14.99</code> · 60%)</td>
+                <td><code>$4.60</code> print</td>
+                <td><code>$4.39</code></td>
+                <td><strong><code>29.3%</code></strong> (<code>3.41×</code>)</td>
+                <td><code>$0.439</code> (≈<code>$0.44</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Hardcover</strong> (300p B&amp;W Reg · <code>$24.99</code> · 60%)</td>
+                <td><code>$9.25</code> print</td>
+                <td><code>$5.74</code></td>
+                <td><strong><code>23.0%</code></strong> (<code>4.35×</code>)</td>
+                <td><code>$0.574</code> (<code>$0.4592</code> @ 8%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Key paradox for print advertisers:</strong> Even though a <code>$14.99</code> paperback has a much <em>lower</em> break-even ACOS (<code>29.3%</code>) than a <code>$4.99</code> eBook (<code>65.7%</code>), its higher absolute dollar royalty (<code>$4.39</code> vs <code>$3.28</code>) actually lets you afford a <strong>higher CPC bid</strong> (<code>$0.439</code> vs <code>$0.328</code>) at the same 10% conversion rate!</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="readthrough">
+        <h2 id="readthrough">3. Modeling Series Read-Through &amp; KDP Select Without Fooling Yourself</h2>
+        <ul>
+          <li><strong>Separate Book-1 Profit From Series Value:</strong> Always check Book-1-only break-even ACOS first (<code>Read-Through Bonus = $0.00</code>). For example, a <code>$0.99</code> (2 MB) US eBook earns <code>$0.35</code> (<code>35.4%</code> ACOS, <code>$0.042</code> max CPC at 12% CVR) — almost impossible to break even on Book 1 alone.</li>
+          <li><strong>Add Measured Read-Through Conservatively:</strong> Only if your own historical KDP Reports prove sequel sales or qualifying Kindle+ KENP borrows should you add an estimated read-through bonus (for example <code>+$3.50</code> lifts total value to <code>$3.85</code> and raises exact max CPC at 12% CVR to <code>$0.462</code>). Remember read-through is never guaranteed by Amazon.</li>
+          <li><strong>Watch Conversion Rate First:</strong> Doubling conversion rate from <code>5%</code> (20 clicks/sale) to <code>10%</code> (10 clicks/sale) doubles your affordable CPC without raising your book’s price — often fixing your cover, blurb HTML, and 7 backend keywords beats tweaking bids by a penny.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">4. Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What is a good ACOS for Amazon KDP books?</summary>
+            <p>A profitable ACOS depends on your book's format and royalty margin, not a single universal percentage. On Amazon.com with $0.00 series read-through, a $4.99 (2 MB) Kindle eBook breaks even at 65.7% ACOS, whereas a 300-page B&amp;W paperback priced at $14.99 breaks even at 29.3% ACOS and a 300-page hardcover at $24.99 breaks even at 23.0% ACOS.</p>
+          </details>
+          <details>
+            <summary>Why does Amazon Ads ACOS look profitable at 40% for an eBook but lose money on a paperback?</summary>
+            <p>Amazon Ads divides your ad spend by the retail list price (not your net royalty). Because print books deduct both Amazon's 40% retail cut and KDP printing costs ($4.60 on a 300p regular-trim US paperback), your net royalty is only 29.3% of the $14.99 cover price — so a 40% ACOS loses $1.61 per direct paperback sale.</p>
+          </details>
+          <details>
+            <summary>Why do sub-cent Max CPC thresholds like $0.328 or $0.439 matter when setting bids?</summary>
+            <p>Exact break-even CPC equals Net Royalty x (Conversion Rate % / 100). At 10% conversion (10 clicks per sale), a $4.99 eBook ($3.28 royalty) breaks even at exactly $0.328 CPC — bidding a rounded $0.33 creates $3.30 CPA and loses $0.02 per sale. Likewise, a $14.99 paperback ($4.39 royalty) breaks even at $0.439 CPC, so $0.44 loses $0.01 per sale.</p>
+          </details>
+          <details>
+            <summary>Can a $0.99 Book 1 still run profitable Amazon Ads if I have sequels or KDP Select?</summary>
+            <p>On Book 1 alone, a $0.99 (2 MB) US eBook earns $0.35 (35% royalty), giving a 35.4% break-even ACOS and only $0.042 max CPC at 12% conversion. Authors advertising $0.99 series starters rely on user-measured sequel read-through and qualifying Kindle+ KENP borrows — never guaranteed by Amazon — so track full-series profit carefully before bidding above Book-1 break-even.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="tool-bridge" aria-label="Companion interactive KDP tool">
+        <p class="tool-bridge-kicker">Interactive Companion Calculator · 100% Browser-Only</p>
+        <h2>Run Your Exact Break-Even ACOS, Max CPC &amp; Conversion-Rate Profit Curve</h2>
+        <p>Switch between US Kindle eBook, Paperback, Hardcover, or Manual royalty mode with exact BigInt decimal Max CPC precision, live conversion-rate SVG profit bars, and 1-click summary export — zero sign-up and zero uploads.</p>
+        <div class="tool-bridge-actions">
+          <a class="tool-bridge-primary" href="%BASE_URL%ads-acos-calculator/">Open KDP Ads ACOS Calculator →</a>
+          <a class="tool-bridge-secondary" href="%BASE_URL%kenp-royalty-calculator/">KDP Select KENP Calculator</a>
+          <a class="tool-bridge-secondary" href="%BASE_URL%tools/">Browse All 15 Free Tools</a>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%ads-acos-calculator/">
+            <span>Free Interactive Tool</span>
+            <strong>KDP Amazon Ads ACOS, Break-Even CPC &amp; Royalty Profit Calculator</strong>
+            <p>Exact BigInt break-even ACOS, ROAS, max CPC, CPA, and net profit per ad sale across eBook, paperback, hardcover, and custom royalties.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-ebook-royalty-70-vs-35-2026/">
+            <span>eBook Pricing</span>
+            <strong>KDP eBook 70% vs 35% (2026) Guide</strong>
+            <p>July 7, 2026 $2.99–$12.99 US band, 8 other local bands, and per-MB delivery fees.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-select-kenp-royalties-3000-page-cap/">
+            <span>KDP Select / Kindle+</span>
+            <strong>KENP Royalties &amp; 3,000-Page Cap</strong>
+            <p>Model subscription page-read value alongside direct Amazon Ads sales.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-expanded-distribution-royalty/">
+            <span>Wide Print</span>
+            <strong>KDP Expanded Distribution Guide</strong>
+            <p>40% royalty formula, eligible trim×paper matrix, and 90-day payout cycle.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%keyword-counter/">
+            <span>Listing Conversion</span>
+            <strong>7-Keyword &amp; HTML Checker</strong>
+            <p>Clean up your title (&lt;200), 7 keyword slots, and 4,000-char description HTML.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%ads-acos-calculator/">Ads ACOS Calculator</a>
+      <a href="%BASE_URL%tools/">All 15 Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+      <a href="%BASE_URL%calculator/">Print Royalty</a>
+      <a href="%BASE_URL%kenp-royalty-calculator/">KENP Calculator</a>
+      <a href="%BASE_URL%guides/kdp-expanded-distribution-royalty/">Expanded Distribution</a>
+      <a href="%BASE_URL%guides/kdp-isbn-free-vs-own-barcode/">KDP ISBN Guide</a>
+    </div>
+  </footer>
+</body>
+</html>
