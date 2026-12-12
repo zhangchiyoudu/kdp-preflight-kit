@@ -29,6 +29,8 @@ export default defineConfig({
         kdpBarcodePlacement: fromRoot('./guides/kdp-barcode-placement/index.html'),
         kdpRgbVsCmyk: fromRoot('./guides/kdp-rgb-vs-cmyk/index.html'),
         kdpLowContentBooks: fromRoot('./guides/kdp-low-content-books/index.html'),
+        kdpPaperbackVsHardcover: fromRoot('./guides/kdp-paperback-vs-hardcover/index.html'),
+        kdp6x9TrimSize: fromRoot('./guides/kdp-6x9-trim-size/index.html'),
       },
     },
   },

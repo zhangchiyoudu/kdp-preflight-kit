@@ -96,4 +96,16 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-paperback-vs-hardcover/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-6x9-trim-size/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

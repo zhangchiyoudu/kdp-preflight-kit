@@ -160,7 +160,30 @@ const guideLinks = [
     desc: 'Journals, planners & notebooks: optional ISBN (no free KDP ISBN), mandatory Low-content box, 2″ × 1.2″ lower-right barcode, 0.75 pt line weight & 10% gray.',
     href: `${import.meta.env.BASE_URL}guides/kdp-low-content-books/`,
   },
+  {
+    tag: 'Paperback vs Hardcover',
+    title: 'KDP Paperback vs Hardcover: Trims, Pages, Print Cost & Cover Specs',
+    desc: 'Case Laminate vs paperback side-by-side: 5 hardcover trims vs 16 paperback trims, 75/76–550p vs 24–828p, $4.60 vs $9.25 US print cost examples, and 15 mm wrap.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-paperback-vs-hardcover/`,
+  },
+  {
+    tag: '6×9 Trim Size',
+    title: 'KDP 6×9 Trim Size: Bleed (6.125″×9.25″), Margins & Cover Formula',
+    desc: 'Most common US trim size: no-bleed vs full-bleed inch dimensions, outside and inside gutter brackets (0.375″–0.875″), page limits by paper, and 200p/300p covers.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-6x9-trim-size/`,
+  },
 ] as const
+
+function safeHttpsUrl(value: string | undefined) {
+  try {
+    const url = new URL((value ?? '').trim())
+    if (url.protocol === 'https:' && !url.username && !url.password) return url.href
+  } catch { /* Inactive when unset or malformed. */ }
+  return ''
+}
+
+const fiverrCReviewUrl = safeHttpsUrl(import.meta.env.VITE_FIVERR_C_GIG_URL)
+const ctaPhase = Number.parseInt((import.meta.env.VITE_CTA_PHASE ?? '0').trim(), 10) || 0
 
 function Arrow({ down = false }: { down?: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" style={{ transform: down ? 'rotate(90deg)' : undefined }} fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 12h16m-6-6 6 6-6 6"/></svg>
@@ -313,6 +336,12 @@ function App() {
       <nav className="colophon-guides" aria-label="Guide links">
         {guideLinks.map(g => <a key={g.href} href={g.href}>{g.tag}</a>)}
       </nav>
+      {fiverrCReviewUrl && ctaPhase >= 1 && (
+        <span className="colophon-review-note">
+          Built by one indie maker. The checker is free and needs no account; I also offer optional human PDF reviews on Fiverr.{' '}
+          <a href={fiverrCReviewUrl} target="_blank" rel="nofollow noopener noreferrer">Human review on Fiverr ↗</a>
+        </span>
+      )}
       <a href="#top">Back to top ↑</a>
     </footer>
   </div>

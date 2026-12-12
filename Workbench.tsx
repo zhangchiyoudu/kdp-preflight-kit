@@ -7,6 +7,7 @@ import {
   hardcoverPaperStocks,
   hardcoverTrims,
   pageGeometry,
+  pageRangeFor,
   paperStocks,
   parseSetupFromSearch,
   trims,
@@ -1769,6 +1770,9 @@ export default function Workbench({
       for (const p of deepReport.structure.transparencyGroupInvokedPages) transparencyPageSet.add(p)
     }
 
+    const reportPageRange = pageRangeFor(activeTrim, activePaper, 'cover', binding)
+    const reportBindingValid = Number.isInteger(pages) && pages >= reportPageRange.min && pages <= reportPageRange.max
+
     const snapshot: HtmlReportSnapshot = {
       generatedDate: new Date().toISOString().slice(0, 10),
       sampleExcerpt: samplePdfActive,
@@ -1784,9 +1788,9 @@ export default function Workbench({
         targetPxWidth: geometry.targetWidth,
         targetPxHeight: geometry.targetHeight,
         configuredPages: pages,
-        bindingValid: pageValidation.valid,
-        bindingRangeMin: pageValidation.min,
-        bindingRangeMax: pageValidation.max,
+        bindingValid: reportBindingValid,
+        bindingRangeMin: reportPageRange.min,
+        bindingRangeMax: reportPageRange.max,
         coverMultiPageWarning,
       },
       layer1: {
@@ -2533,7 +2537,7 @@ export default function Workbench({
                 className="wb-export-trigger"
                 aria-expanded={exportMenuOpen}
                 aria-haspopup="menu"
-                aria-controls="wb-export-popover"
+                aria-controls={exportMenuOpen ? 'wb-export-popover' : undefined}
                 onClick={() => setExportMenuOpen(v => !v)}
               >
                 <span>Export &amp; share</span>
