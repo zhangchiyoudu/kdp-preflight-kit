@@ -60,7 +60,7 @@
             "name": "Which HTML tags are allowed in an Amazon KDP Book Description, and do tags count toward the 4,000-character limit?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "KDP Help (G201189630) supports only <p>, <br>, <b>, <i>, <h4>, <h5>, <h6>, <ol>, <ul>, and <li> with no attributes. Heading tags <h1>–<h3>, empty angle brackets <>, links, and inline styles are not allowed. HTML tags count toward the 4,000-character cap — for example, <b>test</b> counts as 11 characters."
+              "text": "KDP Help (G201189630) supports 12 HTML tags with no attributes: <p>, <br>, <b>, <em>, <i>, <u>, <h4>, <h5>, <h6>, <ol>, <ul>, and <li>. Heading tags <h1>–<h3>, empty angle brackets <>, links, and inline styles are not allowed. HTML tags count toward the 4,000-character cap — for example, <b>test</b> counts as 11 characters."
             }
           },
           {
@@ -104,7 +104,7 @@
     <section class="guide-hero">
       <p class="kicker">Amazon KDP Metadata, Discoverability &amp; Description HTML Reference</p>
       <h1>KDP 7 Backend Keywords, Title Limit (&lt;200 Chars) &amp; Book Description HTML Rules</h1>
-      <p class="lead">Metadata errors cause silent search suppression and avoidable KDP rejections even when your PDF passes Print Previewer. Follow KDP’s exact <strong>&lt;200-character</strong> Title+Subtitle cap, deduplicate all <strong>7 × 50-character</strong> keyword boxes, and stick strictly to KDP’s <strong>10 allowlisted HTML tags</strong> inside your <strong>4,000-character</strong> description.</p>
+      <p class="lead">Metadata errors cause silent search suppression and avoidable KDP rejections even when your PDF passes Print Previewer. Follow KDP’s exact <strong>&lt;200-character</strong> Title+Subtitle cap, deduplicate all <strong>7 × 50-character</strong> keyword boxes, and stick strictly to KDP’s <strong>12 allowlisted HTML tags</strong> inside your <strong>4,000-character</strong> description.</p>
       <div class="cta-row">
         <a class="btn-primary" href="%BASE_URL%keyword-counter/">Open Interactive 7-Keyword &amp; HTML Checker →</a>
         <a class="btn-secondary" href="%BASE_URL%rejection-decoder/">KDP Rejection Email Decoder</a>
@@ -165,8 +165,8 @@
       </section>
 
       <section class="guide-section" aria-labelledby="html">
-        <h2 id="html">3. Supported KDP Book Description HTML Tags (Exact Allowlist)</h2>
-        <p>KDP Bookshelf strips or breaks unsupported HTML. Only the <strong>10 tags</strong> below are officially supported (<code>G201189630</code>), with <strong>zero attributes</strong> (no <code>style</code>, <code>class</code>, <code>href</code>, or event handlers), and every tag character counts toward your 4,000-character budget (e.g., <code>&lt;b&gt;test&lt;/b&gt;</code> = <strong>11 characters</strong>):</p>
+        <h2 id="html">3. Supported KDP Book Description HTML Tags (Exact 12-Tag Allowlist)</h2>
+        <p>KDP Bookshelf strips or breaks unsupported HTML. Only the <strong>12 tags</strong> below are officially supported (<code>G201189630</code>), with <strong>zero attributes</strong> (no <code>style</code>, <code>class</code>, <code>href</code>, or event handlers), and every tag character counts toward your 4,000-character budget (e.g., <code>&lt;b&gt;test&lt;/b&gt;</code> = <strong>11 characters</strong>):</p>
         <div class="table-wrap">
           <table class="prose-table">
             <thead>
@@ -188,9 +188,9 @@
                 <td>Close every <code>&lt;p&gt;</code>; <code>&lt;br&gt;</code> needs no closing tag</td>
               </tr>
               <tr>
-                <td><code>&lt;b&gt;...&lt;/b&gt;</code>, <code>&lt;i&gt;...&lt;/i&gt;</code></td>
-                <td>Bold and italic emphasis</td>
-                <td>Unclosed <code>&lt;b&gt;</code> bolds the entire rest of your blurb</td>
+                <td><code>&lt;b&gt;</code>, <code>&lt;em&gt;</code>, <code>&lt;i&gt;</code>, <code>&lt;u&gt;</code></td>
+                <td>Bold, emphasis, italic, and underline</td>
+                <td>Unclosed <code>&lt;b&gt;</code> or <code>&lt;u&gt;</code> styles the entire rest of your blurb</td>
               </tr>
               <tr>
                 <td><code>&lt;ul&gt;</code>, <code>&lt;ol&gt;</code>, <code>&lt;li&gt;</code></td>
@@ -216,7 +216,7 @@
           </details>
           <details>
             <summary>Which HTML tags are allowed in an Amazon KDP Book Description, and do tags count toward the 4,000-character limit?</summary>
-            <p>KDP Help (G201189630) supports only &lt;p&gt;, &lt;br&gt;, &lt;b&gt;, &lt;i&gt;, &lt;h4&gt;, &lt;h5&gt;, &lt;h6&gt;, &lt;ol&gt;, &lt;ul&gt;, and &lt;li&gt; with no attributes. Heading tags &lt;h1&gt;–&lt;h3&gt;, empty angle brackets &lt;&gt;, links, and inline styles are not allowed. HTML tags count toward the 4,000-character cap — for example, &lt;b&gt;test&lt;/b&gt; counts as 11 characters.</p>
+            <p>KDP Help (G201189630) supports 12 HTML tags with no attributes: &lt;p&gt;, &lt;br&gt;, &lt;b&gt;, &lt;em&gt;, &lt;i&gt;, &lt;u&gt;, &lt;h4&gt;, &lt;h5&gt;, &lt;h6&gt;, &lt;ol&gt;, &lt;ul&gt;, and &lt;li&gt;. Heading tags &lt;h1&gt;–&lt;h3&gt;, empty angle brackets &lt;&gt;, links, and inline styles are not allowed. HTML tags count toward the 4,000-character cap — for example, &lt;b&gt;test&lt;/b&gt; counts as 11 characters.</p>
           </details>
           <details>
             <summary>What prohibited terms can trigger a KDP metadata rejection or suppression?</summary>

@@ -286,7 +286,7 @@
             "name": "Which HTML tags are officially supported in Amazon KDP book descriptions?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "KDP officially supports p, br, b, i, h4, h5, h6, ol, ul, and li tags with no attributes. Heading tags h1, h2, and h3 are not supported, and empty brackets like <> or unclosed tags can break formatting on your Amazon book detail page."
+              "text": "KDP officially supports 12 HTML tags with no attributes: p, br, b, em, i, u, h4, h5, h6, ol, ul, and li. Heading tags h1, h2, and h3 are not supported, and empty brackets like <> or unclosed tags can break formatting on your Amazon book detail page."
             }
           }
         ]
@@ -427,13 +427,15 @@
             <button type="button" class="kw-mini-btn" data-kw-tag="<h4>Section Heading</h4>">+ &lt;h4&gt;</button>
             <button type="button" class="kw-mini-btn" data-kw-tag="<p>Paragraph text here.</p>">+ &lt;p&gt;</button>
             <button type="button" class="kw-mini-btn" data-kw-tag="<b>bold text</b>">+ &lt;b&gt;</button>
+            <button type="button" class="kw-mini-btn" data-kw-tag="<em>emphasized text</em>">+ &lt;em&gt;</button>
             <button type="button" class="kw-mini-btn" data-kw-tag="<i>italic text</i>">+ &lt;i&gt;</button>
+            <button type="button" class="kw-mini-btn" data-kw-tag="<u>underlined text</u>">+ &lt;u&gt;</button>
             <button type="button" class="kw-mini-btn" data-kw-tag="<ul><li>First takeaway</li><li>Second takeaway</li></ul>">+ &lt;ul&gt; list</button>
             <button type="button" class="kw-mini-btn" data-kw-tag="<br>">+ &lt;br&gt;</button>
           </div>
           <label class="kw-field">
             Book Description Source (HTML tags count toward the 4,000-character limit)
-            <textarea id="kw-desc" placeholder="Write plain text or KDP-supported HTML (p, br, b, i, h4-h6, ul, ol, li)..."></textarea>
+            <textarea id="kw-desc" placeholder="Write plain text or KDP-supported HTML (p, br, b, em, i, u, h4-h6, ul, ol, li)..."></textarea>
           </label>
           <div id="kw-desc-warns" class="kw-alert" role="status" hidden></div>
           <div id="kw-desc-preview" class="kw-preview-box" aria-label="Safe KDP description preview"></div>
@@ -462,7 +464,7 @@
           </details>
           <details>
             <summary>Which HTML tags are officially supported in Amazon KDP book descriptions?</summary>
-            <p>KDP officially supports p, br, b, i, h4, h5, h6, ol, ul, and li tags with no attributes. Heading tags h1, h2, and h3 are not supported, and empty brackets like &lt;&gt; or unclosed tags can break formatting on your Amazon book detail page.</p>
+            <p>KDP officially supports 12 HTML tags with no attributes: p, br, b, em, i, u, h4, h5, h6, ol, ul, and li. Heading tags h1, h2, and h3 are not supported, and empty brackets like &lt;&gt; or unclosed tags can break formatting on your Amazon book detail page.</p>
           </details>
         </div>
       </section>

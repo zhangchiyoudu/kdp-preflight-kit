@@ -10,7 +10,7 @@ export const TITLE_SCAN_TIP_CHARS = 60 // KDP G201298500: "over 60 characters"
 export const KEYWORD_BOX_MAX_CHARS = 50
 export const DESCRIPTION_MAX_CHARS = 4000
 
-export const KDP_ALLOWED_TAGS = new Set(['p', 'br', 'b', 'i', 'h4', 'h5', 'h6', 'ol', 'ul', 'li'])
+export const KDP_ALLOWED_TAGS = new Set(['p', 'br', 'b', 'em', 'i', 'u', 'h4', 'h5', 'h6', 'ol', 'ul', 'li'])
 const VOID_TAGS = new Set(['br'])
 
 const STOP_WORDS = new Set([
@@ -125,7 +125,7 @@ export function validateKdpDescriptionHtml(raw: string): DescriptionAnalysis {
     if (closeMatch) {
       const tag = closeMatch[1].toLowerCase()
       if (!KDP_ALLOWED_TAGS.has(tag)) {
-        errors.push(`Unsupported closing tag </${tag}> (KDP only supports p, br, b, i, h4-h6, ol, ul, li).`)
+        errors.push(`Unsupported closing tag </${tag}> (KDP only supports p, br, b, em, i, u, h4-h6, ol, ul, li).`)
       } else if (VOID_TAGS.has(tag)) {
         warnings.push(`Void tag <br> does not need a closing </br> tag.`)
       } else if (stack.length === 0 || stack[stack.length - 1] !== tag) {
