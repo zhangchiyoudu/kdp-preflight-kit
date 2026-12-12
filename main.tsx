@@ -214,6 +214,12 @@ const guideLinks = [
     desc: 'Minimum inside gutter (0.375″–0.875″), outside margins, bleed PDF dimensions, 300 DPI interior pixels & live facing-spread diagram for paperback and hardcover.',
     href: `${import.meta.env.BASE_URL}margin-calculator/`,
   },
+  {
+    tag: '300 DPI Checker',
+    title: 'KDP 300 DPI Image Resolution & Pixel Size Calculator (Local)',
+    desc: 'Check real effective print DPI from pixels or a local PNG/JPG (never uploaded), compare 200/300/600 DPI bands, and copy exact 300 DPI canvas pixels.',
+    href: `${import.meta.env.BASE_URL}dpi-calculator/`,
+  },
 ] as const
 
 function safeHttpsUrl(value: string | undefined) {

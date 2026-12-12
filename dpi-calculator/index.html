@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free KDP 300 DPI Image Resolution &amp; Pixel Size Calculator (Local Checker) | The Proof Desk</title>
+  <meta name="description" content="Free 100% browser-side Amazon KDP 300 DPI image resolution &amp; pixel size calculator: check real effective print DPI (min of both axes), 200/300/600 DPI bands, 300 DPI target pixels for all 16 US trims (with or without bleed), and max 300 DPI print size — files never leave your device." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/dpi-calculator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free KDP 300 DPI Image Resolution &amp; Pixel Size Calculator" />
+  <meta property="og:description" content="Check effective print DPI from real pixel dimensions or a local PNG/JPG (never uploaded), compare against KDP’s 200/300/600 DPI guidance, and copy exact 300 DPI canvas pixels for all 16 trims." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/dpi-calculator/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .dc-panel {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .dc-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .dc-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .dc-chip:hover { background: #ece6d7; }
+    .dc-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .dc-custom-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .dc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #193c32;
+    }
+    .dc-field select, .dc-field input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 600 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .dc-upload {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1.5px dashed #b9b09d;
+      border-radius: 10px;
+      background: #faf8f1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dc-upload-label {
+      font: 700 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #193c32;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .dc-upload-status { font-size: 12.5px; color: #495d54; }
+    .dc-alert {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .dc-alert.is-error {
+      border-color: #d99b8c;
+      background: #fdf3f1;
+      color: #8c2614;
+    }
+    .dc-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .dc-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .dc-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .dc-kicker {
+      font: 700 12px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5c6e65;
+    }
+    .dc-card.is-primary .dc-kicker { color: #d6c087; }
+    .dc-val-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dc-val {
+      font: 800 clamp(21px, 2.8vw, 28px)/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      margin: 6px 0;
+      color: #193c32;
+    }
+    .dc-card.is-primary .dc-val { color: #fff; }
+    .dc-sub { font-size: 13px; line-height: 1.42; color: #495d54; }
+    .dc-card.is-primary .dc-sub { color: #d6ebe1; }
+    .dc-mini-btn {
+      appearance: none;
+      border: 1px solid #193c32;
+      background: #193c32;
+      color: #faf8f1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .dc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .dc-gauge-box {
+      margin-top: 18px;
+      padding: 14px 16px;
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+    }
+    .dc-gauge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 700 13px/1.2 ui-monospace, Menlo, monospace;
+      color: #193c32;
+      margin-bottom: 10px;
+    }
+    .dc-gauge-bar {
+      position: relative;
+      display: flex;
+      height: 28px;
+      border-radius: 8px;
+      overflow: visible;
+      border: 1px solid #b9b09d;
+    }
+    .dc-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 700 11px/1 ui-monospace, Menlo, monospace;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .dc-seg-low { background: #fbe3de; color: #8c2614; border-radius: 7px 0 0 7px; }
+    .dc-seg-mid { background: #fef3d1; color: #7a4c06; }
+    .dc-seg-ok { background: #dff1e8; color: #193c32; border-radius: 0 7px 7px 0; }
+    .dc-pin {
+      position: absolute;
+      top: -5px;
+      bottom: -5px;
+      width: 4px;
+      margin-left: -2px;
+      border-radius: 2px;
+      box-shadow: 0 0 0 2px #fff;
+    }
+    .dc-gauge-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 7px;
+      font: 600 11px/1.2 ui-monospace, Menlo, monospace;
+      color: #5c6e65;
+    }
+    .btn-primary.is-disabled {
+      opacity: 0.52;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+    @media (max-width: 760px) {
+      .dc-form, .dc-custom-row, .dc-results { grid-template-columns: 1fr; }
+      .dc-panel { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP 300 DPI Image Resolution & Pixel Size Calculator",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/dpi-calculator/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP 300 DPI Calculator", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/dpi-calculator/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is effective print DPI, and how is it calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Effective print DPI is the number of real pixels in an image divided by the size in inches at which it is printed on the page. For example, a 1200 x 1800 pixel image printed at 4 x 6 in has 300 DPI. For a full-page image, calculate both directions and use the smaller result: effective DPI = min(pixel width / printed width in inches, pixel height / printed height in inches). The recommended minimum is 300 DPI, and any image below 200 DPI is classed as low resolution."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why can an image say 300 DPI but still look blurry or pixelated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The DPI value stored in an image file is only a label. Changing it on your computer may display a higher DPI reading but does not add any pixels, so it does not increase the real quality of the image. Blurriness usually means the DPI label was manually altered, the image was enlarged after it was placed (enlarging lowers the resolution), or the image was out of focus to begin with. Use the real pixel dimensions at the printed size, start from higher-pixel artwork, or print the image smaller."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How many pixels do I need for 300 DPI on common trim sizes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Multiply the printed size in inches by 300 and round up to a whole pixel. No bleed: 6 x 9 in needs 1800 x 2700 px, 8.5 x 8.5 in needs 2550 x 2550 px, 8.5 x 11 in needs 2550 x 3300 px, and 8 x 10 in needs 2400 x 3000 px. With bleed, the page is 0.125 in wider and 0.25 in taller, so a full-bleed page needs 1838 x 2775 px for 6 x 9 in (6.125 x 9.25 in), 2588 x 2625 px for 8.5 x 8.5 in (8.625 x 8.75 in), 2588 x 3375 px for 8.5 x 11 in (8.625 x 11.25 in), and 2438 x 3075 px for 8 x 10 in (8.125 x 10.25 in)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What do the 200, 300 and 600 DPI thresholds mean, and are my images uploaded?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "300 DPI is the recommended minimum for images. Below 200 DPI is defined as low resolution, and 200 to just under 300 DPI is below the recommendation but not in that low-resolution definition. There is no set maximum DPI, but very high resolutions can make files time out during processing, and a maximum of 600 DPI is recommended to help keep the file under the 650 MB upload limit. Separately, at least 600 DPI is advised for manga and comic titles to avoid moire patterns; that is not a general rule for every book. This calculator reads your image files locally in your browser; they are not uploaded to any server."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="DPI calculator navigation">
+        <a href="%BASE_URL%">PDF Checker</a>
+        <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+        <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+        <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <span>KDP 300 DPI Image Resolution Calculator</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">100% Browser-Side · Zero Image Uploads · Official KDP DPI Specs</span>
+        <h1>Free KDP 300 DPI Image Resolution &amp; Pixel Size Calculator</h1>
+        <p class="lead">Check whether your illustration has enough real pixels for crisp print — enter pixel dimensions or pick a local PNG/JPG in your browser (never uploaded) to compute effective print DPI, KDP’s 200 / 300 / 600 DPI bands, exact 300 DPI target pixels, and maximum sharp print size.</p>
+      </section>
+
+      <section class="dc-panel" aria-label="KDP 300 DPI image resolution calculator">
+        <div class="dc-presets" aria-label="Quick presets">
+          <button type="button" class="dc-chip" data-dc-preset="ai-1024">1024×1024 on 8.5×8.5 Bleed (117 DPI)</button>
+          <button type="button" class="dc-chip" data-dc-preset="sq-300">2588×2625 on 8.5×8.5 Bleed (300 DPI)</button>
+          <button type="button" class="dc-chip" data-dc-preset="color-300">2588×3375 on 8.5×11 Bleed (300 DPI)</button>
+          <button type="button" class="dc-chip" data-dc-preset="trade-300">1800×2700 on 6×9 No Bleed (300 DPI)</button>
+          <button type="button" class="dc-chip" data-dc-preset="port-246">2000×3000 on 8×10 Bleed (246 DPI)</button>
+        </div>
+
+        <div class="dc-form">
+          <label class="dc-field">
+            Target KDP trim / printed size
+            <select id="dc-trim">
+              <option value="8.5x8.5">8.5″ × 8.5″ (Square Picture Book)</option>
+              <option value="8.5x11">8.5″ × 11″ (Coloring / Activity)</option>
+              <option value="6x9">6″ × 9″ (Trade · Default US)</option>
+              <option value="8x10">8″ × 10″ (Portrait)</option>
+              <option value="5x8">5″ × 8″</option>
+              <option value="5.06x7.81">5.06″ × 7.81″</option>
+              <option value="5.25x8">5.25″ × 8″</option>
+              <option value="5.5x8.5">5.5″ × 8.5″ (Digest)</option>
+              <option value="6.14x9.21">6.14″ × 9.21″ (Royal)</option>
+              <option value="6.69x9.61">6.69″ × 9.61″</option>
+              <option value="7x10">7″ × 10″ (Workbook)</option>
+              <option value="7.44x9.69">7.44″ × 9.69″</option>
+              <option value="7.5x9.25">7.5″ × 9.25″</option>
+              <option value="8.25x6">8.25″ × 6″ (Landscape)</option>
+              <option value="8.25x8.25">8.25″ × 8.25″</option>
+              <option value="8.27x11.69">8.27″ × 11.69″ (A4)</option>
+              <option value="custom">Custom placed print size (0.5–24″)</option>
+            </select>
+          </label>
+
+          <label class="dc-field">
+            Interior bleed setting
+            <select id="dc-bleed">
+              <option value="yes">With bleed (+0.125″ W / +0.25″ H)</option>
+              <option value="no">No bleed (exact trim / placed size)</option>
+            </select>
+          </label>
+
+          <label class="dc-field">
+            Image pixel width (px)
+            <input id="dc-px-w" type="number" min="1" step="1" value="1024" />
+          </label>
+
+          <label class="dc-field">
+            Image pixel height (px)
+            <input id="dc-px-h" type="number" min="1" step="1" value="1024" />
+          </label>
+        </div>
+
+        <div id="dc-custom-row" class="dc-custom-row" hidden>
+          <label class="dc-field">
+            Custom printed width (0.5–24 inches)
+            <input id="dc-custom-w" type="number" min="0.5" max="24" step="0.01" value="4" />
+          </label>
+          <label class="dc-field">
+            Custom printed height (0.5–24 inches)
+            <input id="dc-custom-h" type="number" min="0.5" max="24" step="0.01" value="6" />
+          </label>
+        </div>
+
+        <div class="dc-upload">
+          <label class="dc-upload-label">
+            <span>Inspect a local image file:</span>
+            <input id="dc-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+          </label>
+          <span class="dc-upload-status" id="dc-file-status">Optional: choose a local PNG/JPG/WebP to read its exact pixels in-browser (never uploaded).</span>
+        </div>
+
+        <div id="dc-alert" class="dc-alert" role="status" hidden></div>
+
+        <div class="dc-results">
+          <div class="dc-card is-primary">
+            <div class="dc-kicker">Effective Print DPI (Min of Both Axes)</div>
+            <div class="dc-val" id="dc-out-dpi">117.0 DPI</div>
+            <div class="dc-sub" id="dc-out-dpi-sub">Horizontal: 118.72 DPI · Vertical: 117.03 DPI (effective = min of axes on 8.625″ × 8.75″)</div>
+          </div>
+
+          <div class="dc-card is-primary">
+            <div class="dc-kicker">KDP Resolution Band</div>
+            <div class="dc-val" id="dc-out-verdict">Low resolution (&lt;200)</div>
+            <div class="dc-sub" id="dc-out-verdict-sub">Official KDP low-resolution zone (&lt;200 DPI). Start from higher-pixel art or print smaller.</div>
+          </div>
+
+          <div class="dc-card">
+            <div class="dc-kicker">300 DPI Target Canvas Pixels (Ceil)</div>
+            <div class="dc-val-row">
+              <div class="dc-val" id="dc-out-target">2588 × 2625 px</div>
+              <button type="button" class="dc-mini-btn" id="dc-copy-target">Copy target px</button>
+            </div>
+            <div class="dc-sub" id="dc-out-target-sub">300 DPI target (rounded up) for 8.625″ × 8.75″ (219.08 × 222.25 mm). Manga/comic 600 DPI: 5175 × 5250 px.</div>
+          </div>
+
+          <div class="dc-card">
+            <div class="dc-kicker">Max Print Size at 300 DPI</div>
+            <div class="dc-val" id="dc-out-max">3.41″ × 3.41″</div>
+            <div class="dc-sub" id="dc-out-max-sub">86.70 × 86.70 mm maximum print size at 300 DPI without upscaling</div>
+          </div>
+        </div>
+
+        <div id="dc-gauge-wrap" class="dc-gauge-box"></div>
+
+        <div class="cta-row" style="margin-top:18px;">
+          <a class="btn-primary" id="dc-wb-link" data-base="%BASE_URL%" href="%BASE_URL%?trim=square&view=right&bleed=1#workbench">Inspect 8.5×8.5 Page Overlay &amp; Download 300 DPI PNG in Workbench →</a>
+          <a class="btn-secondary" href="%BASE_URL%guides/kdp-300-dpi/">Read Full 300 DPI Guide</a>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>300 DPI target pixels for common KDP paperback trims</h2>
+        <p>Every full-bleed width ends in <code>.5 px</code> at 300 DPI (<code>+0.125″ × 300 = +37.5 px</code>), so always round <strong>up</strong> to the next whole pixel — rounding down drops effective resolution slightly below 300 DPI (for example, <code>2587 × 2625 px</code> on <code>8.625″ × 8.75″</code> is <code>299.94 DPI</code>).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Trim Size</th>
+                <th>No Bleed (300 DPI px)</th>
+                <th>Full-Bleed Page (in)</th>
+                <th>Full Bleed (300 DPI px, ceil)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>5″ × 8″</td><td><code>1500 × 2400</code></td><td>5.125″ × 8.25″</td><td><code>1538 × 2475</code></td></tr>
+              <tr><td>5.5″ × 8.5″</td><td><code>1650 × 2550</code></td><td>5.625″ × 8.75″</td><td><code>1688 × 2625</code></td></tr>
+              <tr><td>6″ × 9″</td><td><code>1800 × 2700</code></td><td>6.125″ × 9.25″</td><td><code>1838 × 2775</code></td></tr>
+              <tr><td>7″ × 10″</td><td><code>2100 × 3000</code></td><td>7.125″ × 10.25″</td><td><code>2138 × 3075</code></td></tr>
+              <tr><td>8″ × 10″</td><td><code>2400 × 3000</code></td><td>8.125″ × 10.25″</td><td><code>2438 × 3075</code></td></tr>
+              <tr><td>8.5″ × 8.5″</td><td><code>2550 × 2550</code></td><td>8.625″ × 8.75″</td><td><code>2588 × 2625</code></td></tr>
+              <tr><td>8.5″ × 11″</td><td><code>2550 × 3300</code></td><td>8.625″ × 11.25″</td><td><code>2588 × 3375</code></td></tr>
+              <tr><td>8.27″ × 11.69″ (A4)</td><td><code>2481 × 3507</code></td><td>8.395″ × 11.94″</td><td><code>2519 × 3582</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:13.5px;color:#495d54;"><strong>File size limits (G202169030 / G202145060 / G201953020):</strong> KDP’s hard upload limit is <strong>650 MB</strong> for both manuscripts and covers; KDP recommends keeping covers at <strong>40 MB or less</strong> so printing does not slow down. Need full-wrap cover pixels? Use our <a href="%BASE_URL%spine-calculator/">KDP Spine &amp; Cover Size Calculator</a>.</p>
+      </section>
+
+      <section class="section">
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What is effective print DPI, and how is it calculated?</summary>
+            <p>Effective print DPI is the number of real pixels in an image divided by the size in inches at which it is printed on the page. For example, a 1200 x 1800 pixel image printed at 4 x 6 in has 300 DPI. For a full-page image, calculate both directions and use the smaller result: effective DPI = min(pixel width / printed width in inches, pixel height / printed height in inches). The recommended minimum is 300 DPI, and any image below 200 DPI is classed as low resolution.</p>
+          </details>
+          <details>
+            <summary>Why can an image say 300 DPI but still look blurry or pixelated?</summary>
+            <p>The DPI value stored in an image file is only a label. Changing it on your computer may display a higher DPI reading but does not add any pixels, so it does not increase the real quality of the image. Blurriness usually means the DPI label was manually altered, the image was enlarged after it was placed (enlarging lowers the resolution), or the image was out of focus to begin with. Use the real pixel dimensions at the printed size, start from higher-pixel artwork, or print the image smaller.</p>
+          </details>
+          <details>
+            <summary>How many pixels do I need for 300 DPI on common trim sizes?</summary>
+            <p>Multiply the printed size in inches by 300 and round up to a whole pixel. No bleed: 6 x 9 in needs 1800 x 2700 px, 8.5 x 8.5 in needs 2550 x 2550 px, 8.5 x 11 in needs 2550 x 3300 px, and 8 x 10 in needs 2400 x 3000 px. With bleed, the page is 0.125 in wider and 0.25 in taller, so a full-bleed page needs 1838 x 2775 px for 6 x 9 in (6.125 x 9.25 in), 2588 x 2625 px for 8.5 x 8.5 in (8.625 x 8.75 in), 2588 x 3375 px for 8.5 x 11 in (8.625 x 11.25 in), and 2438 x 3075 px for 8 x 10 in (8.125 x 10.25 in).</p>
+          </details>
+          <details>
+            <summary>What do the 200, 300 and 600 DPI thresholds mean, and are my images uploaded?</summary>
+            <p>300 DPI is the recommended minimum for images. Below 200 DPI is defined as low resolution, and 200 to just under 300 DPI is below the recommendation but not in that low-resolution definition. There is no set maximum DPI, but very high resolutions can make files time out during processing, and a maximum of 600 DPI is recommended to help keep the file under the 650 MB upload limit. Separately, at least 600 DPI is advised for manga and comic titles to avoid moire patterns; that is not a general rule for every book. This calculator reads your image files locally in your browser; they are not uploaded to any server.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI Guide</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./dpi-calculator.ts"></script>
+</body>
+</html>

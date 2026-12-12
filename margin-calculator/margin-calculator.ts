@@ -170,9 +170,9 @@ function renderSpreadSvg(r: MarginResult) {
       <text x="${(leftLiveX + liveW / 2).toFixed(1)}" y="${(leftLiveY + liveH / 2 + 11).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#52655c">Live ${fmtIn(r.liveWIn)}″ × ${fmtIn(r.liveHIn)}″</text>
       <text x="${(rightLiveX + liveW / 2).toFixed(1)}" y="${(rightLiveY + liveH / 2 - 5).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#193c32">RIGHT (ODD)</text>
       <text x="${(rightLiveX + liveW / 2).toFixed(1)}" y="${(rightLiveY + liveH / 2 + 11).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#52655c">Live ${fmtIn(r.liveWIn)}″ × ${fmtIn(r.liveHIn)}″</text>
-      <text x="${foldX.toFixed(1)}" y="${(y0 - 14).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#193c32">Inside Gutter: ${fmtIn(r.gutterIn)}″ (${fmtMm(r.gutterMm)} mm) each side</text>
-      <text x="${(vbW / 2).toFixed(1)}" y="${(y0 + pageH + 24).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#193c32">Single PDF page: ${fmtIn(r.pageWIn)}″ × ${fmtIn(r.pageHIn)}″ (${r.canvasWPx} × ${r.canvasHPx} px @ 300 DPI) · Top/Bottom/Outside ≥ ${fmtIn(r.outsideIn)}″${r.bleed ? ' · Dashed red = 3-side outer bleed' : ''}</text>
+      <text x="${foldX.toFixed(1)}" y="${(y0 - 14).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#193c32">Inside Gutter: ${fmtIn(r.gutterIn)}″ (KDP ${r.gutterKdpMm} mm) each side</text>
     </svg>
+    <p class="mc-svg-cap">Single PDF page: <strong>${fmtIn(r.pageWIn)}″ × ${fmtIn(r.pageHIn)}″</strong> (${r.canvasWPx} × ${r.canvasHPx} px @ 300 DPI) · Top/Bottom/Outside ≥ <strong>${fmtIn(r.outsideIn)}″</strong> (KDP table ${r.outsideKdpMm} mm; exact ${fmtMm(r.outsideMm)} mm)${r.bleed ? ' · Dashed red = 3-side outer bleed (+0.125″ W / +0.25″ H)' : ''} · Dashed amber = live safe area.</p>
   `
 }
 
@@ -241,13 +241,13 @@ function render() {
   lastCopyText = `${r.canvasWPx} x ${r.canvasHPx} px`
   copyPxBtn.disabled = false
 
-  outGutter.textContent = `${fmtIn(r.gutterIn)}″ (${fmtMm(r.gutterMm)} mm)`
-  outGutterSub.textContent = `Minimum inside binding margin for ${r.bracketMin}–${r.bracketMax} pages. Mirror Margins ON → Inside = ${fmtIn(r.gutterIn)}″, Gutter field = 0.`
+  outGutter.textContent = `${fmtIn(r.gutterIn)}″ (KDP ${r.gutterKdpMm} mm)`
+  outGutterSub.textContent = `Exact inch conversion: ${fmtMm(r.gutterMm)} mm (use KDP’s ${r.gutterKdpMm} mm minimum if entering mm). ${r.bracketMin}–${r.bracketMax}p bracket · Mirror Margins ON → Inside = ${fmtIn(r.gutterIn)}″, Gutter = 0.`
 
-  outOutside.textContent = `≥ ${fmtIn(r.outsideIn)}″ (${fmtMm(r.outsideMm)} mm)`
+  outOutside.textContent = `≥ ${fmtIn(r.outsideIn)}″ (KDP ${r.outsideKdpMm} mm)`
   outOutsideSub.textContent = r.bleed
-    ? 'Minimum top, bottom & outside margin measured from bleed PDF page edge (= 0.125″ bleed + 0.25″ safe inside trim).'
-    : 'Minimum top, bottom & outside margin for no-bleed interiors.'
+    ? `Exact conversion: ${fmtMm(r.outsideMm)} mm (use KDP’s ${r.outsideKdpMm} mm in mm apps). Measured from bleed PDF edge (= 0.125″ bleed + 0.25″ safe inside trim).`
+    : `Exact conversion: ${fmtMm(r.outsideMm)} mm (use KDP’s ${r.outsideKdpMm} mm in mm apps) for no-bleed interiors.`
 
   outLive.textContent = `${fmtIn(r.liveWIn)}″ × ${fmtIn(r.liveHIn)}″`
   outLiveSub.textContent = `${fmtMm(r.liveWMm)} × ${fmtMm(r.liveHMm)} mm · ${r.liveWPxExact.toFixed(1).replace(/\.0$/, '')} × ${r.liveHPxExact.toFixed(1).replace(/\.0$/, '')} px @ 300 DPI safe area`

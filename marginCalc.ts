@@ -26,22 +26,24 @@ export const HARDCOVER_TRIMS: readonly HardcoverTrimOption[] = [
 ] as const
 
 export const GUTTER_BRACKETS = [
-  { min: 24, max: 150, gutterIn: 0.375 },
-  { min: 151, max: 300, gutterIn: 0.5 },
-  { min: 301, max: 500, gutterIn: 0.625 },
-  { min: 501, max: 700, gutterIn: 0.75 },
-  { min: 701, max: 828, gutterIn: 0.875 },
+  { min: 24, max: 150, gutterIn: 0.375, kdpMm: 9.6 },
+  { min: 151, max: 300, gutterIn: 0.5, kdpMm: 12.7 },
+  { min: 301, max: 500, gutterIn: 0.625, kdpMm: 15.9 },
+  { min: 501, max: 700, gutterIn: 0.75, kdpMm: 19.1 },
+  { min: 701, max: 828, gutterIn: 0.875, kdpMm: 22.3 },
 ] as const
 
 export const INTERIOR_BLEED_W_IN = 0.125
 export const INTERIOR_BLEED_H_IN = 0.25
 export const OUTSIDE_NO_BLEED_IN = 0.25
 export const OUTSIDE_BLEED_IN = 0.375
+export const OUTSIDE_NO_BLEED_KDP_MM = 6.4
+export const OUTSIDE_BLEED_KDP_MM = 9.6
 
-export function gutterForPages(pages: number): { gutterIn: number; bracketMin: number; bracketMax: number } | null {
+export function gutterForPages(pages: number): { gutterIn: number; kdpMm: number; bracketMin: number; bracketMax: number } | null {
   if (!Number.isInteger(pages)) return null
   const b = GUTTER_BRACKETS.find((row) => pages >= row.min && pages <= row.max)
-  return b ? { gutterIn: b.gutterIn, bracketMin: b.min, bracketMax: b.max } : null
+  return b ? { gutterIn: b.gutterIn, kdpMm: b.kdpMm, bracketMin: b.min, bracketMax: b.max } : null
 }
 
 export function marginPageLimits(
@@ -75,10 +77,12 @@ export interface MarginResult {
   canvasHPx: number
   gutterIn: number
   gutterMm: number
+  gutterKdpMm: number
   bracketMin: number
   bracketMax: number
   outsideIn: number
   outsideMm: number
+  outsideKdpMm: number
   liveWIn: number
   liveHIn: number
   liveWMm: number
@@ -138,10 +142,12 @@ export function calculateInteriorMargins(
     canvasHPx: Math.ceil(pageHPxExact - 1e-9),
     gutterIn: g.gutterIn,
     gutterMm: g.gutterIn * MM_PER_IN,
+    gutterKdpMm: g.kdpMm,
     bracketMin: g.bracketMin,
     bracketMax: g.bracketMax,
     outsideIn,
     outsideMm: outsideIn * MM_PER_IN,
+    outsideKdpMm: bleed ? OUTSIDE_BLEED_KDP_MM : OUTSIDE_NO_BLEED_KDP_MM,
     liveWIn,
     liveHIn,
     liveWMm: liveWIn * MM_PER_IN,
