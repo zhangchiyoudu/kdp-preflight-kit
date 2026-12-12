@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP 7 Backend Keywords, Title Limit (&lt;200 Chars) &amp; Book Description HTML Guide | The Proof Desk</title>
+  <meta name="description" content="Official Amazon KDP metadata rules (G201097560, G201298500, G201189630): Title + Subtitle under 200 characters (max 199), 7 backend keyword boxes (50 chars each), prohibited terms, and the exact 4,000-character Book Description HTML tag allowlist." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-7-keywords-title-description-html/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP 7 Keywords, Title Limit (&lt;200 Chars) &amp; Book Description HTML Rules" />
+  <meta property="og:description" content="Avoid KDP metadata rejections and wasted keyword slots: exact 199-char Title+Subtitle cap, 7×50 keyword deduplication, and the exact allowlist of supported KDP HTML tags." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-7-keywords-title-description-html/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and calculators" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP 7 Backend Keywords, Title Limit (<200 Chars) & Book Description HTML Guide",
+        "description": "Official Amazon KDP metadata guide covering the <200-character Title + Subtitle limit, >60-character title scannability tip, 7×50 backend keyword rules, prohibited claims, and the exact 4,000-character Book Description HTML allowlist.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-7-keywords-title-description-html/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP 7 Keywords, Title & HTML Guide", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-7-keywords-title-description-html/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is the maximum character limit for an Amazon KDP Title and Subtitle?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP Help (G201097560) requires your combined Title + Subtitle to be fewer than 200 characters (maximum 199 characters combined). KDP Help (G201298500) also advises keeping the main title concise, noting readers are more likely to skim past titles longer than 60 characters."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Should I repeat words from my title or use commas and quotes in the 7 KDP keyword boxes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Amazon already indexes words from your Title, Subtitle, Series, and Author fields, so repeating them in any of the 7 backend keyword boxes (50 characters each) wastes space. Separate words with spaces instead of punctuation, avoid quotation marks, and never repeat the same word across two boxes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which HTML tags are allowed in an Amazon KDP Book Description, and do tags count toward the 4,000-character limit?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP Help (G201189630) supports only <p>, <br>, <b>, <i>, <h4>, <h5>, <h6>, <ol>, <ul>, and <li> with no attributes. Heading tags <h1>–<h3>, empty angle brackets <>, links, and inline styles are not allowed. HTML tags count toward the 4,000-character cap — for example, <b>test</b> counts as 11 characters."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What prohibited terms can trigger a KDP metadata rejection or suppression?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP Help (G201097560 and G201298500) prohibits promotional or unverifiable claims such as 'free', 'bestseller', '#1', 'on sale', 'discount', 'limited time', and 'new release', as well as trademarked terms like 'Amazon', 'Kindle', 'KDP', or competing authors' names in your keywords or title."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%keyword-counter/">Keyword Checker</a>
+        <a href="%BASE_URL%rejection-decoder/">Error Decoder</a>
+        <a href="%BASE_URL%guides/kdp-low-content-books/">Low-Content</a>
+        <a class="nav-tools" href="%BASE_URL%tools/">All 12 Tools</a>
+        <a class="nav-cta" href="%BASE_URL%keyword-counter/">Audit Keywords &amp; HTML →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP 7 Keywords, Title &amp; HTML Guide</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP Metadata, Discoverability &amp; Description HTML Reference</p>
+      <h1>KDP 7 Backend Keywords, Title Limit (&lt;200 Chars) &amp; Book Description HTML Rules</h1>
+      <p class="lead">Metadata errors cause silent search suppression and avoidable KDP rejections even when your PDF passes Print Previewer. Follow KDP’s exact <strong>&lt;200-character</strong> Title+Subtitle cap, deduplicate all <strong>7 × 50-character</strong> keyword boxes, and stick strictly to KDP’s <strong>10 allowlisted HTML tags</strong> inside your <strong>4,000-character</strong> description.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%keyword-counter/">Open Interactive 7-Keyword &amp; HTML Checker →</a>
+        <a class="btn-secondary" href="%BASE_URL%rejection-decoder/">KDP Rejection Email Decoder</a>
+        <a class="btn-secondary" href="%BASE_URL%tools/">All 12 Free KDP Tools</a>
+      </div>
+      <p class="privacy-note">Source: Amazon KDP Help — <a href="https://kdp.amazon.com/en_US/help/topic/G201097560" target="_blank" rel="noreferrer">Book Details (G201097560) ↗</a>, <a href="https://kdp.amazon.com/en_US/help/topic/G201298500" target="_blank" rel="noreferrer">Keywords (G201298500) ↗</a> &amp; <a href="https://kdp.amazon.com/en_US/help/topic/G201189630" target="_blank" rel="noreferrer">Book Description HTML (G201189630) ↗</a>. Not affiliated with Amazon or KDP.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="limits">
+        <h2 id="limits">1. Official KDP Character Limits &amp; Rules Summary</h2>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>KDP Metadata Field</th>
+                <th>Official Limit</th>
+                <th>Common Mistake That Fails Review or Wastes Reach</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Title + Subtitle</strong></td>
+                <td><code>&lt; 200 chars</code> combined (max <code>199</code>)</td>
+                <td>Hitting 200+ chars, stuffing generic words ("notebook journal planner"), or adding HTML tags</td>
+              </tr>
+              <tr>
+                <td><strong>Main Title Length Tip</strong></td>
+                <td>Keep <code>≤ 60 chars</code> (KDP tip)</td>
+                <td>Long titles get truncated on mobile search cards and skimmed past by buyers</td>
+              </tr>
+              <tr>
+                <td><strong>7 Backend Keyword Boxes</strong></td>
+                <td><code>7 × 50 chars</code> (<code>350</code> total)</td>
+                <td>Repeating title words, duplicating words within or across boxes, wrapping phrases in quotes</td>
+              </tr>
+              <tr>
+                <td><strong>Book Description</strong></td>
+                <td><code>≤ 4,000 chars</code> <strong>incl. HTML tags</strong></td>
+                <td>Using <code>&lt;h1&gt;–&lt;h3&gt;</code>, empty <code>&lt;&gt;</code>, attributes (<code>class/style/href</code>), or unclosed <code>&lt;b&gt;</code> tags</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <p><strong>Non-ASCII / CJK Byte Note:</strong> For English books, 1 character = 1 UTF-8 byte, so 50 characters = 50 bytes. For Japanese, Chinese, Korean, or accented European scripts, each character takes 2–3 UTF-8 bytes — keep an eye on both character count and byte length when filling KDP’s 7 keyword fields.</p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="keywords">
+        <h2 id="keywords">2. How to Fill All 7 Backend Keyword Boxes Without Wasting a Single Slot</h2>
+        <ul>
+          <li><strong>Never repeat Title or Subtitle words:</strong> Amazon’s search engine automatically combines words from your Title, Subtitle, Series, and all 7 keyword slots. Putting <em>morning habits</em> in Box 1 when your title is already <em>Quiet Morning Habits</em> burns 14 characters for zero gain.</li>
+          <li><strong>Never repeat a word inside one box or across two boxes:</strong> Putting <code>garden garden</code> in Box 1 or repeating <code>cozy</code> in Box 1 and Box 5 gives no ranking boost. Replace duplicates with distinct reader-intent phrases (setting, character archetype, problem solved, occasion, age group).</li>
+          <li><strong>Skip quotation marks and filler punctuation:</strong> Quotation marks force exact-phrase matching and block flexible word combinations. Use plain spaces between words.</li>
+          <li><strong>Avoid prohibited claims and trademarks (<code>G201298500</code>):</strong> Never put <code>free</code>, <code>bestseller</code>, <code>#1</code>, <code>on sale</code>, <code>discount</code>, <code>limited time</code>, <code>new release</code>, <code>Amazon</code>, <code>Kindle</code>, <code>KDP</code>, or another author’s name or book title into your keyword boxes.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="html">
+        <h2 id="html">3. Supported KDP Book Description HTML Tags (Exact Allowlist)</h2>
+        <p>KDP Bookshelf strips or breaks unsupported HTML. Only the <strong>10 tags</strong> below are officially supported (<code>G201189630</code>), with <strong>zero attributes</strong> (no <code>style</code>, <code>class</code>, <code>href</code>, or event handlers), and every tag character counts toward your 4,000-character budget (e.g., <code>&lt;b&gt;test&lt;/b&gt;</code> = <strong>11 characters</strong>):</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Allowed Tag</th>
+                <th>Purpose</th>
+                <th>Watch Out For</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>&lt;h4&gt;</code>, <code>&lt;h5&gt;</code>, <code>&lt;h6&gt;</code></td>
+                <td>Section subheadings</td>
+                <td><code>&lt;h1&gt;</code>, <code>&lt;h2&gt;</code>, and <code>&lt;h3&gt;</code> are <strong>not allowed</strong> on KDP</td>
+              </tr>
+              <tr>
+                <td><code>&lt;p&gt;...&lt;/p&gt;</code>, <code>&lt;br&gt;</code></td>
+                <td>Paragraphs and line breaks</td>
+                <td>Close every <code>&lt;p&gt;</code>; <code>&lt;br&gt;</code> needs no closing tag</td>
+              </tr>
+              <tr>
+                <td><code>&lt;b&gt;...&lt;/b&gt;</code>, <code>&lt;i&gt;...&lt;/i&gt;</code></td>
+                <td>Bold and italic emphasis</td>
+                <td>Unclosed <code>&lt;b&gt;</code> bolds the entire rest of your blurb</td>
+              </tr>
+              <tr>
+                <td><code>&lt;ul&gt;</code>, <code>&lt;ol&gt;</code>, <code>&lt;li&gt;</code></td>
+                <td>Bulleted and numbered lists</td>
+                <td>Every <code>&lt;li&gt;</code> must live inside a <code>&lt;ul&gt;</code> or <code>&lt;ol&gt;</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Never leave empty angle brackets <code>&lt;&gt;</code>:</strong> KDP Help explicitly warns that empty <code>&lt;&gt;</code> sequences trigger invisible rendering glitches on Amazon retail pages. Escape literal angle brackets as <code>&amp;lt;</code> and <code>&amp;gt;</code>.</p>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">4. Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What is the maximum character limit for an Amazon KDP Title and Subtitle?</summary>
+            <p>KDP Help (G201097560) requires your combined Title + Subtitle to be fewer than 200 characters (maximum 199 characters combined). KDP Help (G201298500) also advises keeping the main title concise, noting readers are more likely to skim past titles longer than 60 characters.</p>
+          </details>
+          <details>
+            <summary>Should I repeat words from my title or use commas and quotes in the 7 KDP keyword boxes?</summary>
+            <p>No. Amazon already indexes words from your Title, Subtitle, Series, and Author fields, so repeating them in any of the 7 backend keyword boxes (50 characters each) wastes space. Separate words with spaces instead of punctuation, avoid quotation marks, and never repeat the same word across two boxes.</p>
+          </details>
+          <details>
+            <summary>Which HTML tags are allowed in an Amazon KDP Book Description, and do tags count toward the 4,000-character limit?</summary>
+            <p>KDP Help (G201189630) supports only &lt;p&gt;, &lt;br&gt;, &lt;b&gt;, &lt;i&gt;, &lt;h4&gt;, &lt;h5&gt;, &lt;h6&gt;, &lt;ol&gt;, &lt;ul&gt;, and &lt;li&gt; with no attributes. Heading tags &lt;h1&gt;–&lt;h3&gt;, empty angle brackets &lt;&gt;, links, and inline styles are not allowed. HTML tags count toward the 4,000-character cap — for example, &lt;b&gt;test&lt;/b&gt; counts as 11 characters.</p>
+          </details>
+          <details>
+            <summary>What prohibited terms can trigger a KDP metadata rejection or suppression?</summary>
+            <p>KDP Help (G201097560 and G201298500) prohibits promotional or unverifiable claims such as 'free', 'bestseller', '#1', 'on sale', 'discount', 'limited time', and 'new release', as well as trademarked terms like 'Amazon', 'Kindle', 'KDP', or competing authors' names in your keywords or title.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="tool-bridge" aria-label="Companion interactive KDP tool">
+        <p class="tool-bridge-kicker">Interactive Companion Checker · 100% Browser-Only</p>
+        <h2>Audit Your Title, All 7 Keyword Boxes &amp; 4,000-Char HTML Live</h2>
+        <p>Catch duplicate words across Title, Subtitle, and all 7 boxes (Unicode &amp; CJK supported), scan prohibited terms, validate KDP HTML tags, and preview your formatted blurb with 0 uploads.</p>
+        <div class="tool-bridge-actions">
+          <a class="tool-bridge-primary" href="%BASE_URL%keyword-counter/">Open 7-Keyword &amp; HTML Checker →</a>
+          <a class="tool-bridge-secondary" href="%BASE_URL%rejection-decoder/">KDP Rejection Email Decoder</a>
+          <a class="tool-bridge-secondary" href="%BASE_URL%tools/">Browse All 12 Free Tools</a>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%keyword-counter/">
+            <span>Free Interactive Tool</span>
+            <strong>KDP 7-Keyword Counter, Title Limit &amp; Book Description HTML Checker</strong>
+            <p>Instant &lt;200-char Title+Subtitle counter, 7×50 Unicode duplicate scanner, and XSS-safe 4,000-char HTML preview with 1-click copy.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-ebook-royalty-70-vs-35-2026/">
+            <span>2026 Pricing</span>
+            <strong>KDP eBook Royalty 70% vs 35% (2026)</strong>
+            <p>July 7, 2026 $2.99–$12.99 70% band, per-MB delivery fees, and exact crossover chart.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-low-content-books/">
+            <span>Metadata Rules</span>
+            <strong>KDP Low-Content Books Rules</strong>
+            <p>Avoid title keyword stuffing, check the low-content checkbox, and understand ISBN rules.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-print-previewer-errors/">
+            <span>Troubleshooting</span>
+            <strong>Print Previewer Errors Guide</strong>
+            <p>Fix file rejections before publishing alongside clean KDP Bookshelf metadata.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%checklist/">
+            <span>Pre-Upload</span>
+            <strong>15-Point Printable KDP Checklist</strong>
+            <p>One-page A4 / US Letter pre-submission checklist for print and Kindle books.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%keyword-counter/">Keyword &amp; HTML Checker</a>
+      <a href="%BASE_URL%tools/">All 12 Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty Calculator</a>
+      <a href="%BASE_URL%rejection-decoder/">Rejection Decoder</a>
+      <a href="%BASE_URL%guides/kdp-ebook-royalty-70-vs-35-2026/">eBook Royalty 2026 Guide</a>
+      <a href="%BASE_URL%guides/kdp-low-content-books/">Low-Content Books</a>
+      <a href="%BASE_URL%guides/kdp-print-previewer-errors/">Print Previewer Errors</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+    </div>
+  </footer>
+</body>
+</html>

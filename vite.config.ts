@@ -34,6 +34,8 @@ export default defineConfig({
         kdpPrintPreviewerErrors: fromRoot('./guides/kdp-print-previewer-errors/index.html'),
         kdpTrimSizesChart: fromRoot('./guides/kdp-trim-sizes-chart/index.html'),
         kdpColoringBookFormatting: fromRoot('./guides/kdp-coloring-book-formatting/index.html'),
+        kdpEbookRoyalty2026: fromRoot('./guides/kdp-ebook-royalty-70-vs-35-2026/index.html'),
+        kdp7KeywordsHtml: fromRoot('./guides/kdp-7-keywords-title-description-html/index.html'),
         checklist: fromRoot('./checklist/index.html'),
         calculator: fromRoot('./calculator/index.html'),
         spineCalculator: fromRoot('./spine-calculator/index.html'),
