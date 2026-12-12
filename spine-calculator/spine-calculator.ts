@@ -267,4 +267,29 @@ for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>('[data
   })
 }
 
+function applyUrlParams() {
+  const sp = new URLSearchParams(window.location.search)
+  const qTrim = sp.get('trim')?.trim() || ''
+  const qPaper = sp.get('paper')?.trim() || ''
+  const qPages = sp.get('pages')?.trim() || ''
+  if (!qTrim && !qPaper && !qPages) return
+
+  const validTrim = PAPERBACK_TRIMS.some((t) => t.id === qTrim) ? qTrim : null
+  const validPaper = Object.prototype.hasOwnProperty.call(SPINE_PAPERS, qPaper) ? (qPaper as SpinePaperId) : null
+  const nextTrim = validTrim ?? trimSelect.value
+  const nextPaper = validPaper ?? (paperSelect.value as SpinePaperId)
+  const limits = pageLimitsForTrim(nextTrim, nextPaper)
+  if (!limits) return
+
+  if (validTrim) trimSelect.value = validTrim
+  if (validPaper) paperSelect.value = validPaper
+  if (/^\d+$/.test(qPages) && qPages.length <= 4) {
+    const n = Number(qPages)
+    if (Number.isInteger(n) && n >= limits.min && n <= limits.max) {
+      pagesInput.value = String(n)
+    }
+  }
+}
+
+applyUrlParams()
 render()

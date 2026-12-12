@@ -295,7 +295,8 @@ function render() {
       res.paper === 'groundwood'
         ? 'Workbench cover presets do not include Groundwood paper — use the Spine Calculator for exact Groundwood (0.00235″/p) full-wrap cover math.'
         : `Workbench cover presets cover 6 flagship trims; use the Spine Calculator for exact ${res.trim.label} (${res.kdpPrintedPages}p) full-wrap cover math.`
-    setWbEnabled(`${baseUrl}spine-calculator/`, `Open Spine Calculator (${res.trim.shortLabel}″) →`, reason)
+    const spineHref = `${baseUrl}spine-calculator/?trim=${encodeURIComponent(res.trim.id)}&paper=${encodeURIComponent(res.paper)}&pages=${res.kdpPrintedPages}`
+    setWbEnabled(spineHref, `Open Spine Calculator (${res.trim.shortLabel}″ · ${res.kdpPrintedPages}p) →`, reason)
   }
 
   lastSummaryText = [
