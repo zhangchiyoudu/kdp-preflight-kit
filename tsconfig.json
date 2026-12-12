@@ -19,6 +19,12 @@
   },
   "include": [
     "*.ts",
-    "*.tsx"
+    "*.tsx",
+    "calculator/*.ts",
+    "spine-calculator/*.ts",
+    "margin-calculator/*.ts",
+    "dpi-calculator/*.ts",
+    "rejection-decoder/*.ts",
+    "tools/*.ts"
   ]
 }

@@ -39,6 +39,7 @@ export default defineConfig({
         spineCalculator: fromRoot('./spine-calculator/index.html'),
         marginCalculator: fromRoot('./margin-calculator/index.html'),
         dpiCalculator: fromRoot('./dpi-calculator/index.html'),
+        rejectionDecoder: fromRoot('./rejection-decoder/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },

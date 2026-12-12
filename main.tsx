@@ -221,9 +221,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}dpi-calculator/`,
   },
   {
+    tag: 'Rejection Decoder',
+    title: 'KDP Rejection Email & Print Previewer Error Decoder (100% Local)',
+    desc: 'Paste any KDP rejection email or Print Previewer error locally to extract flagged pages, expected dimensions, 10-category error causes, and Canva/Word/InDesign fix steps.',
+    href: `${import.meta.env.BASE_URL}rejection-decoder/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (6 Tools + 20 Guides)',
-    desc: 'One-page directory of all 6 browser-only KDP tools (PDF Workbench, Margin, 300 DPI, Spine, Royalty, Checklist) with stage filters and searchable 20-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (7 Tools + 20 Guides)',
+    desc: 'One-page directory of all 7 browser-only KDP tools (PDF Workbench, Rejection Decoder, Margin, 300 DPI, Spine, Royalty, Checklist) with stage filters and searchable 20-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

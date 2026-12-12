@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free KDP Rejection Email &amp; Print Previewer Error Decoder (100% Local) | The Proof Desk</title>
+  <meta name="description" content="Paste any Amazon KDP rejection email or Print Previewer error locally in your browser (zero uploads) to decode bleed, gutter margin, 300 DPI, unembedded font, crop mark, spine text, barcode, and blank page errors with exact Canva/Word/InDesign fix steps." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/rejection-decoder/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free KDP Rejection Email &amp; Print Previewer Error Decoder" />
+  <meta property="og:description" content="Decode Amazon KDP rejection emails and Print Previewer errors 100% locally in your browser (never uploaded) with page-number extraction, Workbench presets, and 10 high-frequency error fixes." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/rejection-decoder/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .rd-panel {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .rd-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .rd-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .rd-chip:hover { background: #ece6d7; }
+    .rd-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .rd-label {
+      font: 700 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #193c32;
+    }
+    .rd-clear-btn {
+      appearance: none;
+      border: 1px solid #c2b8a3;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font: 600 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .rd-clear-btn[hidden] { display: none; }
+    .rd-textarea {
+      width: 100%;
+      min-height: 128px;
+      padding: 12px 14px;
+      border: 1px solid #c2b8a3;
+      border-radius: 10px;
+      background: #faf8f1;
+      color: #17231e;
+      font: 500 13.5px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      resize: vertical;
+    }
+    .rd-status {
+      margin: 12px 0 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #2f5748;
+      font-weight: 600;
+    }
+    .rd-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .rd-meta[hidden] { display: none; }
+    .rd-chip-meta {
+      font: 600 12px/1.3 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      background: #edf5f0;
+      border: 1px solid #bcd4c7;
+      color: #193c32;
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+    .rd-preset-box {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 1px solid #193c32;
+      background: #f2f8f5;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rd-preset-box[hidden] { display: none; }
+    .rd-preset-title { font-size: 13px; color: #193c32; }
+    .rd-preset-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rd-wb-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 13px;
+      border-radius: 8px;
+      background: #193c32;
+      color: #faf8f1;
+      text-decoration: none;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .rd-wb-btn:hover { background: #265245; }
+    .rd-issues {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .rd-issue-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-left: 4px solid #aa4b31;
+      border-radius: 10px;
+      padding: 15px 17px;
+    }
+    .rd-issue-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .rd-issue-head h3 {
+      margin: 0;
+      font: 700 17px/1.25 Georgia, "Times New Roman", serif;
+      color: #193c32;
+    }
+    .rd-basis {
+      font: 700 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #fff;
+      border: 1px solid #d6cebd;
+      color: #5c6e65;
+      border-radius: 999px;
+      padding: 4px 9px;
+    }
+    .rd-issue-card p {
+      margin: 6px 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #364b42;
+    }
+    .rd-issue-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .rd-link-primary {
+      display: inline-flex;
+      padding: 6px 11px;
+      border-radius: 7px;
+      background: #193c32;
+      color: #faf8f1;
+      text-decoration: none;
+      font: 600 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .rd-link-sec {
+      font: 600 12.5px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #2f5748;
+    }
+    .rd-fallback {
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13.5px;
+    }
+    .rd-recipes-wrap { margin-top: 20px; }
+    .rd-recipes-wrap[hidden] { display: none; }
+    .rd-recipes-wrap > h2 { margin-bottom: 10px; }
+    .rd-recipes { display: grid; gap: 12px; }
+    .rd-recipe-card {
+      background: #fff;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 15px 17px;
+    }
+    .rd-recipe-card h3 {
+      margin: 0 0 6px;
+      font: 700 16px/1.3 Georgia, "Times New Roman", serif;
+      color: #193c32;
+    }
+    .rd-recipe-summary { margin: 0 0 10px; font-size: 13px; color: #495d54; }
+    .rd-recipe-apps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .rd-recipe-app {
+      background: #faf8f1;
+      border: 1px solid #e4ded0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #2a3e35;
+    }
+    .rd-recipe-app ol { margin: 6px 0 0; padding-left: 18px; }
+    .rd-search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .rd-search-input {
+      flex: 1 1 250px;
+      padding: 10px 12px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 500 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .rd-count {
+      font: 600 12.5px/1.3 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #495d54;
+    }
+    .rd-index-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .rd-index-card {
+      background: #fff;
+      border: 1px solid #dcd4c3;
+      border-radius: 11px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rd-index-card[hidden] { display: none; }
+    .rd-index-ref {
+      font: 700 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #aa4b31;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .rd-index-card h3 {
+      margin: 0;
+      font: 700 16px/1.25 Georgia, "Times New Roman", serif;
+      color: #193c32;
+    }
+    .rd-index-phrase {
+      font: 600 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      background: #f5f2e8;
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: #2c433a;
+    }
+    .rd-index-card p { margin: 0; font-size: 13px; line-height: 1.45; color: #3d5248; }
+    .rd-empty {
+      margin: 12px 0 0;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13.5px;
+    }
+    .rd-empty[hidden] { display: none; }
+    @media (max-width: 760px) {
+      .rd-index-grid { grid-template-columns: 1fr; }
+      .rd-panel { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP Rejection Email & Print Previewer Error Decoder",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/rejection-decoder/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why does a KDP rejection email only list a few example page numbers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP review messages commonly list sample pages where an issue was first spotted rather than every affected page in the book. When you fix a bleed, margin, font, or resolution error on the example pages, check the entire manuscript from page 1 to the end so the same defect on later pages does not trigger a second rejection."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between Print Previewer errors and post-submission review emails?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP Print Previewer runs automated checks before you submit (flagging blocking issues such as trim or bleed size mismatches, unembedded fonts, and elements outside margins) and lets you inspect every spread. After you click Publish, KDP runs a further file and content review that can still reject issues such as spine text on books under 79 pages, leftover template placeholder text, barcode obstruction, or excessive consecutive blank pages."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why should I fix formatting errors in my source layout file instead of cropping the exported PDF?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Cropping a PDF in a PDF editor only changes the CropBox while leaving the larger MediaBox and hidden objects intact, which can still fail KDP page-size and margin checks. Changing the document dimensions, margins, or image resolution in Canva, Word, InDesign, or Affinity and exporting a clean print PDF without crop marks fixes the underlying page geometry."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my pasted KDP rejection email uploaded to any server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The decoder runs 100 percent locally in your browser using pattern matching on the text you paste. Zero bytes are sent over the network, no account is required, and nothing is stored on a server. This independent tool is not affiliated with Amazon and cannot guarantee KDP approval, so always confirm your updated files in KDP Print Previewer."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Rejection decoder navigation">
+        <a href="%BASE_URL%tools/">All Tools</a>
+        <a href="%BASE_URL%margin-calculator/">Margins</a>
+        <a href="%BASE_URL%dpi-calculator/">300 DPI</a>
+        <a href="%BASE_URL%spine-calculator/">Spine</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <a href="%BASE_URL%tools/">Free Tools</a>
+        <span>/</span>
+        <span>KDP Rejection Email &amp; Previewer Error Decoder</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">100% Browser-Only · Zero Text Uploads · 15 Common KDP Error Patterns</span>
+        <h1>Free KDP Rejection Email &amp; Print Previewer Error Decoder</h1>
+        <p class="lead">Paste a confusing Amazon KDP rejection email or Print Previewer error below to identify the root cause, extract flagged page numbers and expected dimensions, and jump straight to the matching calculator, guide, or Canva/Word/InDesign fix steps — <strong>100% locally in your browser</strong>.</p>
+      </section>
+
+      <section class="rd-panel" aria-label="KDP rejection email decoder">
+        <div class="rd-presets" aria-label="Sample KDP rejection messages">
+          <button type="button" class="rd-chip" data-rd-preset="multi">Sample: Bleed + Size + Fonts + DPI</button>
+          <button type="button" class="rd-chip" data-rd-preset="spine">Sample: Spine &lt;79p + Barcode</button>
+          <button type="button" class="rd-chip" data-rd-preset="gutter">Sample: Gutter + Outside Margin</button>
+          <button type="button" class="rd-chip" data-rd-preset="pdf-struct">Sample: Crop Marks + Locked PDF</button>
+          <button type="button" class="rd-chip" data-rd-preset="blank">Sample: Blank Pages + Placeholder</button>
+        </div>
+
+        <div class="rd-label-row">
+          <label class="rd-label" for="rd-input">Paste your KDP rejection email or Print Previewer error text</label>
+          <button id="rd-clear" class="rd-clear-btn" type="button" hidden>Clear text</button>
+        </div>
+        <textarea id="rd-input" class="rd-textarea" spellcheck="false" placeholder="Paste KDP Print Previewer or rejection email lines here (processed 100% locally, never uploaded)..."></textarea>
+
+        <p id="rd-status" class="rd-status" role="status" aria-live="polite"></p>
+        <div id="rd-meta" class="rd-meta" hidden></div>
+        <div id="rd-preset-box" class="rd-preset-box" hidden></div>
+        <div id="rd-issues" class="rd-issues"></div>
+
+        <div id="rd-recipes-wrap" class="rd-recipes-wrap" hidden>
+          <h2>Step-by-step software fix recipes</h2>
+          <div id="rd-recipes" class="rd-recipes"></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>10 High-Frequency KDP Rejection &amp; Previewer Errors (Quick Index)</h2>
+        <p>Filter the 10 most common Amazon KDP interior and cover formatting errors by keyword, symptom, or official Help topic.</p>
+        <div class="rd-search-bar">
+          <label for="rd-index-search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Filter KDP rejection categories</label>
+          <input id="rd-index-search" class="rd-search-input" type="search" placeholder="Filter 10 error types (e.g. bleed, gutter, 300 dpi, fonts, crop marks, spine, barcode, blank, cover)..." autocomplete="off" />
+          <button id="rd-index-clear" class="rd-clear-btn" type="button" hidden>Clear</button>
+          <span id="rd-index-count" class="rd-count" aria-live="polite">Showing 10 of 10 rejection categories</span>
+        </div>
+
+        <div class="rd-index-grid">
+          <article class="rd-index-card" data-rd-index-card data-rd-search="bleed trim page size 0.125 0.25 8.625 6.125 mismatch">
+            <span class="rd-index-ref">01 · G201857950 / G201834260</span>
+            <h3>Insufficient Bleed &amp; Page Size Mismatch</h3>
+            <div class="rd-index-phrase">"Insufficient bleed" / "Add 0.125 in to width and 0.25 in to height"</div>
+            <p>Full-bleed interiors must be exported 0.125″ wider and 0.25″ taller than the chosen trim size, with background art extending completely to the outer edge.</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%margin-calculator/">Margin &amp; Bleed Calculator →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="gutter inside outside margin safe zone red line text 0.375 0.875">
+            <span class="rd-index-ref">02 · GVBQ3CMEQW3W2VL6 / G201834260</span>
+            <h3>Inside Gutter &amp; Outside Safe Margin Violations</h3>
+            <div class="rd-index-phrase">"Text falls outside the margins" / "Insufficient gutter"</div>
+            <p>Keep live text and borders at least 0.25″ inside trim (0.375″ from bleed edge) and meet the 5-tier inside gutter minimum (0.375″–0.875″ by page count).</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%margin-calculator/">Margin Calculator →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-gutter-margins/">Gutter guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="dpi resolution blurry pixelated 200 300 600 image pixels">
+            <span class="rd-index-ref">03 · G202169030 / G201857950</span>
+            <h3>Low-Resolution Images (&lt;200 / &lt;300 DPI)</h3>
+            <div class="rd-index-phrase">"Image resolution is below 300 DPI" / "Low resolution (&lt;200 DPI)"</div>
+            <p>Real pixel count divided by printed inches determines sharpness — altering a file’s DPI metadata label does not add pixels. Aim for at least 300 effective DPI on both axes.</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%dpi-calculator/">300 DPI Checker →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-300-dpi/">300 DPI guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="fonts unembedded embedded subset hidden typography pdf/x">
+            <span class="rd-index-ref">04 · G202145060 / G201857950</span>
+            <h3>Unembedded or Hidden Fonts</h3>
+            <div class="rd-index-phrase">"Fonts are not embedded" / "Text shifted after upload"</div>
+            <p>Every drawn font (including invisible space or blank-line styles) must be Embedded or Embedded Subset in the exported PDF. Check fonts locally in Layer 3 of the Workbench.</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%#workbench">Audit Fonts in Workbench →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-embed-fonts/">Font guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="crop marks trim marks printer marks registration mediabox cropbox">
+            <span class="rd-index-ref">05 · G201857950 / G201834260</span>
+            <h3>Crop Marks, Trim Marks &amp; Printer Marks</h3>
+            <div class="rd-index-phrase">"Remove crop marks" / "PDF contains printer marks"</div>
+            <p>KDP prohibits all crop, bleed, registration, and color-bar marks. Export directly at exact final page dimensions with every printer-mark box unchecked.</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%#workbench">Inspect Page Boxes →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="transparency flatten layers annotations bookmarks encrypted password locked">
+            <span class="rd-index-ref">06 · G202145060 / G201857950</span>
+            <h3>Unflattened Transparencies, Layers, Annotations &amp; Locked PDFs</h3>
+            <div class="rd-index-phrase">"Flatten transparencies" / "Remove layers, comments or security"</div>
+            <p>Flatten live drop shadows and optional-content layers (e.g., PDF/X-1a), strip bookmarks/annotations/forms, and ensure the PDF has No Security encryption.</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%#workbench">Scan Structure Locally →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-flatten-pdf-transparency/">Flatten PDF guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="spine text 79 80 pages 0.0625 1.6mm fold margin">
+            <span class="rd-index-ref">07 · G201953020 / GVBQ3CMEQW3W2VL6</span>
+            <h3>Spine Text Under 79 Pages or Within 0.0625″ of Fold</h3>
+            <div class="rd-index-phrase">"Fewer than 79 pages cannot have spine text" / "Spine text too close to edge"</div>
+            <p>Paperbacks under 79 pages (80 even in cover tools) cannot carry spine text. On thicker books, keep spine type centered with at least 0.0625″ clearance on both edges.</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%spine-calculator/">Spine Calculator →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">Spine Text guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="barcode back cover 2x1.2 0.25 isbn rtl clearance">
+            <span class="rd-index-ref">08 · G201953020 / G5HDYGP4BXLX4RUW</span>
+            <h3>Back-Cover Barcode Area Obstruction</h3>
+            <div class="rd-index-phrase">"Text or images overlap the barcode area"</div>
+            <p>Leave the 2″ × 1.2″ back-cover barcode area clear (0.25″ from bottom trim and spine edge for LTR books; mirrored for RTL; shifted upward on hardcovers).</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%#workbench">Preview Cover Barcode →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-barcode-placement/">Barcode guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="blank pages consecutive 4 10 coloring book single sided">
+            <span class="rd-index-ref">09 · G201857950</span>
+            <h3>Consecutive Blank Pages Over 4 (Middle) / 10 (End)</h3>
+            <div class="rd-index-phrase">"Too many consecutive blank pages"</div>
+            <p>KDP caps blank runs at 4 consecutive blank pages at the start/middle and 10 at the end (alternating 1-blank-back coloring pages do not breach this limit).</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-page-count-requirements/">Page Count guide →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/kdp-coloring-book-formatting/">Coloring Book guide</a>
+            </div>
+          </article>
+
+          <article class="rd-index-card" data-rd-index-card data-rd-search="cover full wrap single page width height paper thickness hardcover 15mm">
+            <span class="rd-index-ref">10 · G201953020 / GDTKFJPNQCBTMRV6</span>
+            <h3>Cover Full-Wrap Size or Multi-Page Cover PDF Error</h3>
+            <div class="rd-index-phrase">"Cover size expected W x H" / "Upload a single-page cover PDF"</div>
+            <p>Covers must be a single flat PDF (back + spine + front + bleed/wrap) recalculated whenever final even page count or paper stock changes.</p>
+            <div class="rd-issue-links">
+              <a class="rd-link-sec" href="%BASE_URL%spine-calculator/">Spine &amp; Cover Calculator →</a>
+              <a class="rd-link-sec" href="%BASE_URL%guides/hardcover-cover-size/">Hardcover guide</a>
+            </div>
+          </article>
+        </div>
+        <p id="rd-index-empty" class="rd-empty" hidden>No rejection categories matched that keyword. Try terms like <strong>bleed</strong>, <strong>gutter</strong>, <strong>300 dpi</strong>, <strong>fonts</strong>, <strong>crop marks</strong>, <strong>spine</strong>, <strong>barcode</strong>, or <strong>blank</strong>.</p>
+      </section>
+
+      <section class="section">
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Why does a KDP rejection email only list a few example page numbers?</summary>
+            <p>KDP review messages commonly list sample pages where an issue was first spotted rather than every affected page in the book. When you fix a bleed, margin, font, or resolution error on the example pages, check the entire manuscript from page 1 to the end so the same defect on later pages does not trigger a second rejection.</p>
+          </details>
+          <details>
+            <summary>What is the difference between Print Previewer errors and post-submission review emails?</summary>
+            <p>KDP Print Previewer runs automated checks before you submit (flagging blocking issues such as trim or bleed size mismatches, unembedded fonts, and elements outside margins) and lets you inspect every spread. After you click Publish, KDP runs a further file and content review that can still reject issues such as spine text on books under 79 pages, leftover template placeholder text, barcode obstruction, or excessive consecutive blank pages.</p>
+          </details>
+          <details>
+            <summary>Why should I fix formatting errors in my source layout file instead of cropping the exported PDF?</summary>
+            <p>Cropping a PDF in a PDF editor only changes the CropBox while leaving the larger MediaBox and hidden objects intact, which can still fail KDP page-size and margin checks. Changing the document dimensions, margins, or image resolution in Canva, Word, InDesign, or Affinity and exporting a clean print PDF without crop marks fixes the underlying page geometry.</p>
+          </details>
+          <details>
+            <summary>Is my pasted KDP rejection email uploaded to any server?</summary>
+            <p>No. The decoder runs 100 percent locally in your browser using pattern matching on the text you paste. Zero bytes are sent over the network, no account is required, and nothing is stored on a server. This independent tool is not affiliated with Amazon and cannot guarantee KDP approval, so always confirm your updated files in KDP Print Previewer.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%tools/">All Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+      <a href="%BASE_URL%guides/kdp-print-previewer-errors/">Previewer Errors Guide</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./rejection-decoder.ts"></script>
+</body>
+</html>
