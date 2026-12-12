@@ -2,6 +2,7 @@ import { PAPERBACK_TRIMS } from '../spineCalc'
 import {
   HARDCOVER_BARCODE_TRIMS,
   calculateBarcodeZone,
+  parseStrictDecimalFraction,
   type BarcodeMode,
   type BarcodeResult,
 } from '../barcodeCalc'
@@ -30,20 +31,16 @@ const svgCap = document.getElementById('bc-svg-cap') as HTMLElement
 
 let lastCopyText = ''
 
-function parseStrictPositiveFloat(el: HTMLInputElement): number {
-  const raw = el.value.trim()
-  if (!/^\d+(\.\d+)?$/.test(raw)) return Number.NaN
-  const n = Number(raw)
-  if (!Number.isFinite(n) || n <= 0) return Number.NaN
-  return n
-}
-
 function fmt2(n: number): string {
   return (Math.round((n + 1e-9) * 100) / 100).toFixed(2)
 }
 
 function fmt3(n: number): string {
   return Number(n.toFixed(3)).toString()
+}
+
+function fmtSvgDim(exact: string): string {
+  return exact.length > 7 ? `${exact.slice(0, 6)}…` : exact
 }
 
 function populateTrims(mode: BarcodeMode, preferred?: string) {
@@ -63,6 +60,7 @@ function populateTrims(mode: BarcodeMode, preferred?: string) {
 function setAlert(msg: string, isError = false) {
   if (!msg) {
     alertBox.hidden = true
+    alertBox.className = 'bc-alert'
     alertBox.textContent = ''
     return
   }
@@ -136,7 +134,7 @@ function renderSvg(r: BarcodeResult) {
   const boxColor = r.verdict === 'invalid' ? '#b43c25' : r.verdict === 'warning' ? '#b87a10' : '#193c32'
   const cornerLabel = r.spineSide === 'right' ? 'Lower-Right Back Cover' : 'Lower-Left Back Cover (RTL)'
   const spineLabelX = spineX + spineStripPx / 2
-  const dimText = `${fmt3(r.boxWIn)}″×${fmt3(r.boxHIn)}″`
+  const dimText = `${fmtSvgDim(r.boxWExact)}″×${fmtSvgDim(r.boxHExact)}″`
   const estLabelW = dimText.length * 6.5
   const showBarsInside = boxWClamped >= estLabelW + 30 && boxHClamped >= 28
   const showTextInside = boxWClamped >= estLabelW + 10 && boxHClamped >= 20
@@ -191,30 +189,30 @@ function renderSvg(r: BarcodeResult) {
   `
 
   svgCap.textContent = isHc
-    ? `Red dashed = 15 mm (approx. 0.591″) board wrap · Gold dashed = 0.4″ (10 mm) hinge · Barcode box ${fmt3(r.boxWIn)}″×${fmt3(r.boxHIn)}″ sits ≥ ${r.bottomFromTrimIn}″ (${r.bottomFromTrimMmKdp}) from bottom and ≥ ${r.spineOrHingeClearanceIn}″ from hinge.`
-    : `Red dashed = 0.125″ cover bleed · Solid box = ${r.trimWIn}″×${r.trimHIn}″ back-cover trim · Barcode box ${fmt3(r.boxWIn)}″×${fmt3(r.boxHIn)}″ sits ≥ ${r.bottomFromTrimIn}″ (${r.bottomFromTrimMmKdp}) from trim and spine (${r.spineSide === 'left' ? 'RTL: front cover left, back cover right' : 'LTR: back cover left, front cover right'}).`
+    ? `Red dashed = 15 mm (approx. 0.591″) board wrap · Gold dashed = 0.4″ (10 mm) hinge · Barcode box ${r.boxWExact}″×${r.boxHExact}″ sits ≥ ${r.bottomFromTrimIn}″ (${r.bottomFromTrimMmKdp}) from bottom and ≥ ${r.spineOrHingeClearanceIn}″ from hinge.`
+    : `Red dashed = 0.125″ cover bleed · Solid box = ${r.trimWIn}″×${r.trimHIn}″ back-cover trim · Barcode box ${r.boxWExact}″×${r.boxHExact}″ sits ≥ ${r.bottomFromTrimIn}″ (${r.bottomFromTrimMmKdp}) from trim and spine (${r.spineSide === 'left' ? 'RTL: front cover left, back cover right' : 'LTR: back cover left, front cover right'}).`
 }
 
 function render() {
   const mode = modeSelect.value as BarcodeMode
   const trimId = trimSelect.value
-  const boxW = parseStrictPositiveFloat(boxWInput)
-  const boxH = parseStrictPositiveFloat(boxHInput)
+  const rawW = boxWInput.value
+  const rawH = boxHInput.value
 
-  if (!Number.isFinite(boxW) || !Number.isFinite(boxH)) {
-    setAlert('Enter positive decimal inches for barcode width and height (e.g., 2 and 1.2; scientific notation is not accepted).', true)
+  if (!parseStrictDecimalFraction(rawW) || !parseStrictDecimalFraction(rawH)) {
+    setAlert('Enter positive decimal inches (up to 40 characters) for barcode width and height (e.g., 2 and 1.2; scientific notation is not accepted).', true)
     clearOutputs('Waiting for valid barcode dimensions')
     return
   }
 
-  const r = calculateBarcodeZone(mode, trimId, boxW, boxH, BASE)
+  const r = calculateBarcodeZone(mode, trimId, rawW, rawH, BASE)
   if (!r) {
     setAlert('Unable to compute barcode placement for these inputs.', true)
     clearOutputs('Invalid inputs')
     return
   }
 
-  outBox.textContent = `${fmt3(r.boxWIn)}″ × ${fmt3(r.boxHIn)}″`
+  outBox.textContent = `${r.boxWExact}″ × ${r.boxHExact}″`
   outBoxSub.textContent = `${fmt2(r.boxWMm)} × ${fmt2(r.boxHMm)} mm · ${r.boxPxW} × ${r.boxPxH} px at 300 DPI (vector preferred; 100% K black on solid white)`
 
   outVerdict.textContent = r.verdictTitle
@@ -226,7 +224,7 @@ function render() {
   outSafe.textContent = `${fmt2(r.safeBlurbWidthIn)}″ × ${fmt2(r.safeBlurbTopHeightIn)}″`
   outSafeSub.textContent = `Clear back-cover blurb area above the barcode zone (0.25″ outer margin; ${r.mode === 'hc-ltr' ? 'excludes 0.4″ hinge' : 'excludes 0.25″ spine safety'}).`
 
-  lastCopyText = `KDP Barcode (${r.mode.toUpperCase()} ${r.trimWIn}x${r.trimHIn} in): Box ${fmt3(r.boxWIn)} x ${fmt3(r.boxHIn)} in (${r.boxPxW} x ${r.boxPxH} px @ 300 DPI), bottom >= ${r.bottomFromTrimIn} in (${r.bottomFromTrimMmKdp}), ${r.mode === 'hc-ltr' ? 'hinge' : 'spine'} >= ${r.spineOrHingeClearanceIn} in`
+  lastCopyText = `KDP Barcode (${r.mode.toUpperCase()} ${r.trimWIn}x${r.trimHIn} in): Box ${r.boxWExact} x ${r.boxHExact} in (${r.boxPxW} x ${r.boxPxH} px @ 300 DPI), bottom >= ${r.bottomFromTrimIn} in (${r.bottomFromTrimMmKdp}), ${r.mode === 'hc-ltr' ? 'hinge' : 'spine'} >= ${r.spineOrHingeClearanceIn} in`
   copyBtn.disabled = false
 
   if (r.verdict === 'invalid') {

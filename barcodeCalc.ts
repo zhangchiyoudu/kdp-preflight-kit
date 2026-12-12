@@ -40,17 +40,38 @@ export const HC_HINGE_IN = 0.4 // KDP prints 0.4 in (10 mm)
 export const HC_BOTTOM_CLEARANCE_IN = 0.76 // KDP prints 0.76 in (19 mm)
 export const HC_HINGE_CLEARANCE_IN = 0.25 // KDP prints 0.25 in (6 mm) from spine hinge
 
-interface Fraction {
+export interface Fraction {
   num: bigint
   den: bigint
 }
 
+export const MAX_DECIMAL_INPUT_LEN = 40
+
+export function normalizeDecimalString(raw: string): string | null {
+  const s = raw.trim()
+  if (!s || s.length > MAX_DECIMAL_INPUT_LEN || !/^\d+(\.\d+)?$/.test(s)) return null
+  const [rawInt, rawFrac = ''] = s.split('.')
+  const intPart = rawInt.replace(/^0+(?=\d)/, '')
+  const fracPart = rawFrac.replace(/0+$/, '')
+  return fracPart ? `${intPart}.${fracPart}` : intPart
+}
+
+export function parseStrictDecimalFraction(input: string | number): { frac: Fraction; norm: string; numVal: number } | null {
+  const raw = typeof input === 'number' ? (Number.isFinite(input) ? input.toString() : '') : input
+  const norm = normalizeDecimalString(raw)
+  if (!norm) return null
+  const [i, f = ''] = norm.split('.')
+  const num = BigInt(i + f)
+  if (num <= 0n) return null
+  const den = 10n ** BigInt(f.length)
+  const numVal = Number(norm)
+  if (!Number.isFinite(numVal) || numVal < 0) return null
+  return { frac: { num, den }, norm, numVal }
+}
+
 function parseDec(v: number): Fraction {
-  const s = v.toString()
-  if (/^\d+(\.\d+)?$/.test(s)) {
-    const [i, f = ''] = s.split('.')
-    return { num: BigInt(i + f), den: 10n ** BigInt(f.length) }
-  }
+  const parsed = parseStrictDecimalFraction(v)
+  if (parsed) return parsed.frac
   return { num: BigInt(Math.round(v * 1_000_000)), den: 1_000_000n }
 }
 
@@ -64,9 +85,12 @@ function subFrac(a: Fraction, b: Fraction): Fraction {
   return { num: a.num * b.den - b.num * a.den, den: a.den * b.den }
 }
 
-function ceil300(v: number): number {
-  const f = parseDec(v)
+function ceil300Frac(f: Fraction): number {
   return Number((f.num * 300n + f.den - 1n) / f.den)
+}
+
+function ceil300(v: number): number {
+  return ceil300Frac(parseDec(v))
 }
 
 export type BarcodeVerdict = 'compliant' | 'warning' | 'invalid'
@@ -79,6 +103,8 @@ export interface BarcodeResult {
   trimHIn: number
   boxWIn: number
   boxHIn: number
+  boxWExact: string
+  boxHExact: string
   boxWMm: number
   boxHMm: number
   boxPxW: number
@@ -104,11 +130,20 @@ export interface BarcodeResult {
 export function calculateBarcodeZone(
   mode: BarcodeMode,
   trimId: string,
-  boxWIn: number,
-  boxHIn: number,
+  boxWInput: string | number,
+  boxHInput: string | number,
   baseUrl: string,
 ): BarcodeResult | null {
-  if (!Number.isFinite(boxWIn) || !Number.isFinite(boxHIn) || boxWIn <= 0 || boxHIn <= 0) return null
+  const parsedW = parseStrictDecimalFraction(boxWInput)
+  const parsedH = parseStrictDecimalFraction(boxHInput)
+  if (!parsedW || !parsedH) return null
+
+  const wFrac = parsedW.frac
+  const hFrac = parsedH.frac
+  const boxWIn = parsedW.numVal
+  const boxHIn = parsedH.numVal
+  const boxWExact = parsedW.norm
+  const boxHExact = parsedH.norm
 
   const isHc = mode === 'hc-ltr'
   const isRtl = mode === 'pb-rtl'
@@ -133,9 +168,6 @@ export function calculateBarcodeZone(
     trimLabel = pb.label
     pbWbTrim = pb.wbTrim
   }
-
-  const wFrac = parseDec(boxWIn)
-  const hFrac = parseDec(boxHIn)
 
   const outerWrapIn = isHc ? HC_WRAP_IN : PB_BLEED_IN
   const hingeIn = isHc ? HC_HINGE_IN : 0
@@ -167,7 +199,7 @@ export function calculateBarcodeZone(
   if (!fitsBackCover) {
     verdict = 'invalid'
     verdictTitle = 'Exceeds available back-cover space'
-    verdictDetail = `A ${boxWIn}″ × ${boxHIn}″ box leaves insufficient clearance on a ${trimWIn}″ × ${trimHIn}″ back cover (max fitting box with clearance: ${maxAvailW.toFixed(2)}″ × ${maxAvailH.toFixed(2)}″).`
+    verdictDetail = `A ${boxWExact}″ × ${boxHExact}″ box leaves insufficient clearance on a ${trimWIn}″ × ${trimHIn}″ back cover (max fitting box with clearance: ${maxAvailW.toFixed(2)}″ × ${maxAvailH.toFixed(2)}″).`
   } else if (isHc) {
     const exactW = cmpFrac(wFrac, 2n, 1n) === 0
     const exactH = cmpFrac(hFrac, 12n, 10n) === 0
@@ -212,10 +244,12 @@ export function calculateBarcodeZone(
     trimHIn,
     boxWIn,
     boxHIn,
+    boxWExact,
+    boxHExact,
     boxWMm: boxWIn * MM_PER_IN,
     boxHMm: boxHIn * MM_PER_IN,
-    boxPxW: ceil300(boxWIn),
-    boxPxH: ceil300(boxHIn),
+    boxPxW: ceil300Frac(wFrac),
+    boxPxH: ceil300Frac(hFrac),
     bottomFromTrimIn,
     bottomFromTrimMmKdp,
     bottomFromOuterIn,
