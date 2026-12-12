@@ -232,19 +232,22 @@ const INLINE_REPORT_CSS = `
   }
   .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4d5d55; letter-spacing: 0.04em; }
   .card-val { font-size: 14px; font-weight: 700; color: #141d18; margin: 3px 0; }
-  .card-note { font-size: 11.5px; color: #45544c; margin: 0; }
+  .card-note { font-size: 11.5px; color: #45544c; margin: 0; overflow-wrap: anywhere; }
   .kv { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
-  .kv th, .kv td { border: 1px solid #d7dcd1; padding: 6px 8px; text-align: left; vertical-align: top; }
+  .kv th, .kv td { border: 1px solid #d7dcd1; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
   .kv th { background: #f0f2ea; color: #193c32; font-weight: 700; }
   .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 11.5px; }
   .badge {
     display: inline-block;
+    max-width: 100%;
     border: 1px solid #55645c;
     border-radius: 3px;
     padding: 1px 6px;
     font-size: 10.5px;
     font-weight: 700;
     margin: 1px 3px 1px 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .badge-fail { border-color: #9c3b28; color: #8c2f1f; background: #fbeae6; }
   .badge-warn { border-color: #8f5609; color: #784606; background: #fcf3dc; }
@@ -270,18 +273,65 @@ const INLINE_REPORT_CSS = `
     display: grid;
     gap: 4px;
   }
-  @media (max-width: 680px) {
+  @media screen and (max-width: 680px) {
+    .wrap { padding: 12px 10px 24px; }
+    .sheet { padding: 16px 14px; }
     .grid { grid-template-columns: minmax(0, 1fr); }
     .meta-box { text-align: left; }
+    .kv.setup-table, .kv.setup-table tbody, .kv.setup-table tr, .kv.setup-table th, .kv.setup-table td {
+      display: block;
+      width: 100%;
+    }
+    .kv.setup-table tr {
+      border: 1px solid #d7dcd1;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .kv.setup-table th, .kv.setup-table td { border: 0; }
+    .kv.setup-table td { border-top: 1px solid #e4e7de; }
+    .kv.flagged-table thead { display: none; }
+    .kv.flagged-table, .kv.flagged-table tbody, .kv.flagged-table tr, .kv.flagged-table td {
+      display: block;
+      width: 100%;
+    }
+    .kv.flagged-table tr {
+      border: 1px solid #cfd5c9;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      background: #faf9f3;
+    }
+    .kv.flagged-table td {
+      border: 0;
+      padding: 4px 0;
+    }
+    .kv.flagged-table td + td {
+      border-top: 1px solid #e3e6dc;
+      margin-top: 4px;
+      padding-top: 6px;
+    }
+    .kv.flagged-table td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #4d5d55;
+      margin-bottom: 2px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
   }
   @media print {
     html, body { background: #ffffff; color: #000000; }
     .wrap { max-width: none; padding: 0; }
     .sheet { border: 0; border-radius: 0; padding: 0; }
+    h2 { break-after: avoid; page-break-after: avoid; }
+    h2 + .grid, h2 + .kv, h2 + .sub, h2 + .recipe { break-before: avoid; page-break-before: avoid; }
     thead { display: table-header-group; }
-    tr { break-inside: avoid; }
-    .card, .verdict { break-inside: avoid; background: #ffffff !important; }
-    .recipe { break-inside: auto; background: #ffffff !important; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    .card, .verdict, .recipe, .recipe li { break-inside: avoid; page-break-inside: avoid; background: #ffffff !important; }
+    .recipe > strong, .recipe > p { break-after: avoid; page-break-after: avoid; }
     .badge { background: #ffffff !important; color: #000000 !important; border: 1px solid #000000 !important; }
   }
 `.trim()
@@ -392,6 +442,8 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
   )
   grid.appendChild(l1Card)
 
+  const totalDocPages = sanitizeInt(snapshot.layer1.totalPages)
+
   const l2Card = el(doc, 'div', 'card')
   l2Card.appendChild(el(doc, 'div', 'card-title', 'Layer 2 · 4 PDF Page Boxes'))
   l2Card.appendChild(
@@ -401,7 +453,7 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
       'card-val',
       snapshot.layer2.state === 'NOT_RUN'
         ? 'NOT RUN (Coverage gap)'
-        : `${snapshot.layer2.state} (${sanitizeInt(snapshot.layer2.inspectedPages)}p)`,
+        : `${snapshot.layer2.state} (${sanitizeInt(snapshot.layer2.inspectedPages)} / ${totalDocPages}p checked)`,
     ),
   )
   l2Card.appendChild(
@@ -410,8 +462,8 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
       'p',
       'card-note',
       snapshot.layer2.state === 'NOT_RUN'
-        ? 'Print box inspection was not run before exporting this report.'
-        : `Warn pages: ${sanitizeInt(snapshot.layer2.warnPageCount)} · Info pages: ${sanitizeInt(snapshot.layer2.infoPageCount)} · Unchecked: ${sanitizeInt(snapshot.layer2.uncheckedPages)}`,
+        ? `Print box inspection was not run (${totalDocPages} unchecked).`
+        : `Checked: ${sanitizeInt(snapshot.layer2.inspectedPages)}/${totalDocPages}p · Unchecked: ${sanitizeInt(snapshot.layer2.uncheckedPages)} · Warn pages: ${sanitizeInt(snapshot.layer2.warnPageCount)} · Advisory pages: ${sanitizeInt(snapshot.layer2.infoPageCount)}`,
     ),
   )
   grid.appendChild(l2Card)
@@ -425,7 +477,7 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
       'card-val',
       snapshot.layer3.state === 'NOT_RUN'
         ? 'NOT RUN (Coverage gap)'
-        : `${snapshot.layer3.state} (${sanitizeInt(snapshot.layer3.inspectedPages)}p)`,
+        : `${snapshot.layer3.state} (${sanitizeInt(snapshot.layer3.inspectedPages)} / ${totalDocPages}p checked)`,
     ),
   )
   l3Card.appendChild(
@@ -434,15 +486,15 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
       'p',
       'card-note',
       snapshot.layer3.state === 'NOT_RUN'
-        ? 'Fonts, embedded image PPI, and KDP structure audit was not run.'
-        : `Unembedded drawn fonts: ${sanitizeInt(snapshot.layer3.unembeddedDrawnFonts)} · <300 PPI images: ${sanitizeInt(snapshot.layer3.lowPpiCount)} · Min PPI: ${snapshot.layer3.minRasterPpi !== null ? snapshot.layer3.minRasterPpi.toFixed(1) : 'N/A'} · Transparency pages: ${sanitizeInt(snapshot.layer3.transparencyPages)} · Bookmarks: ${sanitizeInt(snapshot.layer3.bookmarkCount)} · Annotations: ${sanitizeInt(snapshot.layer3.annotationTotal)} · Coverage gaps: ${snapshot.layer3.hasCoverageGaps ? 'YES' : 'None'}`,
+        ? `Fonts, embedded image PPI, and KDP structure audit was not run (${totalDocPages} unchecked).`
+        : `Checked: ${sanitizeInt(snapshot.layer3.inspectedPages)}/${totalDocPages}p · Unchecked: ${sanitizeInt(snapshot.layer3.uncheckedPages)} · Checked-page parser gaps: ${snapshot.layer3.hasCoverageGaps ? 'YES' : 'None'} · Unembedded drawn fonts: ${sanitizeInt(snapshot.layer3.unembeddedDrawnFonts)} · <300 PPI images: ${sanitizeInt(snapshot.layer3.lowPpiCount)} · Min PPI: ${snapshot.layer3.minRasterPpi !== null ? snapshot.layer3.minRasterPpi.toFixed(1) : 'N/A'} · Transparency pages: ${sanitizeInt(snapshot.layer3.transparencyPages)} · Bookmarks: ${sanitizeInt(snapshot.layer3.bookmarkCount)} · Annotations: ${sanitizeInt(snapshot.layer3.annotationTotal)}`,
     ),
   )
   grid.appendChild(l3Card)
   sheet.appendChild(grid)
 
   // Setup KV table
-  const setupTable = el(doc, 'table', 'kv')
+  const setupTable = el(doc, 'table', 'kv setup-table')
   const setupBody = doc.createElement('tbody')
   const setupRows: [string, string][] = [
     ['Binding & Trim Preset', `${snapshot.setup.binding} · ${snapshot.setup.trimLabel} · ${snapshot.setup.direction}`],
@@ -498,7 +550,7 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
       ),
     )
   } else {
-    const table = el(doc, 'table', 'kv')
+    const table = el(doc, 'table', 'kv flagged-table')
     const thead = doc.createElement('thead')
     const headRow = doc.createElement('tr')
     for (const col of ['Page', 'Measured (in)', 'Delta W / H (in)', 'Size Status', 'Boxes / Deep Findings']) {
@@ -510,28 +562,34 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
     const tbody = doc.createElement('tbody')
     for (const row of snapshot.flaggedPages) {
       const tr = doc.createElement('tr')
-      tr.appendChild(el(doc, 'td', 'mono', `P${sanitizeInt(row.pageNumber)}`))
-      tr.appendChild(
-        el(
-          doc,
-          'td',
-          'mono',
-          row.measuredWidthIn !== null && row.measuredHeightIn !== null
-            ? `${fmtIn4(row.measuredWidthIn)} x ${fmtIn4(row.measuredHeightIn)}`
-            : 'UNREADABLE',
-        ),
+      const pageTd = el(doc, 'td', 'mono', `P${sanitizeInt(row.pageNumber)}`)
+      pageTd.setAttribute('data-label', 'Page')
+      tr.appendChild(pageTd)
+
+      const measTd = el(
+        doc,
+        'td',
+        'mono',
+        row.measuredWidthIn !== null && row.measuredHeightIn !== null
+          ? `${fmtIn4(row.measuredWidthIn)} x ${fmtIn4(row.measuredHeightIn)}`
+          : 'UNREADABLE',
       )
-      tr.appendChild(
-        el(
-          doc,
-          'td',
-          'mono',
-          row.widthDeltaIn !== null && row.heightDeltaIn !== null
-            ? `${fmtSigned4(row.widthDeltaIn)} / ${fmtSigned4(row.heightDeltaIn)}`
-            : 'N/A',
-        ),
+      measTd.setAttribute('data-label', 'Measured (in)')
+      tr.appendChild(measTd)
+
+      const deltaTd = el(
+        doc,
+        'td',
+        'mono',
+        row.widthDeltaIn !== null && row.heightDeltaIn !== null
+          ? `${fmtSigned4(row.widthDeltaIn)} / ${fmtSigned4(row.heightDeltaIn)}`
+          : 'N/A',
       )
+      deltaTd.setAttribute('data-label', 'Delta W / H (in)')
+      tr.appendChild(deltaTd)
+
       const sizeTd = doc.createElement('td')
+      sizeTd.setAttribute('data-label', 'Size Status')
       const sizeBadgeClass =
         row.sizeStatus === 'EXACT' ? 'badge badge-ok' : row.sizeStatus === 'NEAR' ? 'badge badge-warn' : 'badge badge-fail'
       sizeTd.appendChild(el(doc, 'span', sizeBadgeClass, row.sizeStatus))
@@ -539,6 +597,7 @@ export function buildOfflineHtmlReport(snapshot: HtmlReportSnapshot): string {
       tr.appendChild(sizeTd)
 
       const findTd = doc.createElement('td')
+      findTd.setAttribute('data-label', 'Boxes / Deep Findings')
       const safeFlags = row.boxFlags.filter(f => SAFE_BOX_FLAGS.has(f))
       if (row.boxSeverity === 'WARN' || row.boxSeverity === 'INFO') {
         findTd.appendChild(

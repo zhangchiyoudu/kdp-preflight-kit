@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP Gutter Margins by Page Count (2026 Chart + Word, InDesign &amp; Canva Fix) | The Proof Desk</title>
+  <meta name="description" content="Official Amazon KDP inside (gutter) margin chart from 24 to 828 pages (0.375″ to 0.875″), outside margin rules for bleed vs. no bleed, Word Mirror Margins, InDesign Facing Pages, and Canva guide steps." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-gutter-margins/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP Gutter (Inside Margin) Size for Every Page Count" />
+  <meta property="og:description" content="Exact KDP gutter minimums from 0.375″ (24–150p) up to 0.875″ (701–828p), outside margin rules, and how to fix 'insufficient gutter' warnings." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-gutter-margins/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="%BASE_URL%mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP Gutter (Inside Margin) Size for Every Page Count",
+        "description": "Amazon KDP minimum inside (gutter) margins from 24 to 828 pages, outside margin minimums with and without bleed, and practical formatting steps for Word, InDesign, and Canva.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-gutter-margins/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Gutter Margins by Page Count", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-gutter-margins/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How big does my KDP gutter (inside margin) need to be?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP minimum inside (gutter) margin depends on page count: 24-150 pages = 0.375 in (9.6 mm), 151-300 pages = 0.5 in (12.7 mm), 301-500 pages = 0.625 in (15.9 mm), 501-700 pages = 0.75 in (19.1 mm), and 701-828 pages = 0.875 in (22.3 mm)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do KDP outside, top, and bottom margins also change by page count?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Top, bottom, and outside margins depend only on bleed: at least 0.25 in (6.4 mm) without bleed, or at least 0.375 in (9.6 mm) with bleed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What if changing my margins changes my page count into a new bracket?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Increasing margins reflows text and can push your book across a page-count threshold (for example, from 148 to 154 pages). KDP requires checking your final margins against the new page count after reflow."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Print Previewer flag a margin error when no visible text crosses the line?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP notes that italic overhangs, trailing spaces, and empty text boxes extending past the margin count as text characters and trigger margin errors. Show hidden formatting marks and give margins slightly more room than the bare minimum."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="%BASE_URL%mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+        <a href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">Spine Text (79p)</a>
+        <a href="%BASE_URL%guides/kdp-page-count-requirements/">Page Counts</a>
+        <a class="nav-cta" href="%BASE_URL%?trim=trade&view=spread&pages=240&bleed=0#workbench">Preview Gutter Free →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Gutter Margins by Page Count</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP Inside Margin &amp; Gutter Reference</p>
+      <h1>KDP Gutter (Inside Margin) Size for Every Page Count</h1>
+      <p class="lead">The thicker your paperback, the deeper the glue pulls pages into the binding. Amazon KDP raises the required inside (gutter) margin across five page-count tiers — from <strong>0.375″</strong> for thin books up to <strong>0.875″</strong> for 701–828 page paperbacks.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%?trim=trade&view=spread&pages=240&bleed=0#workbench">Preview 0.5″ Gutter Spread (240p) →</a>
+        <a class="btn-secondary" href="%BASE_URL%?trim=large&view=spread&pages=200&bleed=1#workbench">Preview With Bleed (8.5×11 · 200p)</a>
+      </div>
+      <p class="privacy-note">Source: Amazon KDP Help — <a href="https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6" target="_blank" rel="noreferrer">Set Trim Size, Bleed, and Margins ↗</a> &amp; <a href="https://kdp.amazon.com/en_US/help/topic/G201834260" target="_blank" rel="noreferrer">Fix Paperback and Hardcover Formatting Issues ↗</a>. Not affiliated with Amazon or KDP; final approval stays with KDP Print Previewer.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="gutter-chart">
+        <h2 id="gutter-chart">1. Official KDP Gutter &amp; Outside Margin Chart (24–828 Pages)</h2>
+        <p>Set your trim size and approximate page count before choosing margins, because inside margin depends on total page count (KDP rounds odd interior page counts up to an even number if necessary):</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Page Count</th>
+                <th>Minimum Inside Margin (Gutter)</th>
+                <th>Outside / Top / Bottom (No Bleed)</th>
+                <th>Outside / Top / Bottom (With Bleed)</th>
+                <th>Interactive Spread Preset</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>24 to 150 pages</strong></td>
+                <td><strong>0.375″</strong> (9.6 mm)</td>
+                <td>≥ 0.25″ (6.4 mm)</td>
+                <td>≥ 0.375″ (9.6 mm)</td>
+                <td><a href="%BASE_URL%?trim=trade&view=spread&pages=120&bleed=0#workbench">Open 120p (0.375″) →</a></td>
+              </tr>
+              <tr>
+                <td><strong>151 to 300 pages</strong></td>
+                <td><strong>0.5″</strong> (12.7 mm)</td>
+                <td>≥ 0.25″ (6.4 mm)</td>
+                <td>≥ 0.375″ (9.6 mm)</td>
+                <td><a href="%BASE_URL%?trim=trade&view=spread&pages=240&bleed=0#workbench">Open 240p (0.5″) →</a></td>
+              </tr>
+              <tr>
+                <td><strong>301 to 500 pages</strong></td>
+                <td><strong>0.625″</strong> (15.9 mm)</td>
+                <td>≥ 0.25″ (6.4 mm)</td>
+                <td>≥ 0.375″ (9.6 mm)</td>
+                <td><a href="%BASE_URL%?trim=trade&view=spread&pages=400&bleed=0#workbench">Open 400p (0.625″) →</a></td>
+              </tr>
+              <tr>
+                <td><strong>501 to 700 pages</strong></td>
+                <td><strong>0.75″</strong> (19.1 mm)</td>
+                <td>≥ 0.25″ (6.4 mm)</td>
+                <td>≥ 0.375″ (9.6 mm)</td>
+                <td><a href="%BASE_URL%?trim=trade&view=spread&pages=600&bleed=0#workbench">Open 600p (0.75″) →</a></td>
+              </tr>
+              <tr>
+                <td><strong>701 to 828 pages</strong></td>
+                <td><strong>0.875″</strong> (22.3 mm)</td>
+                <td>≥ 0.25″ (6.4 mm)</td>
+                <td>≥ 0.375″ (9.6 mm)</td>
+                <td><a href="%BASE_URL%?trim=trade&view=spread&pages=750&bleed=0#workbench">Open 750p (0.875″) →</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout" style="margin-top:16px;">
+          <p class="callout-title">Key Official Nuances (GVBQ3CMEQW3W2VL6 &amp; G201834260)</p>
+          <p><strong>Outside margins do not have to match each other:</strong> Top, bottom, and outside margins can be different values as long as each meets at least 0.25″ (no bleed) or 0.375″ (with bleed). Note that KDP’s hardcover formatting guide links back to this same margin table (hardcover caps at 550 pages; KDP does not publish a separate hardcover gutter table). Note also: in the workbench spread view, an odd page count like <a href="%BASE_URL%?trim=trade&view=spread&pages=151&bleed=0#workbench">151 pages</a> shows the 0.5″ gutter directly (it does not separately display the 151→152 even-rounding step in spread view).</p>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="app-fixes">
+        <h2 id="app-fixes">2. How to Set KDP Gutter Margins in Word, InDesign &amp; Canva</h2>
+        <ul>
+          <li><strong>Microsoft Word (Official KDP Steps):</strong> Open <strong>Layout → Page Setup → Margins → Custom Margins</strong>. Under <em>Multiple pages</em>, choose <strong>Mirror margins</strong>, set <em>Apply to</em> to <strong>Whole document</strong>, enter your top, bottom, inside, and outside margins for your page count, and click OK.
+            <br><em>Watch out for Word’s separate Gutter box:</em> KDP Help says to enter the same value if a program has both Inside and Gutter fields, whereas Word adds Gutter <em>on top of</em> Inside (doubling total binding space, which is safe from rejection but narrows your text column). Entering your required inside margin in <strong>Inside</strong> and <strong>0</strong> in <strong>Gutter</strong> (or splitting them) keeps the exact total — always confirm visually in KDP Print Previewer.</li>
+          <li><strong>Adobe InDesign (General Workflow):</strong> Check <strong>Facing Pages</strong> when creating the document so margins appear as <strong>Inside / Outside</strong>, or adjust an existing layout via <strong>Layout → Margins and Columns</strong> (update your Parent/Master pages too; menu names vary slightly across versions). Export single pages via <strong>File → Export → Adobe PDF (Print)</strong> with all crop/printer marks unchecked.</li>
+          <li><strong>Canva (Manual Guides):</strong> Canva does not support mirrored facing-page gutters, and its default <em>Show margins</em> guide is not a KDP page-count gutter. On Canva desktop, enable <strong>File → Rulers and guides → Show rulers and guides</strong> (menu wording may change as Canva updates) and drag vertical guides from the side ruler for your left-page (right edge) and right-page (left edge) gutter widths.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="hidden-traps">
+        <h2 id="hidden-traps">3. Two Margin Traps That Trigger “Insufficient Gutter” Even When Text Looks Fine</h2>
+        <ol>
+          <li><strong>Page-count bracket jump after reflow:</strong> Widening margins pushes text onto extra pages. If a 146-page book grows to 154 pages, your required inside margin jumps from 0.375″ to 0.5″. Always re-check the final exported page count against the table above.</li>
+          <li><strong>Italic overhangs &amp; trailing spaces:</strong> KDP Help explicitly warns that italic characters extending slightly past a text frame — and trailing spaces or empty text boxes — count as text characters and trigger margin errors. In Word, toggle <strong>¶ (Ctrl+Shift+8)</strong> to inspect hidden characters and give margins slightly more breathing room than the bare minimum.</li>
+        </ol>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">4. Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>How big does my KDP gutter need to be?</summary>
+            <p>24–150 pages: 0.375″; 151–300 pages: 0.5″; 301–500 pages: 0.625″; 501–700 pages: 0.75″; 701–828 pages: 0.875″.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Do top, bottom, and outside margins change with page count?</summary>
+            <p>No — only the inside (gutter) margin scales with page count. Top, bottom, and outside margins require ≥ 0.25″ without bleed or ≥ 0.375″ with bleed.</p>
+          </details>
+          <details class="faq-item">
+            <summary>I increased margins and my page count changed — what now?</summary>
+            <p>Re-check your new total page count against the five brackets above. If you crossed a threshold (such as 150→151 or 300→301), update your inside margin to the next bracket and re-export.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Why does KDP still report a margin error when nothing visibly crosses the line?</summary>
+            <p>Italic flourishes, stray trailing spaces, or empty text boxes outside the margin line can still trigger KDP’s automated margin check. Inspect hidden formatting marks and leave slightly more than the bare minimum.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%?trim=trade&view=spread&pages=240&bleed=0#workbench">
+            <span>Free Local Tool</span>
+            <strong>Preview Your KDP Gutter &amp; Safe Margins on a Live Spread</strong>
+            <p>Load your interior PDF locally (up to 828 pages), toggle Trim, Safe, and Gutter overlays, and inspect page dimensions, print boxes, fonts, and 300 DPI — 100% in your browser.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/bleed-vs-no-bleed/">
+            <span>Bleed Rules</span>
+            <strong>KDP Bleed vs No Bleed</strong>
+            <p>Exact 3-side interior bleed math (+0.125″ W, +0.25″ H) and how bleed shifts outside margin minimums.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-page-count-requirements/">
+            <span>Page Limits</span>
+            <strong>KDP Page Count Requirements (Min &amp; Max)</strong>
+            <p>Official min/max page counts by trim size, paper stock, and the 4/10 consecutive blank page rule.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">
+            <span>Spine Text</span>
+            <strong>KDP Spine Text: 79-Page Minimum</strong>
+            <p>When spine text is allowed (79p PDF / 80p Cover Creator), 0.0625″ clearance, and paper multipliers.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/canva-kdp-bleed/">
+            <span>Canva Workflow</span>
+            <strong>Canva KDP Template Size &amp; Export</strong>
+            <p>Exact 300 DPI Canva pixel dimensions and clean PDF Print export settings.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP</a>
+      <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+      <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+      <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI</a>
+      <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks</a>
+      <a href="%BASE_URL%guides/kdp-embed-fonts/">Embed Fonts</a>
+      <a href="%BASE_URL%guides/kdp-flatten-pdf-transparency/">Flatten Transparency</a>
+      <a href="%BASE_URL%guides/kdp-gutter-margins/">Gutter Margins</a>
+      <a href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">Spine Text (79p)</a>
+      <a href="%BASE_URL%guides/kdp-page-count-requirements/">Page Counts</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -124,6 +124,24 @@ const guideLinks = [
     desc: 'The 3 meanings of "flatten" (transparency vs. layers vs. rasterizing text), KDP G202145060 file rules, and local PDF structure inspection.',
     href: `${import.meta.env.BASE_URL}guides/kdp-flatten-pdf-transparency/`,
   },
+  {
+    tag: 'Gutter Margins',
+    title: 'KDP Gutter Margins by Page Count (0.375″ to 0.875″ Chart)',
+    desc: 'Official inside binding margins across 24–828 pages, Word Mirror Margins, InDesign Facing Pages, Canva ruler guides, and hidden-character traps.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-gutter-margins/`,
+  },
+  {
+    tag: 'Spine Text (79p)',
+    title: 'KDP Spine Text: 79-Page Minimum & 0.0625″ Safe Placement',
+    desc: 'Why thin paperbacks under 79 pages fail with spine text (80p in Cover Creator), odd-to-even rounding, and paper spine width multipliers.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-spine-text-minimum-pages/`,
+  },
+  {
+    tag: 'Page Counts',
+    title: 'KDP Page Count Requirements: Min & Max by Trim + Blank Page Rules',
+    desc: 'Official KDP US trim × ink × paper page limits (24–828p paperback, 75–550p hardcover table / 76–550p calculator) plus 4/10 consecutive blank page limits.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-page-count-requirements/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {

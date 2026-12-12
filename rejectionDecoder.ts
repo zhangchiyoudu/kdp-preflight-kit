@@ -304,8 +304,8 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
       whyItHappens: 'Amazon KDP does not allow spine text on paperbacks with fewer than 79 pages (80 pages in Cover Creator).',
       whatToCheck: 'Check your manuscript page count — if it is under 79 pages, the spine must remain blank (background color/art only).',
       nextAction: 'Remove all text from the spine panel and re-export your single-page cover PDF.',
-      guideLabel: 'Paperback Spine Width & Cover guide',
-      guideHref: `${base}guides/paperback-spine-width/`,
+      guideLabel: 'KDP Spine Text 79-Page Minimum guide',
+      guideHref: `${base}guides/kdp-spine-text-minimum-pages/`,
     })
   }
 
@@ -318,8 +318,8 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
       whyItHappens: 'KDP increases minimum inside (gutter) margin by page count: 24–150p = 0.375″, 151–300p = 0.5″, 301–500p = 0.625″, 501–700p = 0.75″, 701–828p = 0.875″.',
       whatToCheck: 'Turn on the Workbench Gutter & Safe overlays with your real page count to see whether text or page numbers enter the binding zone.',
       nextAction: 'Increase the inside/gutter margin in Word, InDesign, or Canva (mirrored left/right pages) and keep all text inside the safe box.',
-      guideLabel: 'Bleed vs No Bleed & Margin guide',
-      guideHref: `${base}guides/bleed-vs-no-bleed/`,
+      guideLabel: 'KDP Gutter Margins by Page Count guide',
+      guideHref: `${base}guides/kdp-gutter-margins/`,
     })
   }
 
@@ -450,6 +450,8 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
       whyItHappens: 'KDP allows no more than 4 consecutive blank pages at the beginning or middle of a manuscript, and no more than 10 at the end.',
       whatToCheck: 'Count consecutive blank pages in your interior PDF (especially around chapter breaks or back matter).',
       nextAction: 'Remove extra blank pages or add intentional content (such as section titles or notes lines) where appropriate.',
+      guideLabel: 'KDP Page Count & Blank Page Rules guide',
+      guideHref: `${base}guides/kdp-page-count-requirements/`,
     })
   }
 
