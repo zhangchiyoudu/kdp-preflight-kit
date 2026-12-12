@@ -31,6 +31,7 @@ import type { DeepBoxReport, DeepFontImageReport, PageBoxInspection, PageDeepAud
 import { buildPdfPreflightCsv, buildPdfPreflightTxt, canvasToDpiPngBlob, render300DpiTemplateCanvas } from './exporters'
 import type { FounderFeature } from './Founder'
 import type { FixRecipe, FixRecipeId } from './fixRecipes'
+import type { DecodedPreset, RejectionDecodeResult } from './rejectionDecoder'
 import sampleUrl from './sample.svg'
 import './workbench.css'
 
@@ -667,6 +668,11 @@ export default function Workbench({
   const [samplePdfActive, setSamplePdfActive] = useState(false)
   const [samplePdfLoading, setSamplePdfLoading] = useState(false)
   const [fixRecipes, setFixRecipes] = useState<FixRecipe[]>([])
+  const [decoderOpen, setDecoderOpen] = useState(false)
+  const [decoderText, setDecoderText] = useState('')
+  const [decoderResult, setDecoderResult] = useState<RejectionDecodeResult | null>(null)
+  const [decoderLoading, setDecoderLoading] = useState(false)
+  const [decoderStatus, setDecoderStatus] = useState('')
   const [boxReport, setBoxReport] = useState<DeepBoxReport | null>(null)
   const [boxProgress, setBoxProgress] = useState<{ done: number; total: number; cancelling?: boolean } | null>(null)
   const [boxError, setBoxError] = useState('')
@@ -1427,6 +1433,7 @@ export default function Workbench({
     sampleSessionRef.current += 1
     setSamplePdfActive(false)
     setSamplePdfLoading(false)
+    setPending(false)
     scanAbortRef.current?.abort()
     boxAbortRef.current?.abort()
     deepAbortRef.current?.abort()
@@ -1439,6 +1446,9 @@ export default function Workbench({
     setDeepError('')
     setEngineLoadError('')
     setRetryPdfFile(null)
+    setDecoderText('')
+    setDecoderResult(null)
+    setDecoderStatus('')
     batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
     void pdfRef.current?.destroy()
     setPdfBook(null)
@@ -1463,6 +1473,59 @@ export default function Workbench({
     setError('')
     setExportStatus('')
     stageRef.current?.scrollTo(0, 0)
+  }
+
+  async function runRejectionDecode(inputText?: string) {
+    const raw = inputText ?? decoderText
+    if (!raw.trim()) {
+      setDecoderResult(null)
+      setDecoderStatus('')
+      return
+    }
+    setDecoderLoading(true)
+    setDecoderStatus('')
+    try {
+      const mod = await import('./rejectionDecoder')
+      const res = mod.decodeKdpRejectionText(raw, import.meta.env.BASE_URL)
+      setDecoderResult(res)
+    } finally {
+      setDecoderLoading(false)
+    }
+  }
+
+  async function loadSampleRejectionEmail() {
+    setDecoderLoading(true)
+    setDecoderStatus('')
+    try {
+      const mod = await import('./rejectionDecoder')
+      setDecoderText(mod.SAMPLE_REJECTION_EMAIL)
+      setDecoderResult(mod.decodeKdpRejectionText(mod.SAMPLE_REJECTION_EMAIL, import.meta.env.BASE_URL))
+    } finally {
+      setDecoderLoading(false)
+    }
+  }
+
+  function applyDecodedPreset(presetToApply: DecodedPreset) {
+    setBinding(presetToApply.binding)
+    if (presetToApply.binding === 'hardcover') {
+      const hc = hardcoverTrims.find(t => t.id === presetToApply.trimId) ?? hardcoverTrims[1]
+      setHcTrim(hc)
+      setView('cover')
+    } else {
+      const pb = trims.find(t => t.id === presetToApply.trimId) ?? trims[0]
+      setTrim(pb)
+      setView(presetToApply.view)
+      setBleed(presetToApply.bleed)
+    }
+    if (typeof presetToApply.pages === 'number' && !pdfBook) {
+      const clamped = presetToApply.binding === 'hardcover'
+        ? Math.min(550, Math.max(76, presetToApply.pages))
+        : Math.min(828, Math.max(24, presetToApply.pages))
+      setPages(clamped)
+      setPageText(String(clamped))
+    }
+    setDecoderStatus(`Applied preset: ${presetToApply.summary}`)
+    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   function cancelPdfScan() {
@@ -2724,6 +2787,156 @@ export default function Workbench({
         )}
         {binding === 'hardcover' && <p className="wb-caption"><strong>Hardcover Case Laminate Preview (LTR):</strong> Dimensions match KDP US Cover Calculator outputs (15 mm wrap, 10 mm hinge inside boards, 76–550 pages, exact odd page counts; note KDP Help lists 0.51″ / 15 mm and 75–550p). Because KDP’s official downloaded hardcover PDF template can differ by ~0.003″ in page-box rounding, use this view for layout sizing and always verify final print files against <a href="https://kdp.amazon.com/cover-calculator" target="_blank" rel="noreferrer">KDP’s official Cover Calculator ↗</a>.</p>}
       </div>
+    </div>
+    <div className="wb-decoder" id="rejection-decoder">
+      <div className="wb-decoder-bar">
+        <div>
+          <strong>Got an Amazon KDP rejection email or Print Previewer warning?</strong>
+          <span>Paste it to decode common KDP issues, extract page numbers, and auto-set the Workbench preset locally.</span>
+        </div>
+        <button
+          type="button"
+          className="wb-decoder-toggle"
+          aria-expanded={decoderOpen}
+          aria-controls="wb-decoder-body"
+          onClick={() => setDecoderOpen(v => !v)}
+        >
+          {decoderOpen ? 'Hide decoder' : 'Decode rejection email'}
+        </button>
+      </div>
+      {decoderOpen && (
+        <div className="wb-decoder-body" id="wb-decoder-body">
+          <label className="wb-decoder-label" htmlFor="wb-decoder-input">
+            Paste KDP rejection email or Print Previewer message (runs 100% locally · never uploaded or exported)
+          </label>
+          <textarea
+            id="wb-decoder-input"
+            className="wb-decoder-textarea"
+            rows={4}
+            value={decoderText}
+            onChange={e => setDecoderText(e.target.value)}
+            placeholder={'Example: "Add 0.125\\" (3.2 mm) bleed... expected 8.625 x 8.75, submitted 8.5 x 8.5 on page 2. Unembedded font errors on page 3."'}
+          />
+          <div className="wb-decoder-actions">
+            <button
+              type="button"
+              className="wb-primary-review"
+              disabled={decoderLoading || !decoderText.trim()}
+              onClick={() => { void runRejectionDecode() }}
+            >
+              {decoderLoading ? 'Decoding…' : 'Decode locally'}
+            </button>
+            <button
+              type="button"
+              className="wb-batch-filter"
+              disabled={decoderLoading}
+              onClick={() => { void loadSampleRejectionEmail() }}
+            >
+              Try sample email
+            </button>
+            <button
+              type="button"
+              className="wb-batch-filter"
+              disabled={!decoderText && !decoderResult}
+              onClick={() => { setDecoderText(''); setDecoderResult(null); setDecoderStatus('') }}
+            >
+              Clear
+            </button>
+            {decoderStatus && <span className="wb-decoder-status" role="status">{decoderStatus}</span>}
+          </div>
+          <p className="wb-decoder-note">
+            Keyword-based helper calibrated to KDP Help &amp; Previewer patterns (exact Amazon phrasing changes over time). Final approval always stays with KDP Print Previewer.
+          </p>
+          {decoderResult && (
+            <div className="wb-decoder-results" aria-live="polite">
+              <div className="wb-decoder-summary">
+                <strong>
+                  {decoderResult.unrecognized
+                    ? 'No standard KDP rejection phrase matched yet'
+                    : `Decoded ${decoderResult.issues.length} KDP issue${decoderResult.issues.length === 1 ? '' : 's'}`}
+                </strong>
+                {decoderResult.detectedDimensions.length > 0 && (
+                  <span className="wb-decoder-meta">Dimensions mentioned: {decoderResult.detectedDimensions.join(', ')}</span>
+                )}
+                {decoderResult.extractedPages.length > 0 && (
+                  <div className="wb-decoder-pages">
+                    <span>Pages cited:</span>
+                    {decoderResult.extractedPages.map(p => (
+                      pdfBook && p <= pdfBook.totalPages ? (
+                        <button
+                          key={p}
+                          type="button"
+                          className="wb-batch-filter"
+                          onClick={() => { setActiveIndex(p - 1); sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+                        >
+                          Jump P{p}
+                        </button>
+                      ) : (
+                        <span key={p} className="wb-decoder-page-pill">P{p}</span>
+                      )
+                    ))}
+                  </div>
+                )}
+                {decoderResult.suggestedPreset && (
+                  <div className="wb-decoder-preset-row">
+                    <span>Suggested Workbench setup: <b>{decoderResult.suggestedPreset.summary}</b></span>
+                    <button
+                      type="button"
+                      className="wb-sample-pdf-btn"
+                      onClick={() => { if (decoderResult.suggestedPreset) applyDecodedPreset(decoderResult.suggestedPreset) }}
+                    >
+                      Apply detected preset
+                    </button>
+                  </div>
+                )}
+              </div>
+              {decoderResult.unrecognized ? (
+                <p className="wb-decoder-empty">
+                  Try pasting the exact bullet line from KDP Print Previewer (e.g. mentions of bleed, trim size, gutter, spine, fonts, 300 DPI, transparency, or crop marks) — or drop your PDF into the Workbench above to run all 3 local checks directly.
+                </p>
+              ) : (
+                <>
+                  <div className="wb-decoder-grid">
+                    {decoderResult.issues.map(issue => (
+                      <div key={issue.id} className="wb-decoder-card">
+                        <div className="wb-decoder-card-head">
+                          <strong>{issue.title}</strong>
+                          <span className="wb-decoder-basis">{issue.basis}</span>
+                        </div>
+                        <p><b>Why:</b> {issue.whyItHappens}</p>
+                        <p><b>Check here:</b> {issue.whatToCheck}</p>
+                        <p><b>Next step:</b> {issue.nextAction}</p>
+                        {issue.guideHref && issue.guideLabel && (
+                          <a href={issue.guideHref}>{issue.guideLabel} →</a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {decoderResult.fixRecipes.length > 0 && (
+                    <details className="wb-fix-recipes" open aria-label="Decoder matched fix steps">
+                      <summary>Matched app-by-app fix steps ({decoderResult.fixRecipes.length} recipe{decoderResult.fixRecipes.length === 1 ? '' : 's'})</summary>
+                      <div className="wb-fix-grid">
+                        {decoderResult.fixRecipes.map(recipe => (
+                          <div key={recipe.id} className="wb-fix-card">
+                            <strong>{recipe.title}</strong>
+                            <p>{recipe.summary}</p>
+                            <ul>
+                              {recipe.steps.map(step => (
+                                <li key={step.app}><b>{step.app}:</b> {step.text}</li>
+                              ))}
+                            </ul>
+                            <a href={recipe.guideHref}>{recipe.guideLabel} →</a>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   </section>
 }

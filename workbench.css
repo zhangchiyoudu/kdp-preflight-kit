@@ -134,6 +134,32 @@
 .wb-fix-card ul { margin:0 0 6px; padding-left:16px; color:#2b3a33; }
 .wb-fix-card li { margin-bottom:3px; }
 .wb-fix-card a { color:#193c32; font-weight:650; text-decoration:underline; }
+.wb-decoder { margin-top:14px; border:1px solid #b9c1b2; border-radius:4px; background:#fffdf6; }
+.wb-decoder-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; padding:12px 16px; }
+.wb-decoder-bar strong { display:block; color:#193c32; font-size:13.5px; }
+.wb-decoder-bar span { display:block; color:#526159; font-size:12px; margin-top:2px; }
+.wb-decoder-toggle { border:1px solid #193c32; border-radius:3px; padding:7px 12px; background:#193c32; color:#fffdf6; font-size:12.5px; font-weight:650; cursor:pointer; }
+.wb-decoder-toggle:hover { background:#25533b; }
+.wb-decoder-body { padding:0 16px 16px; border-top:1px solid #e3e2d3; display:grid; gap:10px; }
+.wb-decoder-label { margin-top:12px; font-size:12px; font-weight:650; color:#31594a; }
+.wb-decoder-textarea { width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid #9ba89a; border-radius:3px; background:#f8f7ef; color:#193c32; font:12.5px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace; resize:vertical; }
+.wb-decoder-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.wb-decoder-status { font-size:12px; font-weight:650; color:#25533b; }
+.wb-decoder-note { margin:0; font-size:11.5px; color:#5e6c64; line-height:1.45; }
+.wb-decoder-results { display:grid; gap:10px; padding-top:6px; border-top:1px solid #e3e2d3; }
+.wb-decoder-summary { display:grid; gap:6px; padding:10px 12px; border:1px solid #c9cebe; border-radius:3px; background:#f4f3e8; font-size:12.5px; color:#193c32; }
+.wb-decoder-meta { font-size:12px; color:#526159; }
+.wb-decoder-pages { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12px; color:#526159; }
+.wb-decoder-page-pill { display:inline-block; padding:2px 7px; border:1px solid #b9c1b2; border-radius:3px; background:#fffdf6; color:#193c32; font-size:11.5px; font-weight:650; }
+.wb-decoder-preset-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px solid #dcdbc9; }
+.wb-decoder-empty { margin:0; font-size:12.5px; color:#675547; line-height:1.5; }
+.wb-decoder-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px; }
+.wb-decoder-card { padding:10px 12px; border:1px solid #dcdbc9; border-radius:3px; background:#f8f7ef; font-size:12px; line-height:1.45; display:grid; gap:4px; align-content:start; }
+.wb-decoder-card-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
+.wb-decoder-card-head strong { color:#193c32; font-size:12.5px; }
+.wb-decoder-basis { font-size:10.5px; font-weight:650; color:#31594a; background:#e7efdf; border:1px solid #b8ccb8; border-radius:2px; padding:1px 5px; }
+.wb-decoder-card p { margin:0; color:#2b3a33; }
+.wb-decoder-card a { color:#193c32; font-weight:650; text-decoration:underline; margin-top:2px; }
 .wb-field-error { margin-top:4px; padding:7px 9px; border:1px solid #cf8f7d; border-radius:3px; background:#f9e5dc; color:#963c2b; font-size:11.5px; line-height:1.4; display:grid; gap:6px; }
 .wb-field-error button { justify-self:start; border:1px solid #963c2b; border-radius:3px; padding:3px 8px; background:#fffdf6; color:#963c2b; font-size:11.5px; font-weight:650; }
 .wb-field-error button:hover { background:#963c2b; color:#fffdf6; }
@@ -168,6 +194,9 @@
   .wb-choose, .wb-sample-pdf-btn, .wb-template-btn, .wb-export { min-height:44px; }
   .wb-batch-filter, .wb-scan-cancel, .wb-retry-btn, .wb-primary-review, .wb-action-item button { min-height:44px; padding:8px 12px; font-size:12px; }
   .wb-fix-recipes >summary { min-height:44px; display:flex; align-items:center; }
+  .wb-decoder-bar, .wb-decoder-body { padding-left:14px; padding-right:14px; }
+  .wb-decoder-toggle { min-height:44px; width:100%; }
+  .wb-decoder-grid { grid-template-columns:minmax(0,1fr); }
   .wb-export-menu { width:100%; }
   .wb-export-trigger { min-height:44px; width:100%; justify-content:space-between; }
   .wb-export-popover { left:0; right:0; min-width:0; }
