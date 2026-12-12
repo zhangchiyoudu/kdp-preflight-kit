@@ -120,6 +120,20 @@
 .wb-upsell-btn { border:1px solid #963c2b; border-radius:3px; padding:5px 11px; background:#963c2b; color:#fffdf6; font-size:12px; font-weight:650; }
 .wb-upsell-btn:hover { background:#7d2e20; }
 .wb-batch-upsell small { font-size:11.5px; color:#5e6c64; }
+.wb-sample-pdf-btn { border:1px solid #193c32; border-radius:3px; padding:7px 11px; background:#fffdf6; color:#193c32; font-size:12.5px; font-weight:650; }
+.wb-sample-pdf-btn:hover:not(:disabled) { background:#e7efdf; }
+.wb-sample-pdf-btn:disabled { opacity:.55; cursor:default; }
+.wb-demo-note { margin:6px 0 0; padding:6px 9px; border:1px solid #93ad93; border-radius:3px; background:#eef5e8; color:#193c32; font-size:12px; line-height:1.45; }
+.wb-fix-recipes { margin-top:10px; padding:10px 12px; border:1px solid #c9cebe; border-radius:3px; background:#fffdf6; }
+.wb-fix-recipes >summary { cursor:pointer; font-size:12.5px; font-weight:700; color:#193c32; }
+.wb-fix-recipes >summary:hover { text-decoration:underline; }
+.wb-fix-grid { display:grid; gap:8px; margin-top:8px; }
+.wb-fix-card { padding:9px 11px; border:1px solid #dcdbc9; border-radius:3px; background:#f8f7ef; font-size:12px; line-height:1.45; }
+.wb-fix-card strong { display:block; color:#193c32; font-size:12.5px; margin-bottom:3px; }
+.wb-fix-card p { margin:0 0 6px; color:#526159; }
+.wb-fix-card ul { margin:0 0 6px; padding-left:16px; color:#2b3a33; }
+.wb-fix-card li { margin-bottom:3px; }
+.wb-fix-card a { color:#193c32; font-weight:650; text-decoration:underline; }
 .wb-field-error { margin-top:4px; padding:7px 9px; border:1px solid #cf8f7d; border-radius:3px; background:#f9e5dc; color:#963c2b; font-size:11.5px; line-height:1.4; display:grid; gap:6px; }
 .wb-field-error button { justify-self:start; border:1px solid #963c2b; border-radius:3px; padding:3px 8px; background:#fffdf6; color:#963c2b; font-size:11.5px; font-weight:650; }
 .wb-field-error button:hover { background:#963c2b; color:#fffdf6; }
@@ -151,8 +165,9 @@
   .wb-heading a, .wb-link-btn, .wb-sample { min-height:44px; padding:10px 6px; display:inline-flex; align-items:center; }
   .wb-toggle button { min-height:44px; }
   .wb-zoom button { width:44px; height:44px; font-size:20px; }
-  .wb-choose, .wb-template-btn, .wb-export { min-height:44px; }
+  .wb-choose, .wb-sample-pdf-btn, .wb-template-btn, .wb-export { min-height:44px; }
   .wb-batch-filter, .wb-scan-cancel, .wb-retry-btn, .wb-primary-review, .wb-action-item button { min-height:44px; padding:8px 12px; font-size:12px; }
+  .wb-fix-recipes >summary { min-height:44px; display:flex; align-items:center; }
   .wb-export-menu { width:100%; }
   .wb-export-trigger { min-height:44px; width:100%; justify-content:space-between; }
   .wb-export-popover { left:0; right:0; min-width:0; }

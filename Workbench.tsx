@@ -30,6 +30,7 @@ import { BoxInspectorLoadError, inspectPdfFontsAndImages, inspectPdfPrintBoxes }
 import type { DeepBoxReport, DeepFontImageReport, PageBoxInspection, PageDeepAudit } from './pdfBoxes'
 import { buildPdfPreflightCsv, buildPdfPreflightTxt, canvasToDpiPngBlob, render300DpiTemplateCanvas } from './exporters'
 import type { FounderFeature } from './Founder'
+import type { FixRecipe, FixRecipeId } from './fixRecipes'
 import sampleUrl from './sample.svg'
 import './workbench.css'
 
@@ -663,6 +664,9 @@ export default function Workbench({
   const [engineReady, setEngineReady] = useState(() => isPdfEngineReady())
   const [engineLoadError, setEngineLoadError] = useState('')
   const [retryPdfFile, setRetryPdfFile] = useState<File | null>(null)
+  const [samplePdfActive, setSamplePdfActive] = useState(false)
+  const [samplePdfLoading, setSamplePdfLoading] = useState(false)
+  const [fixRecipes, setFixRecipes] = useState<FixRecipe[]>([])
   const [boxReport, setBoxReport] = useState<DeepBoxReport | null>(null)
   const [boxProgress, setBoxProgress] = useState<{ done: number; total: number; cancelling?: boolean } | null>(null)
   const [boxError, setBoxError] = useState('')
@@ -676,6 +680,7 @@ export default function Workbench({
   const scanAbortRef = useRef<AbortController | null>(null)
   const boxAbortRef = useRef<AbortController | null>(null)
   const deepAbortRef = useRef<AbortController | null>(null)
+  const sampleSessionRef = useRef(0)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -939,9 +944,77 @@ export default function Workbench({
             pageExtraIssueTag.set(pNum, { severity: 'error', tag: '! Font' })
           }
         }
+        if (dp.structure.transparencyUsed) {
+          actionableIssues.push({
+            key: `transp-${pNum}`,
+            pageNumber: pNum,
+            idx: item.idx,
+            severity: 'warn',
+            label: `Page ${pNum} uses painted transparency — flatten transparency effects in your source file before uploading to KDP.`,
+            chipTag: '~ Transparency',
+          })
+          if (!pageExtraIssueTag.has(pNum)) {
+            pageExtraIssueTag.set(pNum, { severity: 'warn', tag: '~ Transparency' })
+          }
+        } else if (dp.structure.transparencyGroupInvoked) {
+          actionableIssues.push({
+            key: `transp-grp-${pNum}`,
+            pageNumber: pNum,
+            idx: item.idx,
+            severity: 'warn',
+            label: `Page ${pNum} invokes a transparency group — verify flattened output before uploading to KDP.`,
+            chipTag: '~ Transp. group',
+          })
+          if (!pageExtraIssueTag.has(pNum)) {
+            pageExtraIssueTag.set(pNum, { severity: 'warn', tag: '~ Transp. group' })
+          }
+        }
+        if (dp.structure.annotations.total > 0) {
+          const subtypes = Object.keys(dp.structure.annotations.bySubtype)
+          actionableIssues.push({
+            key: `annot-${pNum}`,
+            pageNumber: pNum,
+            idx: item.idx,
+            severity: 'warn',
+            label: `Page ${pNum} has ${dp.structure.annotations.total} annotation${dp.structure.annotations.total === 1 ? '' : 's'}${subtypes.length > 0 ? ` (${subtypes.join(', ')})` : ''} — KDP G202145060 asks to remove comments/annotations.`,
+            chipTag: '~ Annot',
+          })
+          if (!pageExtraIssueTag.has(pNum)) {
+            pageExtraIssueTag.set(pNum, { severity: 'warn', tag: '~ Annot' })
+          }
+        }
       }
     }
   }
+
+  const matchedRecipeIds: FixRecipeId[] = []
+  if (pdfBook) {
+    if (mismatchCount > 0 || nearCount > 0) matchedRecipeIds.push('bleed-size')
+    if (boxReport && boxReport.pages.some(p => p.severity !== 'ok')) matchedRecipeIds.push('crop-marks-box')
+    if (deepReport) {
+      if (deepReport.fonts.some(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0)) {
+        matchedRecipeIds.push('embed-fonts')
+      }
+      if (deepReport.lowPpiPlacements.length > 0) {
+        matchedRecipeIds.push('low-ppi')
+      }
+      const ds = deepReport.structure
+      if (
+        ds.encryption === 'encrypted' ||
+        ds.outlineCount > 0 ||
+        ds.annotationTotal > 0 ||
+        ds.acroFormFieldCount > 0 ||
+        ds.xfa !== 'none' ||
+        ds.ocgUsedPages.length > 0 ||
+        ds.ocgAnnotPages.length > 0 ||
+        ds.transparencyUsedPages.length > 0 ||
+        ds.transparencyGroupInvokedPages.length > 0
+      ) {
+        matchedRecipeIds.push('transparency-structure')
+      }
+    }
+  }
+  const matchedRecipeKey = matchedRecipeIds.join(',')
 
   const unifiedFlaggedPages = new Set(actionableIssues.map(a => a.pageNumber))
   const unifiedIssuePageCount = pdfBook ? unifiedFlaggedPages.size : flaggedCount
@@ -1052,6 +1125,21 @@ export default function Workbench({
   }, [unifiedIssuePageCount, flaggedOnly])
 
   useEffect(() => {
+    if (!matchedRecipeKey) {
+      setFixRecipes([])
+      return
+    }
+    let cancelled = false
+    const ids = matchedRecipeKey.split(',') as FixRecipeId[]
+    void import('./fixRecipes').then(mod => {
+      if (!cancelled) setFixRecipes(mod.matchFixRecipes(ids, import.meta.env.BASE_URL))
+    }).catch(() => {
+      if (!cancelled) setFixRecipes([])
+    })
+    return () => { cancelled = true }
+  }, [matchedRecipeKey])
+
+  useEffect(() => {
     if (!pageValidation.valid && sharePreviewOpen) setSharePreviewOpen(false)
   }, [pageValidation.valid, sharePreviewOpen])
 
@@ -1083,6 +1171,10 @@ export default function Workbench({
   async function chooseFiles(list?: FileList | File[]) {
     const raw = list ? Array.from(list) : []
     if (raw.length === 0) return
+
+    sampleSessionRef.current += 1
+    setSamplePdfActive(false)
+    setSamplePdfLoading(false)
 
     const pdfCandidate = raw.find(isPdfFile)
     if (pdfCandidate) {
@@ -1191,7 +1283,150 @@ export default function Workbench({
     void chooseFiles(event.dataTransfer.files)
   }
 
+  async function trySamplePdf() {
+    const session = ++sampleSessionRef.current
+    scanAbortRef.current?.abort()
+    boxAbortRef.current?.abort()
+    deepAbortRef.current?.abort()
+
+    const scanCtrl = new AbortController()
+    scanAbortRef.current = scanCtrl
+
+    setSamplePdfLoading(true)
+    setPending(true)
+    setScanProgress({ done: 0, total: 0 })
+    setBoxReport(null)
+    setBoxProgress(null)
+    setBoxError('')
+    setDeepReport(null)
+    setDeepProgress(null)
+    setDeepError('')
+    setEngineLoadError('')
+    setRetryPdfFile(null)
+    setError('')
+    setExportStatus('')
+    setSharePreviewOpen(false)
+    setExportMenuOpen(false)
+
+    // Align preset explicitly to 8.5"x8.5" Paperback LTR Single Page With Bleed (32p valid preview setup)
+    const demoTrim = trims[0]
+    const demoPaper = paperStocks[0]
+    setBinding('paperback')
+    setDirection('ltr')
+    setTrim(demoTrim)
+    setPaper(demoPaper)
+    setBleed(true)
+    setView('right')
+    setPages(32)
+    setPageText('32')
+
+    try {
+      const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`
+      const res = await fetch(`${base}sample-kdp-preflight.pdf`, { signal: scanCtrl.signal })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const blob = await res.blob()
+      if (sampleSessionRef.current !== session || scanCtrl.signal.aborted) return
+      const sampleFile = new File([blob], 'sample-kdp-preflight.pdf', { type: 'application/pdf' })
+
+      const loaded = await loadPdfBook(sampleFile, {
+        maxPages: maxPdfPages,
+        signal: scanCtrl.signal,
+        onProgress: (done, total) => {
+          if (sampleSessionRef.current === session) setScanProgress({ done, total })
+        },
+      })
+      if (sampleSessionRef.current !== session || scanCtrl.signal.aborted) {
+        void loaded.destroy()
+        return
+      }
+      setEngineReady(isPdfEngineReady())
+      batchRef.current.forEach(item => URL.revokeObjectURL(item.url))
+      setBatch([])
+      await pdfRef.current?.destroy()
+      setPdfBook(loaded)
+      setPdfCanvas(null)
+      setSamplePdfActive(true)
+      const demoGeom = pageGeometry(demoTrim, true, 'right', 32, demoPaper, 'paperback', 'ltr')
+      const firstFlagged = loaded.pages.findIndex(p => Boolean(p.readError) || !diagnosePdfPage(p.widthIn, p.heightIn, demoGeom).exactMatch)
+      setActiveIndex(firstFlagged >= 0 ? firstFlagged : 0)
+      setFlaggedOnly(false)
+      setZoom(1)
+      setPending(false)
+      setSamplePdfLoading(false)
+      if (scanAbortRef.current === scanCtrl) scanAbortRef.current = null
+      setScanProgress(null)
+
+      // Automatically run Layer 2 (Print boxes) and Layer 3 (Fonts, PPI & Structure) on the exact same File
+      const boxCtrl = new AbortController()
+      const deepCtrl = new AbortController()
+      boxAbortRef.current = boxCtrl
+      deepAbortRef.current = deepCtrl
+      setBoxProgress({ done: 0, total: loaded.totalPages })
+      setDeepProgress({ done: 0, total: loaded.totalPages })
+
+      const boxTask = inspectPdfPrintBoxes(sampleFile, {
+        maxPages: maxPdfPages,
+        signal: boxCtrl.signal,
+        onProgress: (done, total) => {
+          if (sampleSessionRef.current === session) setBoxProgress({ done, total })
+        },
+      }).then(report => {
+        if (sampleSessionRef.current === session && !boxCtrl.signal.aborted) {
+          setBoxReport(report)
+          setShowBoxOverlay(true)
+        }
+      }).catch(err => {
+        if (sampleSessionRef.current === session && !boxCtrl.signal.aborted) {
+          setBoxError(err instanceof Error ? err.message : 'Could not inspect sample PDF page boxes.')
+        }
+      }).finally(() => {
+        if (boxAbortRef.current === boxCtrl) boxAbortRef.current = null
+        if (sampleSessionRef.current === session) setBoxProgress(null)
+      })
+
+      const deepTask = inspectPdfFontsAndImages(sampleFile, {
+        maxPages: maxPdfPages,
+        signal: deepCtrl.signal,
+        onProgress: (done, total) => {
+          if (sampleSessionRef.current === session) setDeepProgress({ done, total })
+        },
+      }).then(report => {
+        if (sampleSessionRef.current === session && !deepCtrl.signal.aborted) {
+          setDeepReport(report)
+        }
+      }).catch(err => {
+        if (sampleSessionRef.current === session && !deepCtrl.signal.aborted) {
+          setDeepError(err instanceof Error ? err.message : 'Could not inspect sample PDF fonts and images.')
+        }
+      }).finally(() => {
+        if (deepAbortRef.current === deepCtrl) deepAbortRef.current = null
+        if (sampleSessionRef.current === session) setDeepProgress(null)
+      })
+
+      await Promise.all([boxTask, deepTask])
+    } catch (err) {
+      if (sampleSessionRef.current !== session || scanCtrl.signal.aborted) return
+      setPending(false)
+      setSamplePdfLoading(false)
+      if (err instanceof PdfEngineLoadError) {
+        setEngineReady(false)
+        setEngineLoadError(err.message)
+      } else {
+        setError('Could not load the built-in 4-page sample PDF. Drop your own PDF or retry.')
+      }
+    } finally {
+      if (scanAbortRef.current === scanCtrl) scanAbortRef.current = null
+      if (sampleSessionRef.current === session) {
+        setScanProgress(null)
+        setSamplePdfLoading(false)
+      }
+    }
+  }
+
   function loadSample() {
+    sampleSessionRef.current += 1
+    setSamplePdfActive(false)
+    setSamplePdfLoading(false)
     scanAbortRef.current?.abort()
     boxAbortRef.current?.abort()
     deepAbortRef.current?.abort()
@@ -1781,6 +2016,15 @@ export default function Workbench({
           <button type="button" className="wb-choose" onClick={() => fileInput.current?.click()}>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v5h14v-5"/></svg>Choose PDF / images
           </button>
+          <button
+            type="button"
+            className="wb-sample-pdf-btn"
+            disabled={samplePdfLoading || pending}
+            onClick={() => { void trySamplePdf() }}
+            title="Load a 4-page demonstration PDF with planted KDP bleed, box, font, 144 PPI, and transparency traps"
+          >
+            {samplePdfLoading ? 'Loading sample…' : 'Try sample PDF (4 pages)'}
+          </button>
           <span>
             drop a PDF (up to {maxPdfPages}p) or 1–{maxImageBatch} images (100% local)
             {engineReady && <> · <em className="wb-offline-pill">PDF engine ready offline</em></>}
@@ -1959,13 +2203,15 @@ export default function Workbench({
                 </div>
               )}
               <span className={'wb-eligibility ' + (!pageValidation.valid || coverMultiPageWarning ? 'wb-batch-warn' : 'wb-batch-ok')}>
-                {coverMultiPageWarning && pdfBook
-                  ? `Cover file check: multi-page PDF (${pdfBook.totalPages}p) — KDP requires 1 continuous cover spread (spine kept at ${pages}p)`
-                  : !pageValidation.valid
-                    ? `Binding eligibility: out of KDP range (${pages}p; allowed ${pageValidation.min}–${pageValidation.max}p for ${activeTrim.width}″ × ${activeTrim.height}″${effectiveView === 'cover' ? ` · ${activePaper.label}` : ''})`
-                    : interiorPageCountDrift && pdfBook
-                      ? `Binding eligibility: manual ${pages}p valid (loaded PDF has ${pdfBook.totalPages}p)`
-                      : `Binding eligibility: ✓ ${pages}p within KDP ${pageValidation.min}–${pageValidation.max}p range`}
+                {samplePdfActive && pdfBook
+                  ? `Demo mode: 4-page sample excerpt (setup kept at ${pages}p for preview; real KDP ${activeTrim.width}″ × ${activeTrim.height}″ paperbacks require ${pageValidation.min}–${pageValidation.max}p)`
+                  : coverMultiPageWarning && pdfBook
+                    ? `Cover file check: multi-page PDF (${pdfBook.totalPages}p) — KDP requires 1 continuous cover spread (spine kept at ${pages}p)`
+                    : !pageValidation.valid
+                      ? `Binding eligibility: out of KDP range (${pages}p; allowed ${pageValidation.min}–${pageValidation.max}p for ${activeTrim.width}″ × ${activeTrim.height}″${effectiveView === 'cover' ? ` · ${activePaper.label}` : ''})`
+                      : interiorPageCountDrift && pdfBook
+                        ? `Binding eligibility: manual ${pages}p valid (loaded PDF has ${pdfBook.totalPages}p)`
+                        : `Binding eligibility: ✓ ${pages}p within KDP ${pageValidation.min}–${pageValidation.max}p range`}
               </span>
             </div>
             <div
@@ -2016,7 +2262,7 @@ export default function Workbench({
           </div>
           {pdfBook && actionableIssues.length > 0 && (
             <div className="wb-action-list" aria-label="Actionable issues to review">
-              {actionableIssues.slice(0, 5).map(issue => (
+              {actionableIssues.slice(0, 6).map(issue => (
                 <div key={issue.key} className="wb-action-item">
                   <span>{issue.label}</span>
                   <button type="button" onClick={() => { setActiveIndex(issue.idx); setExportStatus('') }}>
@@ -2024,12 +2270,31 @@ export default function Workbench({
                   </button>
                 </div>
               ))}
-              {actionableIssues.length > 5 && (
+              {actionableIssues.length > 6 && (
                 <small style={{ color: '#55645c', fontSize: 11.5 }}>
-                  + {actionableIssues.length - 5} more issue{actionableIssues.length - 5 === 1 ? '' : 's'} — use “Show issues only” below to step through all flagged pages.
+                  + {actionableIssues.length - 6} more issue{actionableIssues.length - 6 === 1 ? '' : 's'} — use “Show issues only” below to step through all flagged pages.
                 </small>
               )}
             </div>
+          )}
+          {pdfBook && fixRecipes.length > 0 && (
+            <details className="wb-fix-recipes" open={samplePdfActive} aria-label="Matched fix steps">
+              <summary>How to fix what we found ({fixRecipes.length} matched recipe{fixRecipes.length === 1 ? '' : 's'} · Canva / InDesign / Word)</summary>
+              <div className="wb-fix-grid">
+                {fixRecipes.map(recipe => (
+                  <div key={recipe.id} className="wb-fix-card">
+                    <strong>{recipe.title}</strong>
+                    <p>{recipe.summary}</p>
+                    <ul>
+                      {recipe.steps.map(step => (
+                        <li key={step.app}><b>{step.app}:</b> {step.text}</li>
+                      ))}
+                    </ul>
+                    <a href={recipe.guideHref}>{recipe.guideLabel} →</a>
+                  </div>
+                ))}
+              </div>
+            </details>
           )}
           <div className="wb-check-actions">
             {pdfBook && firstActionableIssue && (
