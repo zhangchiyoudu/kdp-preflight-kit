@@ -52,6 +52,7 @@ export default defineConfig({
         keywordCounter: fromRoot('./keyword-counter/index.html'),
         wordCountPageCalculator: fromRoot('./word-count-page-calculator/index.html'),
         kenpRoyaltyCalculator: fromRoot('./kenp-royalty-calculator/index.html'),
+        adsAcosCalculator: fromRoot('./ads-acos-calculator/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },

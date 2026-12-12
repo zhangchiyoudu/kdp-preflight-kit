@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free KDP Amazon Ads ACOS, Break-Even CPC &amp; Royalty Profit Calculator | The Proof Desk</title>
+  <meta name="description" content="Calculate your exact Amazon KDP break-even ACOS, break-even ROAS, maximum CPC bid, and net profit per ad sale for US Kindle eBooks (July 2026 $2.99–$12.99 70% band), paperbacks, hardcovers, or custom royalties — 100% browser-only, zero uploads." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/ads-acos-calculator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free KDP Amazon Ads ACOS, Break-Even CPC &amp; Profit Calculator" />
+  <meta property="og:description" content="Find your true Amazon Ads break-even ACOS and max CPC bid after KDP printing costs or eBook delivery fees, plus optional series read-through modeling — 100% client-side." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/ads-acos-calculator/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP preflight tools and calculators" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .ad-panel {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin: 18px 0 24px;
+    }
+    .ad-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .ad-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .ad-chip:hover { background: #ece6d7; }
+    .ad-form {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .ad-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font: 600 12.5px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #27443a;
+    }
+    .ad-field[hidden] { display: none; }
+    .ad-field input,
+    .ad-field select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 10px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 600 14px/1.25 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    .ad-alert {
+      margin: 10px 0 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #5e3d05;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .ad-alert.is-error {
+      border-color: #d79685;
+      background: #fdf2ee;
+      color: #822b18;
+      font-weight: 600;
+    }
+    .ad-alert[hidden] { display: none; }
+    .ad-alert ul { margin: 0; padding-left: 18px; }
+    .ad-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0 16px;
+    }
+    .ad-card {
+      background: #faf8f1;
+      border: 1px solid #d6cebd;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ad-card.is-primary {
+      background: #193c32;
+      border-color: #193c32;
+      color: #faf8f1;
+    }
+    .ad-card.is-profit {
+      background: #edf6f1;
+      border-color: #93bfa7;
+    }
+    .ad-card.is-loss {
+      background: #fdf2ee;
+      border-color: #df9e8c;
+    }
+    .ad-kicker {
+      font: 700 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #60736a;
+    }
+    .ad-card.is-primary .ad-kicker { color: #d5e6dc; }
+    .ad-val {
+      font: 700 24px/1.15 Georgia, "Times New Roman", serif;
+      color: #193c32;
+    }
+    .ad-card.is-primary .ad-val { color: #faf8f1; }
+    .ad-card.is-loss .ad-val { color: #9a3620; }
+    .ad-sub {
+      font-size: 12px;
+      line-height: 1.38;
+      color: #495d54;
+    }
+    .ad-card.is-primary .ad-sub { color: #dceae2; }
+    .ad-chart-box {
+      margin: 14px 0 16px;
+    }
+    .ad-svg-cap {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #495d54;
+      overflow-wrap: anywhere;
+    }
+    .ad-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid #e7e1d3;
+    }
+    .ad-mini-btn {
+      appearance: none;
+      border: 1px solid #193c32;
+      background: #193c32;
+      color: #faf8f1;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .ad-mini-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    @media (max-width: 860px) {
+      .ad-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ad-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .ad-summary, .ad-form { grid-template-columns: 1fr; }
+      .ad-panel { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "KDP Amazon Ads ACOS, Break-Even CPC & Royalty Profit Calculator",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/ads-acos-calculator/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any (Web Browser)",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "Free 100% browser-only Amazon KDP advertising profitability calculator computing break-even ACOS, break-even ROAS, maximum CPC bid, simulated CPA, actual ACOS, and net profit per ad sale using official US KDP eBook (July 2026 $2.99–$12.99 band) and print royalty rules."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "Free Tools", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/tools/" },
+          { "@type": "ListItem", "position": 3, "name": "KDP Amazon Ads ACOS & CPC Calculator", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/ads-acos-calculator/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is break-even ACOS for an Amazon KDP book?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Break-even ACOS equals your net KDP royalty divided by the book's list price, expressed as a percentage: (Net Royalty / List Price) x 100%. If your Amazon Ads ACOS stays below your break-even ACOS, every direct ad-attributed sale generates net profit; if ACOS rises above it, direct sales lose money unless series read-through or KU borrows make up the difference."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is break-even ACOS so much lower for a KDP paperback than a Kindle eBook?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Amazon calculates ACOS against the book's retail list price, not your royalty. A $4.99 US Kindle eBook (2 MB) earns $3.28 at 70%, giving a 65.7% break-even ACOS. A 300-page 6x9 B&W paperback priced at $14.99 pays $4.60 in printing costs and earns $4.39 at 60%, so its break-even ACOS is only 29.3%."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I calculate my maximum break-even CPC bid on Amazon Ads?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Multiply your net royalty per sale by your conversion rate: Max CPC = Net Royalty x (Conversion Rate % / 100). For example, at a 10% conversion rate (10 clicks per sale), a $4.99 eBook earning $3.28 royalty breaks even at $0.33 CPC, while a $14.99 paperback earning $4.39 royalty breaks even at $0.44 CPC."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does series read-through or Kindle Unlimited (KENP) affect break-even ACOS?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If Book 1 drives readers to buy sequels or read pages in KDP Select / Kindle+, you can enter your own estimated Read-Through / KU Bonus per initial sale to see total effective break-even ACOS and max CPC. Keep that field at $0.00 to judge standalone single-book ad profitability strictly on Book 1."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="KDP Ads ACOS calculator navigation">
+        <a class="nav-tools" href="%BASE_URL%tools/">All 15 Tools</a>
+        <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+        <a href="%BASE_URL%calculator/">Print Royalty</a>
+        <a href="%BASE_URL%kenp-royalty-calculator/">KENP Calc</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <a href="%BASE_URL%tools/">Free Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP Amazon Ads ACOS &amp; Break-Even CPC Calculator</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">100% Browser-Only · Powered by Official US KDP Print &amp; July 2026 eBook Royalty Rules</p>
+      <h1>Free KDP Amazon Ads ACOS, Break-Even CPC &amp; Royalty Profit Calculator</h1>
+      <p class="lead">Find your true <strong>break-even ACOS</strong>, <strong>break-even ROAS</strong>, <strong>maximum CPC bid</strong>, and <strong>net profit per ad sale</strong> — automatically deducting official KDP printing costs or US eBook delivery fees (including the July 7, 2026 <code>$2.99–$12.99</code> 70% band), with optional series read-through modeling and 0 uploads.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="ad-panel" aria-label="KDP Amazon Ads ACOS and profit calculator">
+        <div class="ad-presets" role="group" aria-label="Quick book ad presets">
+          <button type="button" class="ad-chip" data-ad-preset="ebook">US eBook ($4.99 · 2 MB · 70%)</button>
+          <button type="button" class="ad-chip" data-ad-preset="boxset">eBook Box Set ($12.99 · 10 MB)</button>
+          <button type="button" class="ad-chip" data-ad-preset="paperback">Paperback (300p B&amp;W · $14.99)</button>
+          <button type="button" class="ad-chip" data-ad-preset="hardcover">Hardcover (300p B&amp;W · $24.99)</button>
+          <button type="button" class="ad-chip" data-ad-preset="series">Series Book 1 ($0.99 + $3.50 Read-Through)</button>
+        </div>
+
+        <div class="ad-form">
+          <label class="ad-field">
+            Book Format (Royalty Source)
+            <select id="ad-mode">
+              <option value="ebook">Kindle eBook (Amazon.com US)</option>
+              <option value="paperback">Paperback (Amazon.com US)</option>
+              <option value="hardcover">Hardcover Case Laminate (US)</option>
+              <option value="manual">Manual Net Royalty (Any Store)</option>
+            </select>
+          </label>
+          <label class="ad-field">
+            Retail List Price ($)
+            <input id="ad-price" type="text" inputmode="decimal" value="4.99" autocomplete="off" />
+          </label>
+          <label id="ad-field-mb" class="ad-field">
+            eBook File Size (MB)
+            <input id="ad-mb" type="text" inputmode="decimal" value="2" autocomplete="off" />
+          </label>
+          <label id="ad-field-pages" class="ad-field" hidden>
+            Print Page Count
+            <input id="ad-pages" type="text" inputmode="numeric" value="300" autocomplete="off" />
+          </label>
+          <label id="ad-field-ink" class="ad-field" hidden>
+            Interior Ink / Paper
+            <select id="ad-ink">
+              <option value="black">Black &amp; White (White/Cream)</option>
+              <option value="groundwood">Black &amp; White (Groundwood)</option>
+              <option value="standardColor">Standard Color (72–600p)</option>
+              <option value="premiumColor">Premium Color</option>
+            </select>
+          </label>
+          <label id="ad-field-trim" class="ad-field" hidden>
+            KDP Trim Cost Tier
+            <select id="ad-trim">
+              <option value="regular">Regular Trim (≤ 6.12″ × 9″)</option>
+              <option value="large">Large Trim (&gt; 6.12″ W or &gt; 9″ H)</option>
+            </select>
+          </label>
+          <label id="ad-field-manual-royalty" class="ad-field" hidden>
+            Net Royalty per Sale ($)
+            <input id="ad-manual-royalty" type="text" inputmode="decimal" value="3.28" autocomplete="off" />
+          </label>
+          <label class="ad-field">
+            Target / Actual CPC ($ / click)
+            <input id="ad-cpc" type="text" inputmode="decimal" value="0.28" autocomplete="off" />
+          </label>
+          <label class="ad-field">
+            Conversion Rate (% of clicks)
+            <input id="ad-cvr" type="text" inputmode="decimal" value="10" autocomplete="off" />
+          </label>
+          <label class="ad-field">
+            Optional Read-Through / KU Bonus ($)
+            <input id="ad-bonus" type="text" inputmode="decimal" value="0" autocomplete="off" />
+          </label>
+        </div>
+
+        <div id="ad-error" class="ad-alert is-error" role="alert" hidden></div>
+
+        <div class="ad-summary">
+          <div class="ad-card is-primary">
+            <div class="ad-kicker">Break-Even ACOS</div>
+            <div id="ad-out-be-acos" class="ad-val">65.7%</div>
+            <div id="ad-out-be-acos-sub" class="ad-sub"></div>
+          </div>
+          <div class="ad-card">
+            <div class="ad-kicker">Max Break-Even CPC</div>
+            <div id="ad-out-max-cpc" class="ad-val">$0.33</div>
+            <div id="ad-out-max-cpc-sub" class="ad-sub"></div>
+          </div>
+          <div class="ad-card">
+            <div class="ad-kicker">Simulated Actual ACOS</div>
+            <div id="ad-out-actual-acos" class="ad-val">56.1%</div>
+            <div id="ad-out-actual-acos-sub" class="ad-sub"></div>
+          </div>
+          <div id="ad-card-net" class="ad-card is-profit">
+            <div class="ad-kicker">Net Profit / Ad Sale</div>
+            <div id="ad-out-net" class="ad-val">+$0.48</div>
+            <div id="ad-out-net-sub" class="ad-sub"></div>
+          </div>
+        </div>
+
+        <div id="ad-warns" class="ad-alert" role="status" hidden></div>
+
+        <div class="ad-chart-box">
+          <div id="ad-svg-host"></div>
+          <p id="ad-svg-cap" class="ad-svg-cap"></p>
+        </div>
+
+        <div class="ad-actions">
+          <button type="button" id="ad-copy" class="ad-mini-btn">Copy ACOS &amp; Profit Summary</button>
+          <a class="btn-secondary" href="%BASE_URL%ebook-royalty-calculator/">9-Store eBook Royalty</a>
+          <a class="btn-secondary" href="%BASE_URL%calculator/">8-Store Print Royalty</a>
+          <a class="btn-secondary" href="%BASE_URL%kenp-royalty-calculator/">KDP Select KENP Calc</a>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="bench">
+        <h2 id="bench">Quick Benchmark: KDP Break-Even ACOS &amp; Max CPC (Amazon.com US)</h2>
+        <p>Every figure below uses exact official US KDP royalty rules (<code>G200634500</code> / <code>G201834340</code> / <code>GHT976ZKSKUXBB6H</code>) with <strong>$0.00 read-through</strong> unless noted:</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Book Format &amp; Price</th>
+                <th>KDP Cost</th>
+                <th>Net Royalty</th>
+                <th>Break-Even ACOS / ROAS</th>
+                <th>Max CPC @ 10% CVR</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Kindle eBook</strong> (<code>$2.99</code> · <code>1.5 MB</code> · 70%)</td>
+                <td><code>$0.23</code> delivery</td>
+                <td><code>$1.93</code></td>
+                <td><strong><code>64.5%</code></strong> (<code>1.55×</code>)</td>
+                <td><code>$0.19</code></td>
+              </tr>
+              <tr>
+                <td><strong>Kindle eBook</strong> (<code>$4.99</code> · <code>2 MB</code> · 70%)</td>
+                <td><code>$0.30</code> delivery</td>
+                <td><code>$3.28</code></td>
+                <td><strong><code>65.7%</code></strong> (<code>1.52×</code>)</td>
+                <td><code>$0.33</code></td>
+              </tr>
+              <tr>
+                <td><strong>eBook Box Set</strong> (<code>$12.99</code> · <code>10 MB</code> · July 2026 70%)</td>
+                <td><code>$1.50</code> delivery</td>
+                <td><code>$8.04</code></td>
+                <td><strong><code>61.9%</code></strong> (<code>1.62×</code>)</td>
+                <td><code>$0.80</code></td>
+              </tr>
+              <tr>
+                <td><strong>Paperback</strong> (300p B&amp;W Regular · <code>$14.99</code> · 60%)</td>
+                <td><code>$4.60</code> print</td>
+                <td><code>$4.39</code></td>
+                <td><strong><code>29.3%</code></strong> (<code>3.41×</code>)</td>
+                <td><code>$0.44</code></td>
+              </tr>
+              <tr>
+                <td><strong>Hardcover</strong> (300p B&amp;W Regular · <code>$24.99</code> · 60%)</td>
+                <td><code>$9.25</code> print</td>
+                <td><code>$5.74</code></td>
+                <td><strong><code>23.0%</code></strong> (<code>4.35×</code>)</td>
+                <td><code>$0.57</code> (<code>$0.46</code> @ 8%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What is break-even ACOS for an Amazon KDP book?</summary>
+            <p>Break-even ACOS equals your net KDP royalty divided by the book's list price, expressed as a percentage: (Net Royalty / List Price) x 100%. If your Amazon Ads ACOS stays below your break-even ACOS, every direct ad-attributed sale generates net profit; if ACOS rises above it, direct sales lose money unless series read-through or KU borrows make up the difference.</p>
+          </details>
+          <details>
+            <summary>Why is break-even ACOS so much lower for a KDP paperback than a Kindle eBook?</summary>
+            <p>Amazon calculates ACOS against the book's retail list price, not your royalty. A $4.99 US Kindle eBook (2 MB) earns $3.28 at 70%, giving a 65.7% break-even ACOS. A 300-page 6x9 B&amp;W paperback priced at $14.99 pays $4.60 in printing costs and earns $4.39 at 60%, so its break-even ACOS is only 29.3%.</p>
+          </details>
+          <details>
+            <summary>How do I calculate my maximum break-even CPC bid on Amazon Ads?</summary>
+            <p>Multiply your net royalty per sale by your conversion rate: Max CPC = Net Royalty x (Conversion Rate % / 100). For example, at a 10% conversion rate (10 clicks per sale), a $4.99 eBook earning $3.28 royalty breaks even at $0.33 CPC, while a $14.99 paperback earning $4.39 royalty breaks even at $0.44 CPC.</p>
+          </details>
+          <details>
+            <summary>How does series read-through or Kindle Unlimited (KENP) affect break-even ACOS?</summary>
+            <p>If Book 1 drives readers to buy sequels or read pages in KDP Select / Kindle+, you can enter your own estimated Read-Through / KU Bonus per initial sale to see total effective break-even ACOS and max CPC. Keep that field at $0.00 to judge standalone single-book ad profitability strictly on Book 1.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="callout">
+        <strong>Independent advertising profitability estimator</strong> — The Proof Desk is not affiliated with Amazon, Amazon Ads, or KDP. Built-in royalty math uses published US KDP tables (<code>G200634500</code> / <code>G201834340</code> / <code>GHT976ZKSKUXBB6H</code>; actual print page limits vary by trim size — verify in our <a href="%BASE_URL%trim-size-finder/">Trim Size Finder</a>). Amazon Ads CPC, conversion rates, and read-through values are user-supplied scenarios; confirm actual campaign metrics in your Amazon Ads console and KDP Reports.
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%tools/">All 15 Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+      <a href="%BASE_URL%calculator/">Print Royalty</a>
+      <a href="%BASE_URL%kenp-royalty-calculator/">KENP Calculator</a>
+      <a href="%BASE_URL%keyword-counter/">Keyword Checker</a>
+      <a href="%BASE_URL%word-count-page-calculator/">Word Count Calculator</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%bleed-calculator/">Bleed Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%barcode-calculator/">Barcode Calculator</a>
+      <a href="%BASE_URL%trim-size-finder/">Trim Size Finder</a>
+      <a href="%BASE_URL%rejection-decoder/">Rejection Decoder</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./ads-acos-calculator.ts"></script>
+</body>
+</html>

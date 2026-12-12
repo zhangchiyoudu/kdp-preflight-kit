@@ -299,9 +299,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}kenp-royalty-calculator/`,
   },
   {
+    tag: 'Amazon Ads ACOS',
+    title: 'KDP Amazon Ads ACOS, Break-Even CPC & Royalty Profit Calculator',
+    desc: 'Find your true break-even ACOS, ROAS, max CPC bid, and net profit per ad sale across US Kindle eBooks (July 2026 $2.99–$12.99 band), paperbacks, hardcovers, or custom royalties.',
+    href: `${import.meta.env.BASE_URL}ads-acos-calculator/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (14 Tools + 25 Guides)',
-    desc: 'One-page directory of all 14 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook & KENP Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 25-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (15 Tools + 25 Guides)',
+    desc: 'One-page directory of all 15 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 25-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const
