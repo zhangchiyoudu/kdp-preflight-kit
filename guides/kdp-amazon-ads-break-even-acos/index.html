@@ -52,7 +52,7 @@
             "name": "Why does Amazon Ads ACOS look profitable at 40% for an eBook but lose money on a paperback?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Amazon Ads divides your ad spend by the retail list price (not your net royalty). Because print books deduct both Amazon's 40% retail cut and KDP printing costs ($4.60 on a 300p regular-trim US paperback), your net royalty is only 29.3% of the $14.99 cover price — so a 40% ACOS loses $1.61 per direct paperback sale."
+              "text": "When attributed ad sales equal the book's retail list price, Amazon Ads divides your ad spend by that retail list price (not your net royalty). Because print books deduct both Amazon's 40% retail cut and KDP printing costs ($4.60 on a 300p regular-trim US paperback), your net royalty is only 29.3% of the $14.99 cover price — so a 40% ACOS loses $1.61 per direct paperback sale."
             }
           },
           {
@@ -60,7 +60,7 @@
             "name": "Why do sub-cent Max CPC thresholds like $0.328 or $0.439 matter when setting bids?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Exact break-even CPC equals Net Royalty x (Conversion Rate % / 100). At 10% conversion (10 clicks per sale), a $4.99 eBook ($3.28 royalty) breaks even at exactly $0.328 CPC — bidding a rounded $0.33 creates $3.30 CPA and loses $0.02 per sale. Likewise, a $14.99 paperback ($4.39 royalty) breaks even at $0.439 CPC, so $0.44 loses $0.01 per sale."
+              "text": "Exact break-even CPC equals Net Royalty x (Conversion Rate % / 100), and Amazon Ads distinguishes your max bid from your average paid CPC. At 10% conversion (10 clicks per sale, attributed sale equal to list price), a $4.99 eBook ($3.28 royalty) breaks even at exactly $0.328 average paid CPC — an average paid CPC of $0.33 creates $3.30 CPA and loses $0.02 per sale. Likewise, a $14.99 paperback ($4.39 royalty) breaks even at $0.439 average paid CPC, so $0.44 average paid CPC loses $0.01 per sale."
             }
           },
           {
@@ -122,7 +122,7 @@
           <strong>Exact Max Break-Even CPC:</strong> <code>Net Royalty × (Conversion Rate % ÷ 100)</code><br />
           <strong>Net Profit per Ad Sale:</strong> <code>Net Royalty + Optional Read-Through − (CPC × 100 ÷ Conversion Rate %)</code></p>
         </div>
-        <p>Notice that <strong>Exact Max Break-Even CPC</strong> is always an exact terminating decimal in USD (for example <code>$3.28 × 10% = $0.328</code>). Because Amazon Ads bids are entered in whole cents, rounding <code>$0.328</code> up to <code>$0.33</code> pushes CPA to <code>$3.30</code> (<code>-$0.02/sale</code>), whereas bidding <code>$0.32</code> or lower keeps every direct sale strictly profitable at 10% conversion.</p>
+        <p>Notice that <strong>Exact Max Break-Even CPC</strong> is always an exact terminating decimal in USD (for example <code>$3.28 × 10% = $0.328</code>, assuming attributed ad sales equal retail list price). Because Amazon Ads distinguishes your max bid from your <strong>average paid CPC</strong> (actual spend per click), an average paid CPC of <code>$0.33</code> at 10% conversion creates a <code>$3.30</code> CPA and loses <code>$0.02/sale</code>, whereas keeping average paid CPC at <code>$0.32</code> or lower keeps every direct sale strictly profitable.</p>
       </section>
 
       <section class="guide-section" aria-labelledby="benchmark">
@@ -199,11 +199,11 @@
           </details>
           <details>
             <summary>Why does Amazon Ads ACOS look profitable at 40% for an eBook but lose money on a paperback?</summary>
-            <p>Amazon Ads divides your ad spend by the retail list price (not your net royalty). Because print books deduct both Amazon's 40% retail cut and KDP printing costs ($4.60 on a 300p regular-trim US paperback), your net royalty is only 29.3% of the $14.99 cover price — so a 40% ACOS loses $1.61 per direct paperback sale.</p>
+            <p>When attributed ad sales equal the book's retail list price, Amazon Ads divides your ad spend by that retail list price (not your net royalty). Because print books deduct both Amazon's 40% retail cut and KDP printing costs ($4.60 on a 300p regular-trim US paperback), your net royalty is only 29.3% of the $14.99 cover price — so a 40% ACOS loses $1.61 per direct paperback sale.</p>
           </details>
           <details>
             <summary>Why do sub-cent Max CPC thresholds like $0.328 or $0.439 matter when setting bids?</summary>
-            <p>Exact break-even CPC equals Net Royalty x (Conversion Rate % / 100). At 10% conversion (10 clicks per sale), a $4.99 eBook ($3.28 royalty) breaks even at exactly $0.328 CPC — bidding a rounded $0.33 creates $3.30 CPA and loses $0.02 per sale. Likewise, a $14.99 paperback ($4.39 royalty) breaks even at $0.439 CPC, so $0.44 loses $0.01 per sale.</p>
+            <p>Exact break-even CPC equals Net Royalty x (Conversion Rate % / 100), and Amazon Ads distinguishes your max bid from your average paid CPC. At 10% conversion (10 clicks per sale, attributed sale equal to list price), a $4.99 eBook ($3.28 royalty) breaks even at exactly $0.328 average paid CPC — an average paid CPC of $0.33 creates $3.30 CPA and loses $0.02 per sale. Likewise, a $14.99 paperback ($4.39 royalty) breaks even at $0.439 average paid CPC, so $0.44 average paid CPC loses $0.01 per sale.</p>
           </details>
           <details>
             <summary>Can a $0.99 Book 1 still run profitable Amazon Ads if I have sequels or KDP Select?</summary>
