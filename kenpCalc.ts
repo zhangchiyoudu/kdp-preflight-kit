@@ -14,8 +14,10 @@ export const MAX_BOOK_KENP = 10_000
 const US_MARKET = EBOOK_MARKETS[0] // Amazon.com (USD)
 
 function parseStrictNonNegInt(raw: string, min: number, max: number): number | null {
-  const s = raw.trim().replace(/,/g, '')
-  if (!/^\d+$/.test(s) || s.length > 10) return null
+  const trimmed = raw.trim()
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(trimmed)) return null
+  const s = trimmed.replace(/,/g, '')
+  if (s.length > 10) return null
   const n = Number(s)
   if (!Number.isSafeInteger(n) || n < min || n > max) return null
   return n
@@ -73,11 +75,12 @@ export interface KenpEstimateResult {
   fullReadCents: number
   equivalentFullReads: number
   directSalePriceExact: string
-  directSaleBestOption: '70%' | '35%' | 'Tie'
-  directSaleBestCents: number
+  directSaleBestOption: '70%' | '35%' | 'Tie' | 'Ineligible'
+  directSaleBestCents: number | null
+  directSaleIneligibleReason: string | null
   directSale70Eligible: boolean
-  borrowVsSaleVerdict: 'borrow' | 'sale' | 'tie'
-  borrowVsSaleDeltaCents: number
+  borrowVsSaleVerdict: 'borrow' | 'sale' | 'tie' | 'unavailable'
+  borrowVsSaleDeltaCents: number | null
   borrowsPerDirectSale: number | null
   scenarios: KenpScenarioPoint[]
   warnings: string[]
@@ -132,8 +135,9 @@ export function calculateKenpRoyalty(opts: {
   const r70Cents = er.eligible70 && er.royalty70 !== null ? Math.round(er.royalty70 * 100) : null
   const r35Cents = er.eligible35 && er.royalty35 !== null ? Math.round(er.royalty35 * 100) : null
 
-  let directSaleBestOption: '70%' | '35%' | 'Tie' = '35%'
-  let directSaleBestCents = r35Cents ?? 0
+  let directSaleBestOption: '70%' | '35%' | 'Tie' | 'Ineligible' = 'Ineligible'
+  let directSaleBestCents: number | null = null
+  let directSaleIneligibleReason: string | null = null
   if (r70Cents !== null && r35Cents !== null) {
     if (r70Cents > r35Cents) {
       directSaleBestOption = '70%'
@@ -148,19 +152,29 @@ export function calculateKenpRoyalty(opts: {
   } else if (r70Cents !== null) {
     directSaleBestOption = '70%'
     directSaleBestCents = r70Cents
+  } else if (r35Cents !== null) {
+    directSaleBestOption = '35%'
+    directSaleBestCents = r35Cents
+  } else {
+    directSaleIneligibleReason = er.reason35 || er.reason70 || `List price $${er.listPrice.toFixed(2)} at ${opts.fileMbRaw.trim()} MB is outside Amazon.com’s allowed KDP eBook price range.`
   }
 
-  let borrowVsSaleVerdict: 'borrow' | 'sale' | 'tie' = 'tie'
-  let borrowVsSaleDeltaCents = 0
-  if (fullReadCents > directSaleBestCents) {
-    borrowVsSaleVerdict = 'borrow'
-    borrowVsSaleDeltaCents = fullReadCents - directSaleBestCents
-  } else if (directSaleBestCents > fullReadCents) {
-    borrowVsSaleVerdict = 'sale'
-    borrowVsSaleDeltaCents = directSaleBestCents - fullReadCents
+  let borrowVsSaleVerdict: 'borrow' | 'sale' | 'tie' | 'unavailable' = 'unavailable'
+  let borrowVsSaleDeltaCents: number | null = null
+  let borrowsPerDirectSale: number | null = null
+  if (directSaleBestCents !== null) {
+    if (fullReadCents > directSaleBestCents) {
+      borrowVsSaleVerdict = 'borrow'
+      borrowVsSaleDeltaCents = fullReadCents - directSaleBestCents
+    } else if (directSaleBestCents > fullReadCents) {
+      borrowVsSaleVerdict = 'sale'
+      borrowVsSaleDeltaCents = directSaleBestCents - fullReadCents
+    } else {
+      borrowVsSaleVerdict = 'tie'
+      borrowVsSaleDeltaCents = 0
+    }
+    borrowsPerDirectSale = fullReadCents > 0 ? directSaleBestCents / fullReadCents : null
   }
-
-  const borrowsPerDirectSale = fullReadCents > 0 ? directSaleBestCents / fullReadCents : null
 
   const baseRates = ['0.0035', '0.0040', '0.0045', '0.0050', '0.0055']
   const scenarioRates = baseRates.map((rStr) => {
@@ -191,7 +205,11 @@ export function calculateKenpRoyalty(opts: {
       `Your book length (${bookKenp.toLocaleString('en-US')} KENP) exceeds Amazon KDP’s official 3,000-KENP cap per title per customer (G5HHMLVVEW48MQYW). The extra ${uncappedLossPages.toLocaleString('en-US')} pages earn $0 per borrower — full-read payout above is capped at 3,000 KENP.`
     )
   }
-  if (!er.eligible70) {
+  if (directSaleBestCents === null) {
+    warnings.push(
+      `Direct Amazon.com eBook comparison paused: ${directSaleIneligibleReason} (G200634560).`
+    )
+  } else if (!er.eligible70) {
     warnings.push(
       `At $${er.listPrice.toFixed(2)} on Amazon.com, direct eBook sales earn 35% (outside the July 2026 $2.99–$12.99 70% band), so comparison uses the 35% payout (${formatUsdFromCents(directSaleBestCents)}).`
     )
@@ -216,6 +234,7 @@ export function calculateKenpRoyalty(opts: {
       directSalePriceExact: er.listPriceExact,
       directSaleBestOption,
       directSaleBestCents,
+      directSaleIneligibleReason,
       directSale70Eligible: er.eligible70,
       borrowVsSaleVerdict,
       borrowVsSaleDeltaCents,

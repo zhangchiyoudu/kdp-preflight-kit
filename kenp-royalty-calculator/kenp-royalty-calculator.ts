@@ -160,23 +160,30 @@ function render() {
     ? `Capped at 3,000 KENP/customer (${r.bookKenp.toLocaleString('en-US')} entered; ${r.uncappedLossPages.toLocaleString('en-US')} pages unpaid).`
     : `1 full read (${r.payableBookKenp.toLocaleString('en-US')} KENP × $${r.rateNorm}/p, within 3,000-page cap).`
 
-  outSale.textContent = formatUsdFromCents(r.directSaleBestCents)
-  outSaleSub.textContent = `Amazon.com $${Number(r.directSalePriceExact).toFixed(2)} (${r.directSaleBestOption === 'Tie' ? '35% & 70% tie' : `${r.directSaleBestOption} best option`}, ${mbInput.value.trim()} MB).`
-
-  if (r.borrowVsSaleVerdict === 'borrow') {
-    outVerdict.textContent = `Full read +${formatUsdFromCents(r.borrowVsSaleDeltaCents)}`
-    outVerdictSub.textContent = `1 complete Kindle+ borrow (${formatUsdFromCents(r.fullReadCents)}) pays more than 1 direct sale (${formatUsdFromCents(r.directSaleBestCents)}).`
-  } else if (r.borrowVsSaleVerdict === 'sale') {
-    const ratio = r.borrowsPerDirectSale !== null ? ` (~${r.borrowsPerDirectSale.toFixed(2)} full borrows = 1 sale)` : ''
-    outVerdict.textContent = `Direct sale +${formatUsdFromCents(r.borrowVsSaleDeltaCents)}`
-    outVerdictSub.textContent = `1 direct sale (${formatUsdFromCents(r.directSaleBestCents)}) beats 1 full borrow (${formatUsdFromCents(r.fullReadCents)})${ratio}.`
+  if (r.directSaleBestCents === null) {
+    outSale.textContent = 'N/A (Ineligible)'
+    outSaleSub.textContent = r.directSaleIneligibleReason || 'Outside Amazon.com allowed KDP eBook list-price range.'
+    outVerdict.textContent = 'N/A'
+    outVerdictSub.textContent = 'Direct sale comparison paused: enter a valid Amazon.com eBook list price for this file size (G200634560).'
   } else {
-    outVerdict.textContent = 'Exact tie'
-    outVerdictSub.textContent = `1 complete Kindle+ read and 1 direct sale both pay ${formatUsdFromCents(r.fullReadCents)}.`
+    outSale.textContent = formatUsdFromCents(r.directSaleBestCents)
+    outSaleSub.textContent = `Amazon.com $${Number(r.directSalePriceExact).toFixed(2)} (${r.directSaleBestOption === 'Tie' ? '35% & 70% tie' : `${r.directSaleBestOption} best option`}, ${mbInput.value.trim()} MB).`
+
+    if (r.borrowVsSaleVerdict === 'borrow' && r.borrowVsSaleDeltaCents !== null) {
+      outVerdict.textContent = `Full read +${formatUsdFromCents(r.borrowVsSaleDeltaCents)}`
+      outVerdictSub.textContent = `1 complete Kindle+ borrow (${formatUsdFromCents(r.fullReadCents)}) pays more than 1 direct sale (${formatUsdFromCents(r.directSaleBestCents)}).`
+    } else if (r.borrowVsSaleVerdict === 'sale' && r.borrowVsSaleDeltaCents !== null) {
+      const ratio = r.borrowsPerDirectSale !== null ? ` (~${r.borrowsPerDirectSale.toFixed(2)} full borrows = 1 sale)` : ''
+      outVerdict.textContent = `Direct sale +${formatUsdFromCents(r.borrowVsSaleDeltaCents)}`
+      outVerdictSub.textContent = `1 direct sale (${formatUsdFromCents(r.directSaleBestCents)}) beats 1 full borrow (${formatUsdFromCents(r.fullReadCents)})${ratio}.`
+    } else {
+      outVerdict.textContent = 'Exact tie'
+      outVerdictSub.textContent = `1 complete Kindle+ read and 1 direct sale both pay ${formatUsdFromCents(r.fullReadCents)}.`
+    }
   }
 
   warnBox.hidden = false
-  warnBox.className = r.cappedBy3000 ? 'kn-alert is-error' : 'kn-alert'
+  warnBox.className = r.cappedBy3000 || r.directSaleBestCents === null ? 'kn-alert is-error' : 'kn-alert'
   const ul = document.createElement('ul')
   for (const w of r.warnings) {
     const li = document.createElement('li')
@@ -185,11 +192,16 @@ function render() {
   }
   warnBox.replaceChildren(ul)
 
+  const directLine =
+    r.directSaleBestCents === null
+      ? `Direct US eBook Sale ($${Number(r.directSalePriceExact).toFixed(2)}, ${mbInput.value.trim()} MB): Ineligible (${r.directSaleIneligibleReason})`
+      : `Direct US eBook Sale ($${Number(r.directSalePriceExact).toFixed(2)}, ${mbInput.value.trim()} MB): ${formatUsdFromCents(r.directSaleBestCents)} (${r.directSaleBestOption})`
+
   lastSummary = [
     `KDP Select / Kindle+ KENP Estimate (Illustrative Rate: $${r.rateNorm}/page)`,
     `Monthly KENP Read: ${r.monthlyKenp.toLocaleString('en-US')} -> Est. ${formatUsdFromCents(r.monthlyCents)} (~${r.equivalentFullReads.toFixed(1)} full reads)`,
     `Book KENP Length: ${r.bookKenp.toLocaleString('en-US')} (Payable: ${r.payableBookKenp.toLocaleString('en-US')} max 3,000 cap) -> Full Read: ${formatUsdFromCents(r.fullReadCents)}`,
-    `Direct US eBook Sale ($${Number(r.directSalePriceExact).toFixed(2)}, ${mbInput.value.trim()} MB): ${formatUsdFromCents(r.directSaleBestCents)} (${r.directSaleBestOption})`,
+    directLine,
     'Note: KDP Select Global Fund rates fluctuate monthly and are announced near the 15th of the following month.',
   ].join('\n')
 

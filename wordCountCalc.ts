@@ -17,8 +17,10 @@ export const MAX_MATTER_PAGES = 100
 const BASE_WPP_PER_SQIN = 305 / (4.75 * 7.5)
 
 export function parseStrictInt(raw: string, min: number, max: number): number | null {
-  const s = raw.trim().replace(/,/g, '')
-  if (!/^\d+$/.test(s) || s.length > 9) return null
+  const trimmed = raw.trim()
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(trimmed)) return null
+  const s = trimmed.replace(/,/g, '')
+  if (s.length > 9) return null
   const n = Number(s)
   if (!Number.isSafeInteger(n) || n < min || n > max) return null
   return n
