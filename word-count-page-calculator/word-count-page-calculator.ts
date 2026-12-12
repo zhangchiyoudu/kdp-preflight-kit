@@ -39,6 +39,7 @@ const svgHost = document.getElementById('wc-svg-host') as HTMLElement
 const svgCap = document.getElementById('wc-svg-cap') as HTMLElement
 const copyBtn = document.getElementById('wc-copy') as HTMLButtonElement
 const wbLink = document.getElementById('wc-link-wb') as HTMLAnchorElement
+const spineLink = document.getElementById('wc-link-spine') as HTMLAnchorElement
 const wbNote = document.getElementById('wc-wb-note') as HTMLElement
 
 const DEFAULT_FILE_NOTE = 'Optional: drop or choose a local .txt / .md draft to count words locally (0 uploads).'
@@ -206,6 +207,7 @@ function render() {
     svgCap.textContent = ''
     lastSummaryText = ''
     setWbDisabled('Cover Preview Disabled (Fix Input)', 'Enter valid whole numbers above before opening a cover preview.')
+    spineLink.href = `${wbLink.dataset.base || '../'}spine-calculator/`
     return
   }
 
@@ -263,6 +265,11 @@ function render() {
 
   // Strict Workbench cover deep-link: never silently substitute mismatched trim, paper, or out-of-range page counts
   const baseUrl = wbLink.dataset.base || '../'
+  if (binding === 'paperback' && res.status === 'ok') {
+    spineLink.href = `${baseUrl}spine-calculator/?trim=${encodeURIComponent(res.trim.id)}&paper=${encodeURIComponent(res.paper)}&pages=${res.kdpPrintedPages}`
+  } else {
+    spineLink.href = `${baseUrl}spine-calculator/`
+  }
   if (res.status !== 'ok') {
     setWbDisabled(
       'Cover Preview Disabled (Out of KDP Limit)',
