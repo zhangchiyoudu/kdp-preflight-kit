@@ -245,9 +245,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}bleed-calculator/`,
   },
   {
+    tag: 'eBook Royalty',
+    title: 'KDP eBook Royalty & Delivery Cost Calculator (35% vs 70% · 2026 Band)',
+    desc: 'Compare 35% vs 70% eBook payouts across 9 marketplaces (July 7, 2026 $2.99–$12.99 band), find the exact MB break-even crossover & read local EPUB/KPF file size with 0 uploads.',
+    href: `${import.meta.env.BASE_URL}ebook-royalty-calculator/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (10 Tools + 20 Guides)',
-    desc: 'One-page directory of all 10 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Royalty, Checklist) with stage filters and searchable 20-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (11 Tools + 20 Guides)',
+    desc: 'One-page directory of all 11 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print Royalty, eBook Royalty, Checklist) with stage filters and searchable 20-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

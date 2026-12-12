@@ -43,6 +43,7 @@ export default defineConfig({
         trimSizeFinder: fromRoot('./trim-size-finder/index.html'),
         barcodeCalculator: fromRoot('./barcode-calculator/index.html'),
         bleedCalculator: fromRoot('./bleed-calculator/index.html'),
+        ebookRoyaltyCalculator: fromRoot('./ebook-royalty-calculator/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },
