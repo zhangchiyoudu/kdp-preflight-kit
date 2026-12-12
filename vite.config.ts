@@ -34,6 +34,7 @@ export default defineConfig({
         kdpPrintPreviewerErrors: fromRoot('./guides/kdp-print-previewer-errors/index.html'),
         kdpTrimSizesChart: fromRoot('./guides/kdp-trim-sizes-chart/index.html'),
         checklist: fromRoot('./checklist/index.html'),
+        calculator: fromRoot('./calculator/index.html'),
       },
     },
   },

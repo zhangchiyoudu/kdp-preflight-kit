@@ -27,36 +27,60 @@ export type WaitlistRequest = { feature: FounderFeature; token: number }
 type Counts = { opens: number; submissions: number }
 type Entry = { email: string; plan: string; feature: FounderFeature; source?: string; challenge?: string }
 
+const PINTEREST_DOMAINS = [
+  'pinterest.com', 'pinterest.co.uk', 'pinterest.ca', 'pinterest.com.au',
+  'pinterest.de', 'pinterest.fr', 'pinterest.es', 'pinterest.it',
+  'pinterest.jp', 'pinterest.nz', 'pinterest.ie', 'pinterest.at',
+  'pinterest.ch', 'pinterest.se', 'pinterest.dk', 'pinterest.pt',
+  'pinterest.cl', 'pinterest.com.mx', 'pinterest.ph', 'pinterest.co.kr',
+  'pin.it',
+] as const
+
+const SEARCH_DOMAINS = [
+  'bing.com', 'duckduckgo.com', 'search.brave.com', 'ecosia.org',
+  'google.com', 'google.co.uk', 'google.ca', 'google.com.au',
+  'google.de', 'google.fr', 'google.es', 'google.it', 'google.nl',
+  'google.co.jp', 'google.pl', 'google.se', 'google.ie', 'google.co.in',
+  'google.com.br', 'google.com.mx', 'google.co.nz', 'google.ch',
+  'google.at', 'google.be', 'google.dk', 'google.no', 'google.fi',
+  'google.pt', 'google.com.sg', 'google.com.hk', 'google.com.tw',
+  'google.co.kr', 'google.co.za',
+] as const
+
+const DIRECTORY_DOMAINS = [
+  'alternativeto.net',
+  'launchfree.io',
+  'selfpublishingdirectory.com',
+  'author.directory',
+  'tinylaunch.com',
+  'smollaunch.com',
+] as const
+
+function matchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith('.' + domain)
+}
+
+function matchesAnyDomain(host: string, domains: readonly string[]): boolean {
+  return domains.some((d) => matchesDomain(host, d))
+}
+
 function referrerSourceLabel(): string {
   try {
     const ref = (document.referrer ?? '').trim()
     if (!ref) return 'direct'
-    const host = new URL(ref).hostname.toLowerCase().replace(/^www\./, '')
+    const host = new URL(ref).hostname.toLowerCase().replace(/\.$/, '')
     if (!host || /^[\d.:[\]]+$/.test(host)) return 'other'
     if (host === 'news.ycombinator.com') return 'hackernews'
-    if (host === 'producthunt.com' || host.endsWith('.producthunt.com')) return 'producthunt'
-    if (host === 'indiehackers.com' || host.endsWith('.indiehackers.com')) return 'indiehackers'
-    if (host === 'pinterest.com' || /^([a-z0-9-]+\.)*pinterest\.[a-z.]+$/.test(host)) return 'pinterest'
-    if (host === 'reddit.com' || host.endsWith('.reddit.com')) return 'reddit'
-    if (host === 'github.com' || host.endsWith('.github.com')) return 'github'
-    if (host === 'kdpcommunity.com' || host.endsWith('.kdpcommunity.com')) return 'kdpcommunity'
-    if (host === 'kboards.com' || host.endsWith('.kboards.com')) return 'kboards'
-    if (host === 'quora.com' || host.endsWith('.quora.com')) return 'quora'
-    if (
-      host === 'bing.com' ||
-      host === 'duckduckgo.com' ||
-      host === 'search.brave.com' ||
-      host === 'ecosia.org' ||
-      /^([a-z0-9-]+\.)*google\.[a-z.]+$/.test(host)
-    ) return 'search'
-    if (
-      host === 'alternativeto.net' ||
-      host === 'launchfree.io' ||
-      host === 'selfpublishingdirectory.com' ||
-      host === 'author.directory' ||
-      host === 'tinylaunch.com' ||
-      host === 'smollaunch.com'
-    ) return 'directory'
+    if (matchesDomain(host, 'producthunt.com')) return 'producthunt'
+    if (matchesDomain(host, 'indiehackers.com')) return 'indiehackers'
+    if (matchesAnyDomain(host, PINTEREST_DOMAINS)) return 'pinterest'
+    if (matchesDomain(host, 'reddit.com')) return 'reddit'
+    if (matchesDomain(host, 'github.com')) return 'github'
+    if (matchesDomain(host, 'kdpcommunity.com')) return 'kdpcommunity'
+    if (matchesDomain(host, 'kboards.com')) return 'kboards'
+    if (matchesDomain(host, 'quora.com')) return 'quora'
+    if (matchesAnyDomain(host, SEARCH_DOMAINS)) return 'search'
+    if (matchesAnyDomain(host, DIRECTORY_DOMAINS)) return 'directory'
     if (host === 'zhangchiyoudu.github.io') return 'self'
     return 'other'
   } catch {

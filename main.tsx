@@ -190,6 +190,12 @@ const guideLinks = [
     desc: 'Interactive and 1-page printable A4/Letter paperback preflight checklist covering bleed, gutters, 300 DPI, 5 paper spine multipliers, barcode, and Previewer.',
     href: `${import.meta.env.BASE_URL}checklist/`,
   },
+  {
+    tag: 'Royalty Calculator',
+    title: 'KDP Print Cost & Royalty Calculator (8 Marketplaces)',
+    desc: 'Official KDP printing cost, 50% vs 60% royalty tiers, Expanded Distribution 40%, Regular vs Large trim pricing, and minimum list price across US/UK/EU/CA/AU/PL/SE/JP.',
+    href: `${import.meta.env.BASE_URL}calculator/`,
+  },
 ] as const
 
 function safeHttpsUrl(value: string | undefined) {

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free KDP Print Cost &amp; Royalty Calculator (Paperback &amp; Hardcover · 8 Marketplaces) | The Proof Desk</title>
+  <meta name="description" content="Free 100% browser-side Amazon KDP Print Cost &amp; Royalty Calculator using published KDP rate tables across US, UK, EU, CA, AU, PL, SE &amp; JP: paperback &amp; hardcover, Regular vs Large trim, 50%/60% royalty tiers, minimum list price, and Expanded Distribution (40%)." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/calculator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free KDP Print Cost &amp; Royalty Calculator (Paperback &amp; Hardcover)" />
+  <meta property="og:description" content="Calculate Amazon KDP printing costs, 50%/60% royalties, derived minimum list prices, and 40% Expanded Distribution payouts across 8 KDP marketplaces locally in your browser." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/calculator/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .calc-panel {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .calc-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .calc-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .calc-chip:hover { background: #ece6d7; }
+    .calc-form {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .calc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #193c32;
+    }
+    .calc-field select, .calc-field input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 600 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .calc-price-row {
+      display: flex;
+      gap: 6px;
+    }
+    .calc-mini-btn {
+      flex: 0 0 auto;
+      appearance: none;
+      border: 1px solid #193c32;
+      background: #193c32;
+      color: #faf8f1;
+      border-radius: 8px;
+      padding: 0 10px;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .calc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .calc-alert {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .calc-alert.is-error {
+      border-color: #d99b8c;
+      background: #fdf3f1;
+      color: #8c2614;
+    }
+    .calc-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .calc-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .calc-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .calc-card-kicker {
+      font: 700 12px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5c6e65;
+    }
+    .calc-card.is-primary .calc-card-kicker { color: #d6c087; }
+    .calc-card-val {
+      font: 800 clamp(22px, 3vw, 30px)/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      margin: 6px 0;
+      color: #193c32;
+    }
+    .calc-card.is-primary .calc-card-val { color: #fff; }
+    .calc-card-sub {
+      font-size: 13px;
+      line-height: 1.42;
+      color: #495d54;
+    }
+    .calc-card.is-primary .calc-card-sub { color: #d6ebe1; }
+    @media (max-width: 760px) {
+      .calc-form { grid-template-columns: 1fr; }
+      .calc-results { grid-template-columns: 1fr; }
+      .calc-panel { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP Print Cost & Royalty Calculator",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/calculator/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Print Cost & Royalty Calculator", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/calculator/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does KDP calculate the printing cost of a paperback or hardcover?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP uses one formula: fixed cost + (page count x per-page cost). Thin black-ink paperbacks pay only a flat fixed cost: 24-110 pages on white or cream paper (24-108 in Australia), 24-112 on groundwood, 24-40 in premium color. Standard color has no flat band (72-600 pages). Example, US marketplace, 300-page black-ink paperback, regular trim: 1.00 + 300 x 0.012 = $4.60; the same book as a hardcover: 5.65 + 300 x 0.012 = $9.25. Large trim (width over 6.12 in or height over 9 in, strictly greater) raises the per-page rate: the 300-page paperback becomes 1.00 + 300 x 0.017 = $6.10. So 6 x 9 is regular and 6.14 x 9.21 is large. Bleed and cover finish do not change the cost."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "When do I get 60% royalty instead of 50%, and how does Expanded Distribution pay?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On Amazon, the rate depends on your list price: 50% at or below $9.98 / GBP 7.98 / EUR 9.98, and 60% at or above $9.99 / GBP 7.99 / EUR 9.99 (CAD and AUD: 13.98 / 13.99; PLN: 39 / 40; SEK: 109 / 110 for paperback but 98 / 99 for hardcover). Royalty = rate x list price - printing cost. Expanded Distribution pays 40% of the list price minus printing cost, and is for paperbacks only; hardcovers are not eligible. Example: $15 list, $4.60 print cost: Amazon 0.60 x 15 - 4.60 = $4.40; Expanded Distribution 0.40 x 15 - 4.60 = $1.40."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the minimum list price KDP will accept?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Your list price must at least cover printing cost at the royalty rate that applies: printing cost / 0.5 in the 50% band, or printing cost / 0.6 in the 60% band. Example: cost $4.60 gives $9.20, which sits in the 50% band, so $9.20 is the minimum. If cost / 0.5 lands above the 50% ceiling (cost $5.50 gives $11.00), the 60% band applies and the minimum is the larger of cost / 0.6 and $9.99, so $9.99. That two-band step is our reading of the official formula, not KDP wording. Enter prices without VAT or GST; some marketplaces add tax on top. KDP Bookshelf shows the final figure."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does the calculator show no cost for some marketplaces or page counts?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We only use numbers printed on KDP Help pages. Those pages list no hardcover printing cost for the Canadian or Australian marketplaces and no standard color paperback cost for Australia, so the calculator leaves them blank instead of guessing. Hardcover black-ink bands are 75-108 and 110-550 pages, so 109 is not covered; round up to an even page count. Some marketplaces also have whole-number thresholds (39 / 40 PLN) with no rate stated for prices in between. In these cases, check the royalty preview in your KDP Bookshelf before you publish."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Calculator navigation">
+        <a href="%BASE_URL%">PDF Checker</a>
+        <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+        <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">Trim Chart</a>
+        <a href="%BASE_URL%guides/kdp-paperback-vs-hardcover/">Paperback vs Hardcover</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <span>KDP Print Cost &amp; Royalty Calculator</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">100% Browser-Side · Published KDP Help Rate Tables</span>
+        <h1>Free KDP Print Cost &amp; Royalty Calculator (Paperback &amp; Hardcover)</h1>
+        <p class="lead">Estimate Amazon KDP printing cost, 50% / 60% Amazon marketplace royalty, derived minimum list price, and 40% Expanded Distribution payout across <strong>8 marketplaces</strong> (US, UK, EU, CA, AU, PL, SE &amp; JP) — with zero signups and zero fabricated rates for unlisted combinations.</p>
+      </section>
+
+      <section class="calc-panel" aria-label="KDP print cost and royalty calculator">
+        <div class="calc-presets" aria-label="Quick presets">
+          <button type="button" class="calc-chip" data-preset="pb-us-300">US 6×9 Paperback · 300p B&amp;W</button>
+          <button type="button" class="calc-chip" data-preset="pb-us-pic">US 8.5×8.5 Picture Book · 32p Prem Color</button>
+          <button type="button" class="calc-chip" data-preset="hc-us-300">US 6×9 Hardcover · 300p B&amp;W</button>
+          <button type="button" class="calc-chip" data-preset="pb-uk-55">UK Thin Paperback · 55p B&amp;W</button>
+          <button type="button" class="calc-chip" data-preset="pb-eu-150">EU 150p Standard Color</button>
+        </div>
+
+        <div class="calc-form">
+          <label class="calc-field">
+            Binding format
+            <select id="calc-binding">
+              <option value="paperback">Paperback</option>
+              <option value="hardcover">Hardcover (Case Laminate)</option>
+            </select>
+          </label>
+
+          <label class="calc-field">
+            Marketplace
+            <select id="calc-market">
+              <option value="US">Amazon.com (USD)</option>
+              <option value="UK">Amazon.co.uk (GBP)</option>
+              <option value="EU">Amazon EU — DE/ES/FR/IT/NL/IE/BE (EUR)</option>
+              <option value="CA">Amazon.ca (CAD)</option>
+              <option value="AU">Amazon.com.au (AUD)</option>
+              <option value="PL">Amazon.pl (PLN)</option>
+              <option value="SE">Amazon.se (SEK)</option>
+              <option value="JP">Amazon.co.jp (JPY)</option>
+            </select>
+          </label>
+
+          <label class="calc-field">
+            Ink &amp; paper
+            <select id="calc-ink">
+              <option value="black">Black ink (White or Cream)</option>
+              <option value="groundwood">Black ink (Groundwood paper)</option>
+              <option value="standardColor">Standard Color (72–600p)</option>
+              <option value="premiumColor">Premium Color</option>
+            </select>
+          </label>
+
+          <label class="calc-field">
+            Trim size tier
+            <select id="calc-trim">
+              <option value="regular">Regular trim (≤ 6.12″ W &amp; ≤ 9″ H, e.g. 6×9)</option>
+              <option value="large">Large trim (&gt; 6.12″ W or &gt; 9″ H, e.g. 8.5×8.5 / 8.5×11)</option>
+            </select>
+          </label>
+
+          <label class="calc-field">
+            Page count
+            <input id="calc-pages" type="number" min="24" max="828" step="1" value="300" />
+          </label>
+
+          <label class="calc-field">
+            List price (excl. VAT/GST)
+            <div class="calc-price-row">
+              <input id="calc-price" type="number" min="0.01" step="0.01" value="14.99" />
+              <button type="button" class="calc-mini-btn" id="calc-use-min">Use min</button>
+            </div>
+          </label>
+        </div>
+
+        <div id="calc-alert" class="calc-alert" role="status" hidden></div>
+
+        <div class="calc-results">
+          <div class="calc-card is-primary">
+            <div class="calc-card-kicker">Estimated Printing Cost</div>
+            <div class="calc-card-val" id="out-cost">$4.60 USD</div>
+            <div class="calc-card-sub" id="out-cost-detail">$1.00 fixed + 300 × 0.012 USD/p (Regular trim)</div>
+          </div>
+
+          <div class="calc-card is-primary">
+            <div class="calc-card-kicker">Amazon Marketplace Royalty</div>
+            <div class="calc-card-val" id="out-royalty">$4.39 USD</div>
+            <div class="calc-card-sub" id="out-royalty-detail">60% rate × $14.99 − $4.60 USD</div>
+          </div>
+
+          <div class="calc-card">
+            <div class="calc-card-kicker">Derived Minimum List Price</div>
+            <div class="calc-card-val" id="out-min">$9.20 USD</div>
+            <div class="calc-card-sub" id="out-min-detail">Derived across 50% and 60% royalty thresholds</div>
+          </div>
+
+          <div class="calc-card">
+            <div class="calc-card-kicker">Expanded Distribution (40% · PB Only)</div>
+            <div class="calc-card-val" id="out-ed">$1.40 USD</div>
+            <div class="calc-card-sub" id="out-ed-detail">US/UK eligible trims &amp; papers only</div>
+          </div>
+        </div>
+
+        <div class="cta-row" style="margin-top:18px;">
+          <a class="btn-primary" id="calc-wb-link" data-base="%BASE_URL%" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=300#workbench">Preview Matching Cover &amp; Spine in Workbench →</a>
+          <a class="btn-secondary" href="%BASE_URL%checklist/">Open 15-Point Pre-Publish Checklist</a>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Official KDP rate rules &amp; transparent boundaries</h2>
+        <ul>
+          <li><strong>Printing cost formula (G201834340 / GHT976ZKSKUXBB6H):</strong> <code>Fixed cost + (page count × per-page cost)</code>. Thin books fall into fixed-cost-only bands (Paperback B&amp;W 24–110p, AU 24–108p; Groundwood 24–112p; Premium Color PB 24–40p; Hardcover B&amp;W 75–108p).</li>
+          <li><strong>Regular vs. Large trim:</strong> Strictly wider than <strong>6.12″ (155.5 mm)</strong> or taller than <strong>9″ (228.6 mm)</strong> triggers Large Trim rates (so <code>6″ × 9″</code> is Regular, while <code>6.14″ × 9.21″</code> and <code>8.5″ × 8.5″</code> are Large).</li>
+          <li><strong>50% vs. 60% royalty tiers (G201834330 / G77F3WPD3KQLJTFS):</strong> List prices at or below the marketplace threshold earn 50% (e.g., <code>$9.98</code> US, <code>£7.98</code> UK, <code>€9.98</code> EU); prices at or above earn 60% (<code>$9.99</code> US, <code>£7.99</code> UK, <code>€9.99</code> EU). Expanded Distribution pays <strong>40%</strong> minus printing cost on eligible US/UK paperbacks only.</li>
+          <li><strong>Unlisted combinations are never guessed:</strong> KDP’s Hardcover cost page does not list CA/AU/JP, and Paperback Standard Color does not list AU; KDP’s Hardcover B&amp;W table also omits 109 pages. In all such cases, this calculator reports “Not listed” rather than estimating. Always confirm final figures in your KDP Bookshelf pricing tab.</li>
+        </ul>
+      </section>
+
+      <section class="section">
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>How does KDP calculate the printing cost of a paperback or hardcover?</summary>
+            <p>KDP uses one formula: fixed cost + (page count x per-page cost). Thin black-ink paperbacks pay only a flat fixed cost: 24-110 pages on white or cream paper (24-108 in Australia), 24-112 on groundwood, 24-40 in premium color. Standard color has no flat band (72-600 pages). Example, US marketplace, 300-page black-ink paperback, regular trim: 1.00 + 300 x 0.012 = $4.60; the same book as a hardcover: 5.65 + 300 x 0.012 = $9.25. Large trim (width over 6.12 in or height over 9 in, strictly greater) raises the per-page rate: the 300-page paperback becomes 1.00 + 300 x 0.017 = $6.10. So 6 x 9 is regular and 6.14 x 9.21 is large. Bleed and cover finish do not change the cost.</p>
+          </details>
+          <details>
+            <summary>When do I get 60% royalty instead of 50%, and how does Expanded Distribution pay?</summary>
+            <p>On Amazon, the rate depends on your list price: 50% at or below $9.98 / GBP 7.98 / EUR 9.98, and 60% at or above $9.99 / GBP 7.99 / EUR 9.99 (CAD and AUD: 13.98 / 13.99; PLN: 39 / 40; SEK: 109 / 110 for paperback but 98 / 99 for hardcover). Royalty = rate x list price - printing cost. Expanded Distribution pays 40% of the list price minus printing cost, and is for paperbacks only; hardcovers are not eligible. Example: $15 list, $4.60 print cost: Amazon 0.60 x 15 - 4.60 = $4.40; Expanded Distribution 0.40 x 15 - 4.60 = $1.40.</p>
+          </details>
+          <details>
+            <summary>What is the minimum list price KDP will accept?</summary>
+            <p>Your list price must at least cover printing cost at the royalty rate that applies: printing cost / 0.5 in the 50% band, or printing cost / 0.6 in the 60% band. Example: cost $4.60 gives $9.20, which sits in the 50% band, so $9.20 is the minimum. If cost / 0.5 lands above the 50% ceiling (cost $5.50 gives $11.00), the 60% band applies and the minimum is the larger of cost / 0.6 and $9.99, so $9.99. That two-band step is our reading of the official formula, not KDP wording. Enter prices without VAT or GST; some marketplaces add tax on top. KDP Bookshelf shows the final figure.</p>
+          </details>
+          <details>
+            <summary>Why does the calculator show no cost for some marketplaces or page counts?</summary>
+            <p>We only use numbers printed on KDP Help pages. Those pages list no hardcover printing cost for the Canadian or Australian marketplaces and no standard color paperback cost for Australia, so the calculator leaves them blank instead of guessing. Hardcover black-ink bands are 75-108 and 110-550 pages, so 109 is not covered; round up to an even page count. Some marketplaces also have whole-number thresholds (39 / 40 PLN) with no rate stated for prices in between. In these cases, check the royalty preview in your KDP Bookshelf before you publish.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+      <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+      <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">Trim Sizes Chart</a>
+      <a href="%BASE_URL%guides/kdp-paperback-vs-hardcover/">Paperback vs Hardcover</a>
+      <a href="%BASE_URL%guides/kdp-print-previewer-errors/">Previewer Errors</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./calculator.ts"></script>
+</body>
+</html>
