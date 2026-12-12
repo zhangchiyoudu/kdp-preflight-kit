@@ -32,6 +32,29 @@ const edDetailEl = document.getElementById('out-ed-detail') as HTMLElement
 const wbLinkEl = document.getElementById('calc-wb-link') as HTMLAnchorElement
 
 let lastMinPrice: number | null = null
+let preferredPbTrim: 'trade' | 'square' | 'large' | null = null
+
+function parseStrictPageCount(): number {
+  const raw = pagesEl.value.trim()
+  if (!/^\d+$/.test(raw)) return Number.NaN
+  const n = pagesEl.valueAsNumber
+  if (!Number.isInteger(n) || n < 1) return Number.NaN
+  return n
+}
+
+function setWorkbenchLinkDisabled(label: string) {
+  wbLinkEl.removeAttribute('href')
+  wbLinkEl.setAttribute('aria-disabled', 'true')
+  wbLinkEl.classList.add('is-disabled')
+  wbLinkEl.textContent = label
+}
+
+function setWorkbenchLinkEnabled(href: string, label: string) {
+  wbLinkEl.setAttribute('href', href)
+  wbLinkEl.removeAttribute('aria-disabled')
+  wbLinkEl.classList.remove('is-disabled')
+  wbLinkEl.textContent = label
+}
 
 function syncInkOptions() {
   const binding = bindingEl.value as CalcBinding
@@ -55,17 +78,33 @@ function setAlert(msg: string, isError = false) {
   alertEl.textContent = msg
 }
 
-function updateWorkbenchLink(binding: CalcBinding, ink: CalcInk, pages: number, large: boolean) {
+function updateWorkbenchLink(binding: CalcBinding, ink: CalcInk, pages: number, large: boolean, validCost: boolean) {
   const base = wbLinkEl.dataset.base || '../'
-  const safePages = Number.isFinite(pages) ? Math.max(24, Math.min(828, Math.round(pages))) : 200
+  if (!Number.isInteger(pages) || pages < 1 || !validCost) {
+    setWorkbenchLinkDisabled('Enter a valid listed book spec to preview cover in Workbench')
+    return
+  }
+  if (binding === 'paperback' && ink === 'groundwood') {
+    setWorkbenchLinkDisabled('Workbench cover preview not yet available for Groundwood paper')
+    return
+  }
   if (binding === 'hardcover') {
     const trim = large ? 'hc-7x10' : 'hc-6x9'
     const paper = ink === 'premiumColor' ? 'premium-color' : 'white'
-    wbLinkEl.href = `${base}?binding=hardcover&trim=${trim}&paper=${paper}&pages=${Math.max(76, Math.min(550, safePages))}#workbench`
+    const clampedPages = Math.max(76, Math.min(550, pages))
+    setWorkbenchLinkEnabled(
+      `${base}?binding=hardcover&trim=${trim}&paper=${paper}&pages=${clampedPages}#workbench`,
+      'Preview Matching Hardcover & Spine in Workbench →',
+    )
   } else {
-    const trim = large ? 'large' : 'trade'
+    const trim = preferredPbTrim ?? (large ? 'large' : 'trade')
     const paper = ink === 'premiumColor' ? 'premium-color' : ink === 'standardColor' ? 'standard-color' : 'white'
-    wbLinkEl.href = `${base}?trim=${trim}&view=cover&paper=${paper}&pages=${safePages}#workbench`
+    setWorkbenchLinkEnabled(
+      `${base}?trim=${trim}&view=cover&paper=${paper}&pages=${pages}#workbench`,
+      trim === 'square'
+        ? 'Preview Matching 8.5×8.5 Cover & Spine in Workbench →'
+        : 'Preview Matching Cover & Spine in Workbench →',
+    )
   }
 }
 
@@ -75,20 +114,20 @@ function render() {
   const market = marketEl.value as Market
   const ink = inkEl.value as CalcInk
   const large = trimEl.value === 'large'
-  const pages = Number.parseInt(pagesEl.value, 10)
+  const pages = parseStrictPageCount()
   const listPrice = Number.parseFloat(priceEl.value)
   const meta = MARKET_META[market]
   const threshold = ROYALTY_THRESHOLDS[binding][market]
   const maxList = MAX_LIST_PRICE[binding][market]
 
-  updateWorkbenchLink(binding, ink, pages, large)
   lastMinPrice = null
   useMinBtn.disabled = true
 
   if (!Number.isInteger(pages) || pages < 1) {
-    setAlert('Enter a whole page count (e.g., 24–828 for paperback, 75–550 for hardcover).', true)
+    updateWorkbenchLink(binding, ink, pages, large, false)
+    setAlert('Enter a whole positive integer page count (e.g., 24–828 for paperback, 75–550 for hardcover; decimals and scientific notation are not accepted).', true)
     costValEl.textContent = '—'
-    costDetailEl.textContent = 'Waiting for valid page count'
+    costDetailEl.textContent = 'Waiting for valid whole-number page count'
     royValEl.textContent = '—'
     royDetailEl.textContent = '—'
     minValEl.textContent = '—'
@@ -100,6 +139,7 @@ function render() {
 
   const breakdown = calculatePrintingCost(binding, ink, market, pages, large)
   if (!breakdown) {
+    updateWorkbenchLink(binding, ink, pages, large, false)
     let reason = 'This combination is outside published KDP cost tables.'
     if (binding === 'hardcover' && (market === 'CA' || market === 'AU' || market === 'JP')) {
       reason = market === 'JP'
@@ -132,6 +172,7 @@ function render() {
     return
   }
 
+  updateWorkbenchLink(binding, ink, pages, large, true)
   costValEl.textContent = formatMoney(market, breakdown.cost)
   costDetailEl.textContent = breakdown.fixedOnly
     ? `Fixed-only band (${breakdown.bandMin}–${breakdown.bandMax}p, ${large ? 'Large' : 'Regular'} trim)`
@@ -139,17 +180,19 @@ function render() {
 
   const minPrice = derivedMinListPrice(binding, market, breakdown.cost)
   if (minPrice !== null) {
-    const roundedMin = Number(minPrice.toFixed(meta.decimals))
-    lastMinPrice = roundedMin
+    lastMinPrice = minPrice
     useMinBtn.disabled = false
-    minValEl.textContent = formatMoney(market, roundedMin)
-    minDetailEl.textContent = `Derived across 50% (≤${meta.symbol}${threshold[0]}) & 60% (≥${meta.symbol}${threshold[1]}) bands; confirm exact cent rounding in KDP Bookshelf.`
+    minValEl.textContent = formatMoney(market, minPrice)
+    minDetailEl.textContent = `Rounded up to currency minor unit across 50% (≤${meta.symbol}${threshold[0]}) & 60% (≥${meta.symbol}${threshold[1]}) bands; confirm exact figure in KDP Bookshelf.`
   } else {
     minValEl.textContent = '—'
     minDetailEl.textContent = '—'
   }
 
   const notes: string[] = []
+  if (binding === 'paperback' && ink === 'groundwood') {
+    notes.push('Note: Groundwood paper has its own thickness (0.00235″/page), which is not yet supported in the Workbench cover template preview.')
+  }
   if (binding === 'hardcover' && pages === 75) {
     notes.push('Note: KDP’s cost table starts at 75p, while KDP’s live Cover Calculator enforces 76–550p.')
   }
@@ -175,7 +218,7 @@ function render() {
     const net = calculateRoyalty(rate, listPrice, breakdown.cost)
     royValEl.textContent = formatMoney(market, net)
     royDetailEl.textContent = `${Math.round(rate * 100)}% rate × ${meta.symbol}${listPrice.toFixed(meta.decimals)} − ${formatMoney(market, breakdown.cost)} (excl. VAT/GST)`
-    if (minPrice !== null && listPrice < Number(minPrice.toFixed(meta.decimals))) {
+    if (minPrice !== null && listPrice + 1e-9 < minPrice) {
       notes.push(`Entered list price is below the derived minimum (${formatMoney(market, minPrice)}); KDP will not allow negative royalties.`)
     }
     if (maxList !== undefined && listPrice > maxList) {
@@ -195,8 +238,12 @@ function render() {
     edDetailEl.textContent = `40% × ${meta.symbol}${listPrice.toFixed(meta.decimals)} − printing cost (eligible trims/papers only; excl. taxes/withholding)`
   }
 
-  const hasError = (minPrice !== null && listPrice < Number(minPrice.toFixed(meta.decimals))) || (maxList !== undefined && listPrice > maxList) || rate === null
+  const hasError = (minPrice !== null && listPrice + 1e-9 < minPrice) || (maxList !== undefined && listPrice > maxList) || rate === null
   setAlert(notes.join(' '), hasError)
+}
+
+for (const el of [bindingEl, trimEl]) {
+  el.addEventListener('change', () => { preferredPbTrim = null })
 }
 
 for (const el of [bindingEl, marketEl, inkEl, trimEl, pagesEl, priceEl]) {
@@ -215,9 +262,11 @@ useMinBtn.addEventListener('click', () => {
 for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset]'))) {
   btn.addEventListener('click', () => {
     const p = btn.dataset.preset
+    preferredPbTrim = null
     if (p === 'pb-us-300') {
       bindingEl.value = 'paperback'; marketEl.value = 'US'; inkEl.value = 'black'; trimEl.value = 'regular'; pagesEl.value = '300'; priceEl.value = '14.99'
     } else if (p === 'pb-us-pic') {
+      preferredPbTrim = 'square'
       bindingEl.value = 'paperback'; marketEl.value = 'US'; inkEl.value = 'premiumColor'; trimEl.value = 'large'; pagesEl.value = '32'; priceEl.value = '12.99'
     } else if (p === 'hc-us-300') {
       bindingEl.value = 'hardcover'; marketEl.value = 'US'; inkEl.value = 'black'; trimEl.value = 'regular'; pagesEl.value = '300'; priceEl.value = '21.99'

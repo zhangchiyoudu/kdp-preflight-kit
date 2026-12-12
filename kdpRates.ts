@@ -269,18 +269,37 @@ export function calculateRoyalty(rate: number, listPrice: number, cost: number):
   return rate * listPrice - cost
 }
 
-// Derived from KDP's cost / rate rule across the 50% and 60% royalty bands.
+// Derived from KDP's cost / rate rule across the 50% and 60% royalty bands,
+// rounded up to the currency minor unit and verified so rate * min - cost >= 0.
 export function derivedMinListPrice(binding: CalcBinding, market: Market, cost: number): number | null {
   const t = ROYALTY_THRESHOLDS[binding][market]
-  if (!t || !Number.isFinite(cost) || cost <= 0) return null
-  const at50 = cost / 0.5
-  if (at50 <= t[0]) return at50
-  return Math.max(cost / 0.6, t[1])
+  const meta = MARKET_META[market]
+  if (!t || !meta || !Number.isFinite(cost) || cost <= 0) return null
+  const factor = 10 ** meta.decimals
+  const ceilMinor = (val: number) => Math.ceil(val * factor - 1e-9) / factor
+
+  const at50 = ceilMinor(cost / 0.5)
+  if (at50 <= t[0]) {
+    const net50 = 0.5 * at50 - cost
+    if (net50 >= -1e-9) return at50
+    const bumped = Math.round((at50 + 1 / factor) * factor) / factor
+    if (bumped <= t[0]) return bumped
+  }
+
+  let at60 = Math.max(ceilMinor(cost / 0.6), t[1])
+  while (0.6 * at60 - cost < -1e-9) {
+    at60 = Math.round((at60 + 1 / factor) * factor) / factor
+  }
+  return at60
 }
 
 export function formatMoney(market: Market, amount: number): string {
   const meta = MARKET_META[market]
-  const sign = amount < 0 ? '-' : ''
-  const abs = Math.abs(amount).toFixed(meta.decimals)
+  const clean = Math.abs(amount) < 1e-9 ? 0 : amount
+  const sign = clean < 0 ? '-' : ''
+  const abs = Math.abs(clean).toFixed(meta.decimals)
+  if (meta.symbol.trim() === meta.currency) {
+    return `${sign}${meta.symbol}${abs}`
+  }
   return `${sign}${meta.symbol}${abs} ${meta.currency}`
 }
