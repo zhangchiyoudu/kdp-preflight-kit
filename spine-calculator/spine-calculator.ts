@@ -102,21 +102,26 @@ function renderBlueprintSvg(r: SpineResult) {
 
   const bleedPx = 0.125 * scale
   const panelW = r.trimWIn * scale
-  const spineW = Math.max(4, r.spineIn * scale)
+  const spineW = r.spineIn * scale
   const trimX = x0 + bleedPx
   const trimY = y0 + bleedPx
   const trimH = totalH - bleedPx * 2
   const spineX = trimX + panelW
   const frontX = spineX + spineW
+  const spineCenterX = spineX + spineW / 2
   const spineColor = r.spineTextStatus === 'disallowed' ? '#fdf3f1' : '#e8f4ee'
   const spineStroke = r.spineTextStatus === 'disallowed' ? '#b43c25' : '#193c32'
+  const thinHighlight = spineW < 4
+    ? `<line x1="${spineCenterX.toFixed(2)}" y1="${trimY.toFixed(1)}" x2="${spineCenterX.toFixed(2)}" y2="${(trimY + trimH).toFixed(1)}" stroke="${spineStroke}" stroke-width="2.4" />`
+    : ''
 
   svgWrap.innerHTML = `
     <svg viewBox="0 0 ${vbW} ${vbH}" role="img" aria-label="Proportional flat-wrap paperback cover blueprint: ${r.coverWIn.toFixed(4)} by ${r.coverHIn.toFixed(2)} inches" style="width:100%;height:auto;display:block;">
-      <rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${totalW.toFixed(1)}" height="${totalH.toFixed(1)}" fill="#fef9eb" stroke="#b43c25" stroke-width="1.6" stroke-dasharray="5 4" rx="2" />
-      <rect x="${trimX.toFixed(1)}" y="${trimY.toFixed(1)}" width="${panelW.toFixed(1)}" height="${trimH.toFixed(1)}" fill="#ffffff" stroke="#193c32" stroke-width="1.5" />
-      <rect x="${spineX.toFixed(1)}" y="${trimY.toFixed(1)}" width="${spineW.toFixed(1)}" height="${trimH.toFixed(1)}" fill="${spineColor}" stroke="${spineStroke}" stroke-width="1.5" />
-      <rect x="${frontX.toFixed(1)}" y="${trimY.toFixed(1)}" width="${panelW.toFixed(1)}" height="${trimH.toFixed(1)}" fill="#ffffff" stroke="#193c32" stroke-width="1.5" />
+      <rect x="${x0.toFixed(2)}" y="${y0.toFixed(2)}" width="${totalW.toFixed(2)}" height="${totalH.toFixed(2)}" fill="#fef9eb" stroke="#b43c25" stroke-width="1.6" stroke-dasharray="5 4" rx="2" />
+      <rect x="${trimX.toFixed(2)}" y="${trimY.toFixed(2)}" width="${panelW.toFixed(2)}" height="${trimH.toFixed(2)}" fill="#ffffff" stroke="#193c32" stroke-width="1.5" />
+      <rect x="${spineX.toFixed(2)}" y="${trimY.toFixed(2)}" width="${spineW.toFixed(2)}" height="${trimH.toFixed(2)}" fill="${spineColor}" stroke="${spineStroke}" stroke-width="1.5" />
+      <rect x="${frontX.toFixed(2)}" y="${trimY.toFixed(2)}" width="${panelW.toFixed(2)}" height="${trimH.toFixed(2)}" fill="#ffffff" stroke="#193c32" stroke-width="1.5" />
+      ${thinHighlight}
       <text x="${(trimX + panelW / 2).toFixed(1)}" y="${(trimY + trimH / 2 - 4).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#193c32">BACK COVER</text>
       <text x="${(trimX + panelW / 2).toFixed(1)}" y="${(trimY + trimH / 2 + 13).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#52655c">${r.trimWIn}″ × ${r.trimHIn}″</text>
       <text x="${(frontX + panelW / 2).toFixed(1)}" y="${(trimY + trimH / 2 - 4).toFixed(1)}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#193c32">FRONT COVER</text>

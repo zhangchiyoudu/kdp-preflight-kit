@@ -42,7 +42,7 @@ export const SPINE_PAPERS: Record<SpinePaperId, PaperSpec> = {
     label: 'Black & White · Groundwood paper (0.00235″/p)',
     factorIn: 0.00235,
     defaultMin: 24,
-    defaultMax: 828,
+    defaultMax: 812,
   },
   'standard-color': {
     id: 'standard-color',
@@ -86,11 +86,11 @@ export const PAPERBACK_TRIMS: readonly TrimPreset[] = [
   { id: '7.44x9.69', label: '7.44″ × 9.69″', widthIn: 7.44, heightIn: 9.69 },
   { id: '7.5x9.25', label: '7.5″ × 9.25″', widthIn: 7.5, heightIn: 9.25 },
   { id: '8x10', label: '8″ × 10″ (Portrait)', widthIn: 8, heightIn: 10, wbTrim: 'portrait' },
-  { id: '8.25x6', label: '8.25″ × 6″ (Landscape)', widthIn: 8.25, heightIn: 6, wbTrim: 'landscape', maxByPaper: { white: 800, cream: 750, 'premium-color': 800 } },
-  { id: '8.25x8.25', label: '8.25″ × 8.25″', widthIn: 8.25, heightIn: 8.25, maxByPaper: { white: 590, cream: 550, groundwood: 578, 'premium-color': 590 } },
+  { id: '8.25x6', label: '8.25″ × 6″ (Landscape)', widthIn: 8.25, heightIn: 6, wbTrim: 'landscape', maxByPaper: { white: 800, cream: 750, groundwood: 784, 'premium-color': 800 } },
+  { id: '8.25x8.25', label: '8.25″ × 8.25″', widthIn: 8.25, heightIn: 8.25, maxByPaper: { white: 800, cream: 750, groundwood: 784, 'premium-color': 800 } },
   { id: '8.5x8.5', label: '8.5″ × 8.5″ (Square Picture Book)', widthIn: 8.5, heightIn: 8.5, wbTrim: 'square', maxByPaper: { white: 590, cream: 550, groundwood: 578, 'premium-color': 590 } },
   { id: '8.5x11', label: '8.5″ × 11″ (Coloring / Activity)', widthIn: 8.5, heightIn: 11, wbTrim: 'large', maxByPaper: { white: 590, cream: 550, groundwood: 578, 'premium-color': 590 } },
-  { id: '8.27x11.69', label: '8.27″ × 11.69″ (A4)', widthIn: 8.27, heightIn: 11.69, noStandardColor: true, maxByPaper: { white: 780, cream: 730, 'premium-color': 590 } },
+  { id: '8.27x11.69', label: '8.27″ × 11.69″ (A4)', widthIn: 8.27, heightIn: 11.69, noStandardColor: true, maxByPaper: { white: 780, cream: 730, groundwood: 764, 'premium-color': 590 } },
 ] as const
 
 export const COVER_BLEED_IN = 0.125
