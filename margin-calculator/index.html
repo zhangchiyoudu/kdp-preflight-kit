@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free KDP Margin, Gutter &amp; Bleed Calculator (Page Size, Live Safe Area &amp; 300 DPI Pixels) | The Proof Desk</title>
+  <meta name="description" content="Free 100% browser-side Amazon KDP interior margin, gutter &amp; bleed calculator across 24–828 pages, 16 paperback trims + custom sizes &amp; 5 hardcover trims: get exact bleed PDF page sizes, inside gutter tiers (0.375″–0.875″), outside margins, live safe area, and 300 DPI canvas pixels." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/margin-calculator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free KDP Margin, Gutter &amp; Bleed Calculator" />
+  <meta property="og:description" content="Calculate Amazon KDP inside gutter margins (0.375″–0.875″), bleed PDF dimensions, outside margins, and live safe area in inches, mm, and 300 DPI pixels locally in your browser." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/margin-calculator/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .mc-panel {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .mc-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .mc-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .mc-chip:hover { background: #ece6d7; }
+    .mc-form {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .mc-custom-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .mc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #193c32;
+    }
+    .mc-field select, .mc-field input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 600 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .mc-alert {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .mc-alert.is-error {
+      border-color: #d99b8c;
+      background: #fdf3f1;
+      color: #8c2614;
+    }
+    .mc-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .mc-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .mc-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .mc-kicker {
+      font: 700 12px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5c6e65;
+    }
+    .mc-card.is-primary .mc-kicker { color: #d6c087; }
+    .mc-val-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mc-val {
+      font: 800 clamp(21px, 2.8vw, 28px)/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      margin: 6px 0;
+      color: #193c32;
+    }
+    .mc-card.is-primary .mc-val { color: #fff; }
+    .mc-sub { font-size: 13px; line-height: 1.42; color: #495d54; }
+    .mc-card.is-primary .mc-sub { color: #d6ebe1; }
+    .mc-mini-btn {
+      appearance: none;
+      border: 1px solid #d6c087;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .mc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mc-svg-box {
+      margin-top: 18px;
+      padding: 12px;
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+    }
+    .btn-primary.is-disabled {
+      opacity: 0.52;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+    @media (max-width: 760px) {
+      .mc-form, .mc-custom-row, .mc-results { grid-template-columns: 1fr; }
+      .mc-panel { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP Margin, Gutter & Bleed Calculator",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/margin-calculator/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Margin & Gutter Calculator", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/margin-calculator/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What page size and outside margins do I need with and without bleed?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Without bleed, set the page size to your trim size; top, bottom and outside margins must be at least 0.25 in (6.4 mm). With bleed, add 0.125 in (3.2 mm) to the width and 0.25 in (6.4 mm) to the height, so a 6 x 9 in book becomes 6.125 x 9.25 in, and top, bottom and outside margins must be at least 0.375 in (9.6 mm). If even one page bleeds, set up the whole file with bleed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How wide does the inside margin (gutter) need to be?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It depends on page count: 24 to 150 pages 0.375 in (9.6 mm), 151 to 300 pages 0.5 in (12.7 mm), 301 to 500 pages 0.625 in (15.9 mm), 501 to 700 pages 0.75 in (19.1 mm), and 701 to 828 pages 0.875 in (22.3 mm). These are minimums. Odd page counts are rounded up to an even number, and if your page count changes after editing, check the gutter again."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "My layout app has both an Inside field and a Gutter field. What do I enter?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Turn on mirror margins, enter the full inside margin from the table in the Inside field, and leave the Gutter field at 0. In many word processors the gutter is added on top of the inside margin, so typing the same number in both doubles it. The official step-by-step formatting guides say \"Do not enter any value into the Gutter field\", while the general margins page says to \"input the same value for your inside margin and the gutter\"; this calculator follows the step-by-step guides."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are hardcover interior margins different from paperback?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No separate hardcover margin table is published. The official hardcover formatting page points to the same trim size, bleed and margins page used for paperbacks, and one interior file with the same measurements can serve both formats if it meets both trim size and page count rules. Case laminate hardcovers allow 75 to 550 pages in five trim sizes (5.5 x 8.5, 6 x 9, 6.14 x 9.21, 7 x 10 and 8.25 x 11 in), so the gutter tiers that apply run from 0.375 to 0.75 in. Always confirm in the print previewer."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Margin calculator navigation">
+        <a href="%BASE_URL%">PDF Checker</a>
+        <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+        <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+        <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <span>KDP Margin, Gutter &amp; Bleed Calculator</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">100% Browser-Side · Published KDP Margin &amp; Bleed Tables</span>
+        <h1>Free KDP Margin, Gutter &amp; Bleed Calculator</h1>
+        <p class="lead">Get exact Amazon KDP interior PDF page dimensions (with or without 3-side bleed), minimum inside gutter across all <strong>5 page-count brackets (0.375″–0.875″)</strong>, minimum outside margins, and live safe area in inches, millimeters, and 300 DPI pixels.</p>
+      </section>
+
+      <section class="mc-panel" aria-label="KDP interior margin, gutter and bleed calculator">
+        <div class="mc-presets" aria-label="Quick presets">
+          <button type="button" class="mc-chip" data-mc-preset="6x9-300-nobleed">6×9 · 300p No Bleed</button>
+          <button type="button" class="mc-chip" data-mc-preset="6x9-301-bleed">6×9 · 301p Bleed</button>
+          <button type="button" class="mc-chip" data-mc-preset="8.5x8.5-32-bleed">8.5×8.5 · 32p Picture Book</button>
+          <button type="button" class="mc-chip" data-mc-preset="8.5x11-102-bleed">8.5×11 · 102p Coloring Book</button>
+          <button type="button" class="mc-chip" data-mc-preset="6x9-701-nobleed">6×9 · 701p Thick Book</button>
+        </div>
+
+        <div class="mc-form">
+          <label class="mc-field">
+            Binding format
+            <select id="mc-binding">
+              <option value="paperback">Paperback (16 trims + custom)</option>
+              <option value="hardcover">Hardcover Case Laminate (5 trims · 75–550p)</option>
+            </select>
+          </label>
+
+          <label class="mc-field">
+            Trim size
+            <select id="mc-trim">
+              <option value="6x9">6″ × 9″ (Trade · Default US)</option>
+              <option value="5x8">5″ × 8″</option>
+              <option value="5.06x7.81">5.06″ × 7.81″</option>
+              <option value="5.25x8">5.25″ × 8″</option>
+              <option value="5.5x8.5">5.5″ × 8.5″ (Digest)</option>
+              <option value="6.14x9.21">6.14″ × 9.21″ (Royal)</option>
+              <option value="6.69x9.61">6.69″ × 9.61″</option>
+              <option value="7x10">7″ × 10″ (Workbook)</option>
+              <option value="7.44x9.69">7.44″ × 9.69″</option>
+              <option value="7.5x9.25">7.5″ × 9.25″</option>
+              <option value="8x10">8″ × 10″ (Portrait)</option>
+              <option value="8.25x6">8.25″ × 6″ (Landscape)</option>
+              <option value="8.25x8.25">8.25″ × 8.25″</option>
+              <option value="8.25x11">8.25″ × 11″ (Hardcover)</option>
+              <option value="8.5x8.5">8.5″ × 8.5″ (Square Picture Book)</option>
+              <option value="8.5x11">8.5″ × 11″ (Coloring / Activity)</option>
+              <option value="8.27x11.69">8.27″ × 11.69″ (A4)</option>
+              <option value="custom">Custom paperback size (4–8.5″ × 6–11.69″)</option>
+            </select>
+          </label>
+
+          <label class="mc-field">
+            Ink &amp; paper stock
+            <select id="mc-paper">
+              <option value="white">Black &amp; White · White paper</option>
+              <option value="cream">Black &amp; White · Cream paper</option>
+              <option value="groundwood">Black &amp; White · Groundwood paper</option>
+              <option value="standard-color">Standard Color (72–600p)</option>
+              <option value="premium-color">Premium Color</option>
+            </select>
+          </label>
+
+          <label class="mc-field">
+            Page count
+            <input id="mc-pages" type="number" min="24" max="828" step="1" value="300" />
+          </label>
+
+          <label class="mc-field">
+            Interior bleed setting
+            <select id="mc-bleed">
+              <option value="no">No bleed (text/art inside margins)</option>
+              <option value="yes">With bleed (+0.125″ W / +0.25″ H)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="mc-custom-row" class="mc-custom-row" hidden>
+          <label class="mc-field">
+            Custom width (4–8.5 inches)
+            <input id="mc-custom-w" type="number" min="4" max="8.5" step="0.01" value="6" />
+          </label>
+          <label class="mc-field">
+            Custom height (6–11.69 inches)
+            <input id="mc-custom-h" type="number" min="6" max="11.69" step="0.01" value="9" />
+          </label>
+        </div>
+
+        <div id="mc-alert" class="mc-alert" role="status" hidden></div>
+
+        <div class="mc-results">
+          <div class="mc-card is-primary">
+            <div class="mc-kicker">Required Interior PDF Page Size</div>
+            <div class="mc-val-row">
+              <div class="mc-val" id="mc-out-page">6″ × 9″</div>
+              <button type="button" class="mc-mini-btn" id="mc-copy-px">Copy 300 DPI px</button>
+            </div>
+            <div class="mc-sub" id="mc-out-page-sub">152.40 × 228.60 mm · 300 DPI canvas: 1800 × 2700 px (exact trim size)</div>
+          </div>
+
+          <div class="mc-card is-primary">
+            <div class="mc-kicker">Minimum Inside (Gutter) Margin</div>
+            <div class="mc-val" id="mc-out-gutter">0.5″ (12.70 mm)</div>
+            <div class="mc-sub" id="mc-out-gutter-sub">Minimum inside binding margin for 151–300 pages. Mirror Margins ON → Inside = 0.5″, Gutter field = 0.</div>
+          </div>
+
+          <div class="mc-card">
+            <div class="mc-kicker">Minimum Top / Bottom / Outside Margin</div>
+            <div class="mc-val" id="mc-out-outside">≥ 0.25″ (6.35 mm)</div>
+            <div class="mc-sub" id="mc-out-outside-sub">Minimum top, bottom &amp; outside margin for no-bleed interiors.</div>
+          </div>
+
+          <div class="mc-card">
+            <div class="mc-kicker">Usable Live Safe Area (Per Page)</div>
+            <div class="mc-val" id="mc-out-live">5.25″ × 8.5″</div>
+            <div class="mc-sub" id="mc-out-live-sub">133.35 × 215.90 mm · 1575 × 2550 px @ 300 DPI safe area</div>
+          </div>
+        </div>
+
+        <div id="mc-svg-wrap" class="mc-svg-box"></div>
+
+        <div class="cta-row" style="margin-top:18px;">
+          <a class="btn-primary" id="mc-wb-link" data-base="%BASE_URL%" href="%BASE_URL%?trim=trade&view=right&pages=300&bleed=0#workbench">Inspect 6×9 Interior Overlay &amp; Audit PDF in Workbench →</a>
+          <a class="btn-secondary" href="%BASE_URL%spine-calculator/">Calculate Spine &amp; Cover Size</a>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Official KDP inside gutter table &amp; Inside vs. Gutter field note</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Page Count</th>
+                <th>Minimum Inside (Gutter)</th>
+                <th>Top / Bottom / Outside (No Bleed)</th>
+                <th>Top / Bottom / Outside (With Bleed)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>24–150 pages</td><td><code>0.375″</code> (9.6 mm)</td><td>≥ 0.25″ (6.4 mm)</td><td>≥ 0.375″ (9.6 mm)</td></tr>
+              <tr><td>151–300 pages</td><td><code>0.5″</code> (12.7 mm)</td><td>≥ 0.25″ (6.4 mm)</td><td>≥ 0.375″ (9.6 mm)</td></tr>
+              <tr><td>301–500 pages</td><td><code>0.625″</code> (15.9 mm)</td><td>≥ 0.25″ (6.4 mm)</td><td>≥ 0.375″ (9.6 mm)</td></tr>
+              <tr><td>501–700 pages</td><td><code>0.75″</code> (19.1 mm)</td><td>≥ 0.25″ (6.4 mm)</td><td>≥ 0.375″ (9.6 mm)</td></tr>
+              <tr><td>701–828 pages (paperback only)</td><td><code>0.875″</code> (22.3 mm)</td><td>≥ 0.25″ (6.4 mm)</td><td>≥ 0.375″ (9.6 mm)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>Inside vs. Gutter field contradiction in KDP Help:</strong> KDP’s step-by-step Word formatting guides (<code>G202145400</code> &amp; <code>GLRF8JDXY5LPE3TX</code>) explicitly instruct: <em>“Do not enter any value into the Gutter field”</em> (use Mirror Margins and put the full minimum in <strong>Inside</strong>). By contrast, KDP’s general margins page (<code>GVBQ3CMEQW3W2VL6</code>) says to input the same value in both fields, which causes many word processors to add both numbers together and double the gutter. This calculator follows the step-by-step guides (<code>Inside = full gutter, Gutter = 0</code>). See our <a href="%BASE_URL%guides/kdp-gutter-margins/">KDP Gutter Margins Guide</a> for full details.
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What page size and outside margins do I need with and without bleed?</summary>
+            <p>Without bleed, set the page size to your trim size; top, bottom and outside margins must be at least 0.25 in (6.4 mm). With bleed, add 0.125 in (3.2 mm) to the width and 0.25 in (6.4 mm) to the height, so a 6 x 9 in book becomes 6.125 x 9.25 in, and top, bottom and outside margins must be at least 0.375 in (9.6 mm). If even one page bleeds, set up the whole file with bleed.</p>
+          </details>
+          <details>
+            <summary>How wide does the inside margin (gutter) need to be?</summary>
+            <p>It depends on page count: 24 to 150 pages 0.375 in (9.6 mm), 151 to 300 pages 0.5 in (12.7 mm), 301 to 500 pages 0.625 in (15.9 mm), 501 to 700 pages 0.75 in (19.1 mm), and 701 to 828 pages 0.875 in (22.3 mm). These are minimums. Odd page counts are rounded up to an even number, and if your page count changes after editing, check the gutter again.</p>
+          </details>
+          <details>
+            <summary>My layout app has both an Inside field and a Gutter field. What do I enter?</summary>
+            <p>Turn on mirror margins, enter the full inside margin from the table in the Inside field, and leave the Gutter field at 0. In many word processors the gutter is added on top of the inside margin, so typing the same number in both doubles it. The official step-by-step formatting guides say "Do not enter any value into the Gutter field", while the general margins page says to "input the same value for your inside margin and the gutter"; this calculator follows the step-by-step guides.</p>
+          </details>
+          <details>
+            <summary>Are hardcover interior margins different from paperback?</summary>
+            <p>No separate hardcover margin table is published. The official hardcover formatting page points to the same trim size, bleed and margins page used for paperbacks, and one interior file with the same measurements can serve both formats if it meets both trim size and page count rules. Case laminate hardcovers allow 75 to 550 pages in five trim sizes (5.5 x 8.5, 6 x 9, 6.14 x 9.21, 7 x 10 and 8.25 x 11 in), so the gutter tiers that apply run from 0.375 to 0.75 in. Always confirm in the print previewer.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%calculator/">Royalty Calculator</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+      <a href="%BASE_URL%guides/kdp-gutter-margins/">Gutter Margins Guide</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./margin-calculator.ts"></script>
+</body>
+</html>

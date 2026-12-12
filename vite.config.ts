@@ -37,6 +37,7 @@ export default defineConfig({
         checklist: fromRoot('./checklist/index.html'),
         calculator: fromRoot('./calculator/index.html'),
         spineCalculator: fromRoot('./spine-calculator/index.html'),
+        marginCalculator: fromRoot('./margin-calculator/index.html'),
       },
     },
   },

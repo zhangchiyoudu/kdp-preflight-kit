@@ -208,6 +208,12 @@ const guideLinks = [
     desc: 'Instant paperback spine width, full-wrap PDF dimensions, mm & 300 DPI canvas pixels for all 5 KDP paper factors and 16 US trims + custom sizes, with live blueprint.',
     href: `${import.meta.env.BASE_URL}spine-calculator/`,
   },
+  {
+    tag: 'Margin Calculator',
+    title: 'KDP Margin, Gutter & Bleed Calculator (24–828p Live Safe Area)',
+    desc: 'Minimum inside gutter (0.375″–0.875″), outside margins, bleed PDF dimensions, 300 DPI interior pixels & live facing-spread diagram for paperback and hardcover.',
+    href: `${import.meta.env.BASE_URL}margin-calculator/`,
+  },
 ] as const
 
 function safeHttpsUrl(value: string | undefined) {
