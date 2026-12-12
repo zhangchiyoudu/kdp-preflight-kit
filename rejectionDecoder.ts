@@ -10,6 +10,7 @@ export type RejectionIssueId =
   | 'bleed-insufficient'
   | 'page-size-mismatch'
   | 'cover-size-mismatch'
+  | 'barcode-placement'
   | 'unembedded-fonts'
   | 'transparency-layers'
   | 'low-resolution'
@@ -376,16 +377,22 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
       whyItHappens: 'Cover wrap width depends on trim width × 2 + spine thickness (page count × paper factor) + 0.25″ bleed (or hardcover board wrap). Changing page count or paper stock changes cover width.',
       whatToCheck: 'Switch the Workbench to Cover mode with your exact binding, trim, paper stock, and final interior page count, then drop your 1-page cover PDF.',
       nextAction: 'Rebuild the cover canvas to the exact recalculated wrap width/height and verify against KDP Cover Calculator.',
-      guideLabel: /\bbarcode\b/i.test(text)
-        ? 'KDP Barcode Size & Placement guide'
-        : mentionsHardcover
-          ? 'Hardcover Cover Size guide'
-          : 'Paperback Spine Width & Cover guide',
-      guideHref: /\bbarcode\b/i.test(text)
-        ? `${base}guides/kdp-barcode-placement/`
-        : mentionsHardcover
-          ? `${base}guides/hardcover-cover-size/`
-          : `${base}guides/paperback-spine-width/`,
+      guideLabel: mentionsHardcover ? 'Hardcover Cover Size guide' : 'Paperback Spine Width & Cover guide',
+      guideHref: mentionsHardcover ? `${base}guides/hardcover-cover-size/` : `${base}guides/paperback-spine-width/`,
+    })
+  }
+
+  // 7b. Back-cover ISBN barcode placement / validation
+  if (/\bbar\s*codes?\b|two-stage\s+bar\s*code/i.test(text)) {
+    add({
+      id: 'barcode-placement',
+      title: 'Back-cover ISBN barcode size, placement, or scan issue',
+      basis: 'KDP help / previewer pattern',
+      whyItHappens: 'KDP suggests 2″ × 1.2″ (min 1.4″ × 0.8″), ≥0.25″ from spine and trim (hardcover: ≥0.76″ bottom, ≥0.25″ hinge), 100% black on solid white, upright, unflattened; text or images in the barcode area trigger rejection.',
+      whatToCheck: 'Switch the Workbench to Cover mode (LTR, RTL, or Hardcover) and verify your back-cover blurb and artwork stay completely clear of the barcode zone shown on KDP’s official cover template.',
+      nextAction: 'Easiest fix: remove your custom barcode and keep the barcode area empty so KDP adds a compliant barcode for free — or fix size/100% K black/clearance per KDP Barcodes Help.',
+      guideLabel: 'KDP Barcode Size & Placement guide',
+      guideHref: `${base}guides/kdp-barcode-placement/`,
     })
   }
 
