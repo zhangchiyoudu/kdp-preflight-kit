@@ -29,6 +29,7 @@
     "barcode-calculator/*.ts",
     "bleed-calculator/*.ts",
     "ebook-royalty-calculator/*.ts",
+    "keyword-counter/*.ts",
     "tools/*.ts"
   ]
 }

@@ -251,9 +251,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}ebook-royalty-calculator/`,
   },
   {
+    tag: 'Keywords & HTML',
+    title: 'KDP 7-Keyword Counter, Title Limit & Description HTML Checker',
+    desc: 'Check Title + Subtitle (<200 chars), all 7 keyword slots (50 chars each) for duplicate words & prohibited claims, and 4,000-char KDP HTML book descriptions with XSS-safe live preview.',
+    href: `${import.meta.env.BASE_URL}keyword-counter/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (11 Tools + 20 Guides)',
-    desc: 'One-page directory of all 11 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print Royalty, eBook Royalty, Checklist) with stage filters and searchable 20-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (12 Tools + 20 Guides)',
+    desc: 'One-page directory of all 12 browser-only KDP tools (PDF Workbench, Rejection Decoder, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print Royalty, eBook Royalty, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 20-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

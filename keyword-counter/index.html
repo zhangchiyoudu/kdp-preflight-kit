@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free KDP 7-Keyword Counter, Title Limit &amp; Book Description HTML Checker | The Proof Desk</title>
+  <meta name="description" content="Check Amazon KDP Title + Subtitle (<200 chars), all 7 backend keyword boxes (50 chars each) for duplicate words and prohibited claims, and your 4,000-character Book Description with XSS-safe KDP HTML tag validation and live preview. 100% browser-only." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/keyword-counter/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free KDP 7-Keyword Counter, Title Limit &amp; Book Description HTML Checker" />
+  <meta property="og:description" content="Audit KDP Title + Subtitle (<200 chars), 7 keyword slots (50 chars each, duplicate-word &amp; policy scan), and 4,000-char Book Description HTML locally — 0 uploads." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/keyword-counter/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — Free KDP 7-Keyword Counter, Title Limit and Book Description HTML Checker" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Free KDP 7-Keyword Counter &amp; Book Description HTML Checker" />
+  <meta name="twitter:description" content="Check KDP Title/Subtitle (<200), 7 keyword boxes (50 chars each, duplicate detector), and 4,000-char KDP HTML descriptions locally." />
+  <meta name="twitter:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .kw-panel {
+      background: #fffdf8;
+      border: 1px solid #d7cfc0;
+      border-radius: 16px;
+      padding: 22px;
+      margin: 22px 0 28px;
+      box-shadow: 0 8px 24px rgba(25, 60, 50, 0.05);
+    }
+    .kw-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .kw-chip {
+      appearance: none;
+      border: 1px solid #c9bfae;
+      background: #f6f2e8;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font: 600 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .kw-chip:hover { background: #ebe4d5; border-color: #193c32; }
+    .kw-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kw-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .kw-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .kw-kicker {
+      font: 700 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5c6e65;
+    }
+    .kw-card.is-primary .kw-kicker { color: #d6c087; }
+    .kw-val {
+      font: 800 clamp(17px, 2vw, 21px)/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      margin: 5px 0;
+      color: #193c32;
+      overflow-wrap: anywhere;
+    }
+    .kw-card.is-primary .kw-val { color: #fff; }
+    .kw-sub { font-size: 12.5px; line-height: 1.4; color: #495d54; overflow-wrap: anywhere; }
+    .kw-card.is-primary .kw-sub { color: #d6ebe1; }
+
+    .kw-block {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid #e3dccd;
+    }
+    .kw-block-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .kw-block-head h2 {
+      margin: 0;
+      font: 700 19px/1.25 Georgia, "Times New Roman", serif;
+      color: #193c32;
+    }
+    .kw-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kw-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #193c32;
+    }
+    .kw-field input,
+    .kw-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #c7bfb0;
+      border-radius: 10px;
+      background: #fff;
+      color: #18221e;
+      padding: 10px 12px;
+      font: 500 13.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .kw-field textarea {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 13px;
+      min-height: 135px;
+      resize: vertical;
+    }
+    .kw-slot-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kw-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .kw-slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #193c32;
+    }
+    .kw-meter {
+      font: 700 11.5px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #efece2;
+      color: #495d54;
+    }
+    .kw-meter.is-ok { background: #e6f4ec; color: #193c32; }
+    .kw-meter.is-over { background: #fbeae6; color: #9c2510; }
+    .kw-slot input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #c7bfb0;
+      border-radius: 9px;
+      background: #fff;
+      color: #18221e;
+      padding: 9px 11px;
+      font: 500 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .kw-box-note {
+      font-size: 12px;
+      line-height: 1.38;
+      color: #6a4607;
+      background: #fef9eb;
+      border: 1px solid #d9b56c;
+      border-radius: 7px;
+      padding: 5px 8px;
+      overflow-wrap: anywhere;
+    }
+    .kw-box-note.is-error {
+      color: #8c2614;
+      background: #fdf3f1;
+      border-color: #d99b8c;
+    }
+    .kw-box-note[hidden] { display: none; }
+
+    .kw-alert {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #d9b56c;
+      background: #fef9eb;
+      color: #6a4607;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .kw-alert.is-error {
+      border-color: #d99b8c;
+      background: #fdf3f1;
+      color: #8c2614;
+    }
+    .kw-alert[hidden] { display: none; }
+    .kw-alert ul { margin: 0; padding-left: 18px; }
+    .kw-alert li { margin: 3px 0; }
+
+    .kw-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .kw-mini-btn {
+      appearance: none;
+      border: 1px solid #c5bdaa;
+      background: #f4f1e6;
+      color: #193c32;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font: 600 12px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      cursor: pointer;
+    }
+    .kw-mini-btn:hover { background: #e8e2d2; border-color: #193c32; }
+    .kw-preview-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid #dcd4c3;
+      background: #faf8f1;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #18221e;
+      overflow-wrap: anywhere;
+    }
+    .kw-preview-box h4, .kw-preview-box h5, .kw-preview-box h6 { margin: 6px 0; color: #193c32; }
+    .kw-preview-box p { margin: 6px 0; }
+    .kw-preview-box ul, .kw-preview-box ol { margin: 6px 0; padding-left: 22px; }
+    .kw-preview-empty { color: #5c6e65; font-style: italic; }
+
+    @media (max-width: 860px) {
+      .kw-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .kw-summary, .kw-grid-2, .kw-slot-list { grid-template-columns: 1fr; }
+      .kw-panel { padding: 16px; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "The Proof Desk — KDP 7-Keyword Counter, Title Limit & Book Description HTML Checker",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/keyword-counter/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is the Amazon KDP character limit for Book Title and Subtitle?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Under Amazon KDP Help (G201097560), your book title and subtitle combined must be fewer than 200 characters (maximum 199 characters). KDP also advises keeping the main title under 60 characters so readers do not skim past it, and prohibits HTML tags, promotional words like free, and generic keyword stuffing."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How many backend keyword boxes does KDP allow, and should I repeat words from my title?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP gives you 7 backend keyword boxes of up to 50 characters each (G201298500). You should not repeat words that already appear in your title or subtitle, because Amazon already indexes your title and subtitle — repeating them wastes valuable keyword space. Also avoid quotation marks, HTML tags, Amazon/Kindle trademarks, and subjective claims like bestseller or free."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does KDP's 4,000-character book description limit include HTML tags?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Per KDP Help (G201189630), the 4,000-character limit counts every character including HTML tags — for example, <b>test</b> counts as 11 characters, not 4."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which HTML tags are officially supported in Amazon KDP book descriptions?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP officially supports p, br, b, i, h4, h5, h6, ol, ul, and li tags with no attributes. Heading tags h1, h2, and h3 are not supported, and empty brackets like <> or unclosed tags can break formatting on your Amazon book detail page."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" alt="" width="30" height="30" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Keyword counter navigation">
+        <a class="nav-tools" href="%BASE_URL%tools/">All 12 Tools</a>
+        <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+        <a href="%BASE_URL%calculator/">Print Royalty</a>
+        <a href="%BASE_URL%checklist/">Checklist</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <a href="%BASE_URL%tools/">Free Tools</a>
+        <span>/</span>
+        <span>KDP 7-Keyword &amp; Description HTML Checker</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">100% Browser-Only · Official KDP Metadata Rules (G201097560 / G201298500 / G201189630)</span>
+        <h1>Free KDP 7-Keyword Counter, Title Limit &amp; Book Description HTML Checker</h1>
+        <p class="lead">Verify your <strong>Title + Subtitle (&lt; 200 chars)</strong>, audit all <strong>7 backend keyword boxes (50 chars each)</strong> for wasted duplicate words and prohibited claims, and validate your <strong>4,000-character Book Description</strong> (counting HTML tags) with an XSS-safe live preview — 0 bytes leave your browser.</p>
+      </section>
+
+      <section class="kw-panel" aria-label="KDP metadata and keyword checker">
+        <div class="kw-presets" aria-label="Quick presets">
+          <button type="button" class="kw-chip" data-kw-preset="clean">Load Clean Nonfiction Example</button>
+          <button type="button" class="kw-chip" data-kw-preset="traps">Load Common Rejection Traps Demo</button>
+          <button type="button" class="kw-chip" data-kw-preset="clear">Clear All Fields</button>
+        </div>
+
+        <div class="kw-summary">
+          <div class="kw-card is-primary">
+            <div class="kw-kicker">Audit Status</div>
+            <div id="kw-out-status" class="kw-val">Clean — 0 warnings</div>
+            <div id="kw-out-status-sub" class="kw-sub">Limits, duplicate words, policy terms, and KDP HTML tags all look clean.</div>
+          </div>
+          <div class="kw-card">
+            <div class="kw-kicker">Title + Subtitle (&lt; 200)</div>
+            <div id="kw-out-title" class="kw-val">0 / 199</div>
+            <div id="kw-out-title-sub" class="kw-sub">Title 0 + Subtitle 0 chars.</div>
+          </div>
+          <div class="kw-card">
+            <div class="kw-kicker">7 Keyword Boxes (350 max)</div>
+            <div id="kw-out-kw" class="kw-val">0 / 350</div>
+            <div id="kw-out-kw-sub" class="kw-sub">0 duplicate word(s) across title &amp; 7 boxes.</div>
+          </div>
+          <div class="kw-card">
+            <div class="kw-kicker">Description (incl. HTML)</div>
+            <div id="kw-out-desc" class="kw-val">0 / 4000</div>
+            <div id="kw-out-desc-sub" class="kw-sub">4000 chars remaining.</div>
+          </div>
+        </div>
+
+        <div class="kw-block" style="margin-top:0;padding-top:0;border-top:none;">
+          <div class="kw-block-head">
+            <h2>1. Book Title &amp; Subtitle (Fewer Than 200 Characters Combined)</h2>
+          </div>
+          <div class="kw-grid-2">
+            <label class="kw-field">
+              Book Title (KDP tip: keep ≤ 60 chars)
+              <input id="kw-title" type="text" placeholder="e.g., Quiet Morning Habits" autocomplete="off" />
+            </label>
+            <label class="kw-field">
+              Subtitle (optional)
+              <input id="kw-subtitle" type="text" placeholder="e.g., A Practical Daily Routine for Calm Focus" autocomplete="off" />
+            </label>
+          </div>
+          <div id="kw-title-warns" class="kw-alert" role="status" hidden></div>
+        </div>
+
+        <div class="kw-block">
+          <div class="kw-block-head">
+            <h2>2. Seven Backend Keyword Boxes (50 Characters Each · Auto Duplicate Scan)</h2>
+            <button type="button" id="kw-copy-all" class="kw-mini-btn">Copy all 7 boxes</button>
+          </div>
+          <div class="kw-slot-list">
+            <div class="kw-slot">
+              <div class="kw-slot-top"><label for="kw-box-1">Keyword Box 1</label><span id="kw-meter-1" class="kw-meter">0/50</span></div>
+              <input id="kw-box-1" type="text" placeholder="2–3 word reader search phrase" autocomplete="off" />
+              <div id="kw-note-1" class="kw-box-note" hidden></div>
+            </div>
+            <div class="kw-slot">
+              <div class="kw-slot-top"><label for="kw-box-2">Keyword Box 2</label><span id="kw-meter-2" class="kw-meter">0/50</span></div>
+              <input id="kw-box-2" type="text" placeholder="Setting, trope, or audience" autocomplete="off" />
+              <div id="kw-note-2" class="kw-box-note" hidden></div>
+            </div>
+            <div class="kw-slot">
+              <div class="kw-slot-top"><label for="kw-box-3">Keyword Box 3</label><span id="kw-meter-3" class="kw-meter">0/50</span></div>
+              <input id="kw-box-3" type="text" placeholder="Theme or problem solved" autocomplete="off" />
+              <div id="kw-note-3" class="kw-box-note" hidden></div>
+            </div>
+            <div class="kw-slot">
+              <div class="kw-slot-top"><label for="kw-box-4">Keyword Box 4</label><span id="kw-meter-4" class="kw-meter">0/50</span></div>
+              <input id="kw-box-4" type="text" placeholder="Character role or format" autocomplete="off" />
+              <div id="kw-note-4" class="kw-box-note" hidden></div>
+            </div>
+            <div class="kw-slot">
+              <div class="kw-slot-top"><label for="kw-box-5">Keyword Box 5</label><span id="kw-meter-5" class="kw-meter">0/50</span></div>
+              <input id="kw-box-5" type="text" placeholder="Related reader query" autocomplete="off" />
+              <div id="kw-note-5" class="kw-box-note" hidden></div>
+            </div>
+            <div class="kw-slot">
+              <div class="kw-slot-top"><label for="kw-box-6">Keyword Box 6</label><span id="kw-meter-6" class="kw-meter">0/50</span></div>
+              <input id="kw-box-6" type="text" placeholder="Secondary topic or genre" autocomplete="off" />
+              <div id="kw-note-6" class="kw-box-note" hidden></div>
+            </div>
+            <div class="kw-slot">
+              <div class="kw-slot-top"><label for="kw-box-7">Keyword Box 7</label><span id="kw-meter-7" class="kw-meter">0/50</span></div>
+              <input id="kw-box-7" type="text" placeholder="Extra relevant keyword phrase" autocomplete="off" />
+              <div id="kw-note-7" class="kw-box-note" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kw-block">
+          <div class="kw-block-head">
+            <h2>3. Book Description HTML Validator &amp; 4,000-Char Counter (G201189630)</h2>
+            <button type="button" id="kw-copy-desc" class="kw-mini-btn">Copy KDP HTML</button>
+          </div>
+          <div class="kw-toolbar" aria-label="Insert KDP-supported HTML tags">
+            <button type="button" class="kw-mini-btn" data-kw-tag="<h4>Section Heading</h4>">+ &lt;h4&gt;</button>
+            <button type="button" class="kw-mini-btn" data-kw-tag="<p>Paragraph text here.</p>">+ &lt;p&gt;</button>
+            <button type="button" class="kw-mini-btn" data-kw-tag="<b>bold text</b>">+ &lt;b&gt;</button>
+            <button type="button" class="kw-mini-btn" data-kw-tag="<i>italic text</i>">+ &lt;i&gt;</button>
+            <button type="button" class="kw-mini-btn" data-kw-tag="<ul><li>First takeaway</li><li>Second takeaway</li></ul>">+ &lt;ul&gt; list</button>
+            <button type="button" class="kw-mini-btn" data-kw-tag="<br>">+ &lt;br&gt;</button>
+          </div>
+          <label class="kw-field">
+            Book Description Source (HTML tags count toward the 4,000-character limit)
+            <textarea id="kw-desc" placeholder="Write plain text or KDP-supported HTML (p, br, b, i, h4-h6, ul, ol, li)..."></textarea>
+          </label>
+          <div id="kw-desc-warns" class="kw-alert" role="status" hidden></div>
+          <div id="kw-desc-preview" class="kw-preview-box" aria-label="Safe KDP description preview"></div>
+        </div>
+
+        <div class="cta-row" style="margin-top: 18px;">
+          <a class="btn-primary" href="%BASE_URL%checklist/">Run Final 15-Point Pre-Publish Checklist →</a>
+          <a class="btn-secondary" href="%BASE_URL%ebook-royalty-calculator/">Calculate eBook &amp; Print Royalties →</a>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What is the Amazon KDP character limit for Book Title and Subtitle?</summary>
+            <p>Under Amazon KDP Help (G201097560), your book title and subtitle combined must be fewer than 200 characters (maximum 199 characters). KDP also advises keeping the main title under 60 characters so readers do not skim past it, and prohibits HTML tags, promotional words like free, and generic keyword stuffing.</p>
+          </details>
+          <details>
+            <summary>How many backend keyword boxes does KDP allow, and should I repeat words from my title?</summary>
+            <p>KDP gives you 7 backend keyword boxes of up to 50 characters each (G201298500). You should not repeat words that already appear in your title or subtitle, because Amazon already indexes your title and subtitle — repeating them wastes valuable keyword space. Also avoid quotation marks, HTML tags, Amazon/Kindle trademarks, and subjective claims like bestseller or free.</p>
+          </details>
+          <details>
+            <summary>Does KDP's 4,000-character book description limit include HTML tags?</summary>
+            <p>Yes. Per KDP Help (G201189630), the 4,000-character limit counts every character including HTML tags — for example, &lt;b&gt;test&lt;/b&gt; counts as 11 characters, not 4.</p>
+          </details>
+          <details>
+            <summary>Which HTML tags are officially supported in Amazon KDP book descriptions?</summary>
+            <p>KDP officially supports p, br, b, i, h4, h5, h6, ol, ul, and li tags with no attributes. Heading tags h1, h2, and h3 are not supported, and empty brackets like &lt;&gt; or unclosed tags can break formatting on your Amazon book detail page.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="callout">
+        <strong>Independent metadata helper</strong> — The Proof Desk is not affiliated with Amazon or KDP. Rules follow published KDP Help guidelines (<code>G201097560</code> / <code>G201298500</code> / <code>G201189630</code>); final metadata compliance is reviewed by Amazon during title setup.
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%tools/">All 12 Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%checklist/">15-Point Checklist</a>
+      <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+      <a href="%BASE_URL%calculator/">Print Royalty</a>
+      <a href="%BASE_URL%bleed-calculator/">Bleed Calculator</a>
+      <a href="%BASE_URL%trim-size-finder/">Trim Size Finder</a>
+      <a href="%BASE_URL%margin-calculator/">Margin Calculator</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%barcode-calculator/">Barcode Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%rejection-decoder/">Rejection Decoder</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./keyword-counter.ts"></script>
+</body>
+</html>

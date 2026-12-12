@@ -44,6 +44,7 @@ export default defineConfig({
         barcodeCalculator: fromRoot('./barcode-calculator/index.html'),
         bleedCalculator: fromRoot('./bleed-calculator/index.html'),
         ebookRoyaltyCalculator: fromRoot('./ebook-royalty-calculator/index.html'),
+        keywordCounter: fromRoot('./keyword-counter/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },
