@@ -104,7 +104,7 @@ function renderSvgChart(res: AdsCalcResult) {
   title.setAttribute('font-size', '12.5')
   title.setAttribute('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
   title.setAttribute('font-weight', '700')
-  const displayCpc = res.cpcExact.length > 10 ? formatCpc(res.cpc) : res.cpcExact
+  const displayCpc = res.cpcExact.length > 10 ? `≈${formatCpc(res.cpc)}` : res.cpcExact
   title.textContent = `Net Profit / Loss per Ad Sale at ${displayCpc} CPC (by Conversion Rate)`
   svg.appendChild(title)
 
@@ -241,14 +241,14 @@ function render() {
       : `${formatUsd(r.royaltyPerSale)} royalty ÷ $${r.listPrice.toFixed(2)} list (${r.royaltyTierLabel}) · Break-even ROAS ${r.breakEvenRoas.toFixed(2)}×.`
 
   const activeMaxCpc = r.readThroughBonus > 0 ? r.maxCpcWithBonus : r.maxCpcBase
-  const activeMaxCpcExact = formatCpc(activeMaxCpc)
+  const activeMaxCpcExact = r.readThroughBonus > 0 ? r.maxCpcWithBonusExact : r.maxCpcBaseExact
   const activeMaxCpcCent = formatUsd(activeMaxCpc)
   const approxNote = activeMaxCpcExact !== activeMaxCpcCent ? ` (≈${activeMaxCpcCent} rounded)` : ''
 
   outMaxCpc.textContent = activeMaxCpcExact
   outMaxCpcSub.textContent =
     r.readThroughBonus > 0
-      ? `Exact max CPC at ${r.cvrPct}% CVR w/ read-through${approxNote} (Book-1-only: ${formatCpc(r.maxCpcBase)} · ${r.clicksPerSale.toFixed(1)} clicks/sale).`
+      ? `Exact max CPC at ${r.cvrPct}% CVR w/ read-through${approxNote} (Book-1-only: ${r.maxCpcBaseExact} · ${r.clicksPerSale.toFixed(1)} clicks/sale).`
       : `Exact break-even CPC at ${r.cvrPct}% CVR${approxNote} (~${r.clicksPerSale.toFixed(1)} clicks per sale).`
 
   outActualAcos.textContent = formatPct(r.actualAcosPct)
@@ -290,7 +290,7 @@ function render() {
     `KDP Amazon Ads ACOS & Profit Estimate — ${r.modeSummary}`,
     `${costLine} | Net royalty/sale: ${formatUsd(r.royaltyPerSale)}${r.readThroughBonus > 0 ? ` (+${formatUsd(r.readThroughBonus)} optional read-through = ${formatUsd(r.totalValuePerSale)})` : ''}`,
     `Break-even ACOS: ${formatPct(r.breakEvenAcosPct)} (ROAS ${r.breakEvenRoas.toFixed(2)}x)${r.readThroughBonus > 0 ? ` | With read-through: ${formatPct(r.breakEvenAcosWithBonusPct)}` : ''}`,
-    `Max break-even CPC at ${r.cvrPct}% CVR: ${formatCpc(r.maxCpcBase)}${r.readThroughBonus > 0 ? ` (${formatCpc(r.maxCpcWithBonus)} w/ read-through)` : ''}`,
+    `Max break-even CPC at ${r.cvrPct}% CVR: ${r.maxCpcBaseExact}${r.readThroughBonus > 0 ? ` (${r.maxCpcWithBonusExact} w/ read-through)` : ''}`,
     `Simulated at ${r.cpcExact} CPC & ${r.cvrPct}% CVR (${r.clicksPerSale.toFixed(1)} clicks/sale): CPA ${formatUsd(r.cpa)} | Actual ACOS ${formatPct(r.actualAcosPct)} | Net ${formatUsd(r.netProfitTotal, true)}/sale`,
   ].join('\n')
 

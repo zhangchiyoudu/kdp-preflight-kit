@@ -60,7 +60,9 @@ export interface AdsCalcResult {
   cvrPct: number
   clicksPerSale: number
   maxCpcBase: number
+  maxCpcBaseExact: string
   maxCpcWithBonus: number
+  maxCpcWithBonusExact: string
   cpa: number
   actualAcosPct: number
   netProfitBase: number
@@ -70,12 +72,54 @@ export interface AdsCalcResult {
   warnings: string[]
 }
 
-function parseStrictNonNegDecimal(raw: string, min: number, max: number): number | null {
+interface ExactDec {
+  intVal: bigint
+  scale: number
+  numVal: number
+  norm: string
+}
+
+function parseStrictNonNegExact(raw: string, min: number, max: number): ExactDec | null {
   const s = raw.trim()
   if (!s || s.length > MAX_DECIMAL_INPUT_LEN || !/^\d+(\.\d+)?$/.test(s)) return null
   const n = Number(s)
   if (!Number.isFinite(n) || n < min || n > max) return null
-  return n
+  const [rawInt, rawFrac = ''] = s.split('.')
+  const intPart = rawInt.replace(/^0+(?=\d)/, '') || '0'
+  const fracPart = rawFrac.replace(/0+$/, '')
+  const intVal = BigInt(intPart + fracPart)
+  const scale = fracPart.length
+  const norm = fracPart ? `${intPart}.${fracPart}` : intPart
+  return { intVal, scale, numVal: n, norm }
+}
+
+/** Format an exact terminating decimal (intVal / 10^scale) as USD with >= 2 decimals and NO precision loss. */
+function formatExactTerminatingUsd(intVal: bigint, scale: number): string {
+  const neg = intVal < 0n
+  const abs = neg ? -intVal : intVal
+  const pow = 10n ** BigInt(scale)
+  const whole = abs / pow
+  const rem = abs % pow
+  const remStr = scale > 0 ? rem.toString().padStart(scale, '0').replace(/0+$/, '') : ''
+  const finalFrac = remStr.length === 0 ? '00' : remStr.length === 1 ? `${remStr}0` : remStr
+  const wholeFmt = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return `${neg ? '-' : ''}$${wholeFmt}.${finalFrac}`
+}
+
+/** Exact half-up rounding of a signed BigInt fraction (num / den, den > 0) to integer cents. */
+function roundSignedFracToCents(num: bigint, den: bigint): number {
+  const neg = num < 0n
+  const absNum = neg ? -num : num
+  const scaled = absNum * 100n
+  const q = scaled / den
+  const r = scaled % den
+  const rounded = r * 2n >= den ? q + 1n : q
+  return neg ? -Number(rounded) : Number(rounded)
+}
+
+function parseStrictNonNegDecimal(raw: string, min: number, max: number): number | null {
+  const parsed = parseStrictNonNegExact(raw, min, max)
+  return parsed ? parsed.numVal : null
 }
 
 function parseStrictInt(raw: string, min: number, max: number): number | null {
@@ -130,9 +174,12 @@ export function calculateKdpAds(input: AdsCalcInput): { ok: true; result: AdsCal
   const errors: string[] = []
   const warnings: string[] = []
 
-  const cpc = parseStrictNonNegDecimal(input.cpcRaw, 0.01, 50)
-  const cvrPct = parseStrictNonNegDecimal(input.cvrPctRaw, 0.1, 100)
-  const readThroughBonus = parseStrictNonNegDecimal(input.readThroughRaw, 0, 500)
+  const cpcDec = parseStrictNonNegExact(input.cpcRaw, 0.01, 50)
+  const cvrDec = parseStrictNonNegExact(input.cvrPctRaw, 0.1, 100)
+  const bonusDec = parseStrictNonNegExact(input.readThroughRaw, 0, 500)
+  const cpc = cpcDec ? cpcDec.numVal : null
+  const cvrPct = cvrDec ? cvrDec.numVal : null
+  const readThroughBonus = bonusDec ? bonusDec.numVal : null
 
   if (cpc === null) {
     errors.push('Enter a valid Cost Per Click (CPC) between $0.01 and $50.00 (plain decimal, no scientific notation).')
@@ -277,31 +324,54 @@ export function calculateKdpAds(input: AdsCalcInput): { ok: true; result: AdsCal
     }
   }
 
-  if (errors.length > 0 || cpc === null || cvrPct === null || readThroughBonus === null) {
+  if (errors.length > 0 || cpc === null || cvrPct === null || readThroughBonus === null || !cpcDec || !cvrDec || !bonusDec) {
     return { ok: false, errors }
   }
 
-  const totalValuePerSale = royaltyPerSale + readThroughBonus
+  const royaltyCents = BigInt(Math.round(royaltyPerSale * 100))
+  const bonusCents = BigInt(Math.round(readThroughBonus * 100))
+  const totalValueCents = royaltyCents + bonusCents
+  const totalValuePerSale = Number(totalValueCents) / 100
+
   const breakEvenAcosPct = (royaltyPerSale / listPrice) * 100
   const breakEvenAcosWithBonusPct = (totalValuePerSale / listPrice) * 100
   const breakEvenRoas = listPrice / royaltyPerSale
   const breakEvenRoasWithBonus = listPrice / totalValuePerSale
 
+  // Exact terminating decimal Max CPC = (cents / 100) * (cvrInt / 10^cvrScale / 100)
+  // = (cents * cvrInt) / 10^(4 + cvrScale)
+  const maxCpcScale = 4 + cvrDec.scale
+  const maxCpcBaseExact = formatExactTerminatingUsd(royaltyCents * cvrDec.intVal, maxCpcScale)
+  const maxCpcWithBonusExact = formatExactTerminatingUsd(totalValueCents * cvrDec.intVal, maxCpcScale)
+
   const clicksPerSale = 100 / cvrPct
   const maxCpcBase = royaltyPerSale * (cvrPct / 100)
   const maxCpcWithBonus = totalValuePerSale * (cvrPct / 100)
-  const cpa = cpc * clicksPerSale
-  const actualAcosPct = (cpa / listPrice) * 100
-  const netProfitBase = royaltyPerSale - cpa
-  const netProfitTotal = totalValuePerSale - cpa
 
-  const roundedNetTotalCents = Math.round(netProfitTotal * 100)
+  // Exact BigInt rational CPA = (cpcInt / 10^cpcScale) * 100 / (cvrInt / 10^cvrScale)
+  // = (cpcInt * 100 * 10^cvrScale) / (cvrInt * 10^cpcScale)
+  const cpaNum = cpcDec.intVal * 100n * (10n ** BigInt(cvrDec.scale))
+  const cpaDen = cvrDec.intVal * (10n ** BigInt(cpcDec.scale))
+  const cpaCents = roundSignedFracToCents(cpaNum, cpaDen)
+  const cpa = Number(cpaNum) / Number(cpaDen)
+  const actualAcosPct = (cpa / listPrice) * 100
+
+  // Exact BigInt net profit fraction = (valueCents / 100) - (cpaNum / cpaDen)
+  // = (valueCents * cpaDen - cpaNum * 100) / (100 * cpaDen)
+  const netBaseNum = royaltyCents * cpaDen - cpaNum * 100n
+  const netTotalNum = totalValueCents * cpaDen - cpaNum * 100n
+  const netDen = 100n * cpaDen
+  const roundedNetBaseCents = roundSignedFracToCents(netBaseNum, netDen)
+  const roundedNetTotalCents = roundSignedFracToCents(netTotalNum, netDen)
+  const netProfitBase = roundedNetBaseCents / 100
+  const netProfitTotal = roundedNetTotalCents / 100
+
   const verdict: AdsCalcResult['verdict'] =
     roundedNetTotalCents > 0 ? 'profit' : roundedNetTotalCents < 0 ? 'loss' : 'breakeven'
 
   if (readThroughBonus > 0) {
     warnings.push(
-      `Includes your optional +${formatUsd(readThroughBonus)} read-through / KU bonus per sale (user-supplied estimate, not guaranteed by Amazon). Book-1-only break-even ACOS is ${formatPct(breakEvenAcosPct)} (exact max CPC ${formatCpc(maxCpcBase)}).`
+      `Includes your optional +${formatUsd(readThroughBonus)} read-through / KU bonus per sale (user-supplied estimate, not guaranteed by Amazon). Book-1-only break-even ACOS is ${formatPct(breakEvenAcosPct)} (exact max CPC ${maxCpcBaseExact}).`
     )
   }
   if (cpc < 0.02) {
@@ -311,15 +381,19 @@ export function calculateKdpAds(input: AdsCalcInput): { ok: true; result: AdsCal
   const baseCvrs = [5, 8, 10, 15, 20]
   const scenarios: AdsCvrScenario[] = baseCvrs.map((r) => {
     const cps = 100 / r
-    const scCpa = cpc * cps
+    const scCpaNum = cpcDec.intVal * 100n
+    const scCpaDen = BigInt(r) * (10n ** BigInt(cpcDec.scale))
+    const scCpa = Number(scCpaNum) / Number(scCpaDen)
+    const scNetBase = roundSignedFracToCents(royaltyCents * scCpaDen - scCpaNum * 100n, 100n * scCpaDen) / 100
+    const scNetTotal = roundSignedFracToCents(totalValueCents * scCpaDen - scCpaNum * 100n, 100n * scCpaDen) / 100
     return {
       cvrPct: r,
       cvrLabel: `${r}%`,
       clicksPerSale: cps,
       cpa: scCpa,
       actualAcosPct: (scCpa / listPrice) * 100,
-      netProfitBase: royaltyPerSale - scCpa,
-      netProfitTotal: totalValuePerSale - scCpa,
+      netProfitBase: scNetBase,
+      netProfitTotal: scNetTotal,
       isCurrent: Math.abs(r - cvrPct) < 1e-9,
     }
   })
@@ -327,9 +401,9 @@ export function calculateKdpAds(input: AdsCalcInput): { ok: true; result: AdsCal
   if (!scenarios.some((s) => s.isCurrent)) {
     scenarios.push({
       cvrPct,
-      cvrLabel: `${Number(cvrPct.toFixed(2))}%`,
+      cvrLabel: `${cvrDec.norm}%`,
       clicksPerSale,
-      cpa,
+      cpa: cpaCents / 100,
       actualAcosPct,
       netProfitBase,
       netProfitTotal,
@@ -358,8 +432,10 @@ export function calculateKdpAds(input: AdsCalcInput): { ok: true; result: AdsCal
       cvrPct,
       clicksPerSale,
       maxCpcBase,
+      maxCpcBaseExact,
       maxCpcWithBonus,
-      cpa,
+      maxCpcWithBonusExact,
+      cpa: cpaCents / 100,
       actualAcosPct,
       netProfitBase,
       netProfitTotal,
