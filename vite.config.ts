@@ -26,6 +26,7 @@ export default defineConfig({
         kdpGutterMargins: fromRoot('./guides/kdp-gutter-margins/index.html'),
         kdpSpineTextMinimumPages: fromRoot('./guides/kdp-spine-text-minimum-pages/index.html'),
         kdpPageCountRequirements: fromRoot('./guides/kdp-page-count-requirements/index.html'),
+        kdpBarcodePlacement: fromRoot('./guides/kdp-barcode-placement/index.html'),
       },
     },
   },

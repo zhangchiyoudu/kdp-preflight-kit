@@ -2155,7 +2155,7 @@ export default function Workbench({
             name: `Safe & ISBN (${effectiveDirection.toUpperCase()})`,
             hint: effectiveDirection === 'rtl'
               ? '0.125″ inset · 2″×1.2″ barcode on right-hand back cover (lower-left near spine)'
-              : '0.125″ inset · 2″×1.2″ barcode on left-hand back cover (lower-right near spine)',
+              : '0.125″ inset · 2″×1.2″ barcode zone on back cover (≥0.25″ from spine & trim · confirm box on KDP template)',
           },
           {
             key: 'gutter',

@@ -376,8 +376,16 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
       whyItHappens: 'Cover wrap width depends on trim width × 2 + spine thickness (page count × paper factor) + 0.25″ bleed (or hardcover board wrap). Changing page count or paper stock changes cover width.',
       whatToCheck: 'Switch the Workbench to Cover mode with your exact binding, trim, paper stock, and final interior page count, then drop your 1-page cover PDF.',
       nextAction: 'Rebuild the cover canvas to the exact recalculated wrap width/height and verify against KDP Cover Calculator.',
-      guideLabel: mentionsHardcover ? 'Hardcover Cover Size guide' : 'Paperback Spine Width & Cover guide',
-      guideHref: mentionsHardcover ? `${base}guides/hardcover-cover-size/` : `${base}guides/paperback-spine-width/`,
+      guideLabel: /\bbarcode\b/i.test(text)
+        ? 'KDP Barcode Size & Placement guide'
+        : mentionsHardcover
+          ? 'Hardcover Cover Size guide'
+          : 'Paperback Spine Width & Cover guide',
+      guideHref: /\bbarcode\b/i.test(text)
+        ? `${base}guides/kdp-barcode-placement/`
+        : mentionsHardcover
+          ? `${base}guides/hardcover-cover-size/`
+          : `${base}guides/paperback-spine-width/`,
     })
   }
 

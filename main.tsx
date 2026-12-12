@@ -142,6 +142,12 @@ const guideLinks = [
     desc: 'Official KDP US trim × ink × paper page limits (24–828p paperback, 75–550p hardcover table / 76–550p calculator) plus 4/10 consecutive blank page limits.',
     href: `${import.meta.env.BASE_URL}guides/kdp-page-count-requirements/`,
   },
+  {
+    tag: 'Barcode Area',
+    title: 'KDP Barcode Size & Placement: Paperback, RTL & Hardcover Rules',
+    desc: 'Official 2″ × 1.2″ suggested barcode specs (min 1.4″ × 0.8″), ≥0.25″ clearance, 100% black on white, RTL lower-left, and hardcover 0.76″ bottom margin.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-barcode-placement/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {
