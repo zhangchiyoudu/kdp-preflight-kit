@@ -137,5 +137,21 @@ tbody tr:last-child td { border-bottom: 0; }
   th, td { padding: 9px 10px; font-size: 13px; }
 }
 @media (max-width: 560px) {
-  .nav-links a:not(.nav-cta) { display: none; }
+  .nav-links { gap: 10px; }
+  .nav-links a:not(.nav-cta):not(.nav-tools) { display: none; }
+  .nav-links a.nav-tools {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid #8a998a;
+    border-radius: 3px;
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .nav-cta {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
 }
