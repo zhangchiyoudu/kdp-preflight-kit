@@ -181,7 +181,7 @@ function render() {
   if (r.aspectMismatch) {
     notes.push(`Aspect ratio note: your ${r.pxW}×${r.pxH} image ratio differs from the ${fmtIn(r.printedWIn)}″×${fmtIn(r.printedHIn)}″ page by ${r.aspectRatioDiffPct.toFixed(1)}%, so filling the full page requires cropping or stretching.`)
   }
-  if (r.effectiveDpi >= 299 && r.effectiveDpi < 300) {
+  if (r.verdict === 'below-300' && r.effectiveDpi >= 299) {
     notes.push(`Unrounded precision check: ${r.effectiveDpi.toFixed(2)} DPI is strictly below 300.00 DPI. Round target bleed pixel widths up (e.g., 2588 px, not 2587 px).`)
   }
   setAlert(notes.join(' '), r.verdict === 'low-res')
