@@ -39,8 +39,28 @@ const svgHost = document.getElementById('wc-svg-host') as HTMLElement
 const svgCap = document.getElementById('wc-svg-cap') as HTMLElement
 const copyBtn = document.getElementById('wc-copy') as HTMLButtonElement
 const wbLink = document.getElementById('wc-link-wb') as HTMLAnchorElement
+const wbNote = document.getElementById('wc-wb-note') as HTMLElement
 
+const DEFAULT_FILE_NOTE = 'Optional: drop or choose a local .txt / .md draft to count words locally (0 uploads).'
 let lastSummaryText = ''
+
+function setWbDisabled(label: string, note: string) {
+  wbLink.removeAttribute('href')
+  wbLink.setAttribute('aria-disabled', 'true')
+  wbLink.classList.add('is-disabled')
+  wbLink.textContent = label
+  wbNote.textContent = note
+  wbNote.hidden = !note
+}
+
+function setWbEnabled(href: string, label: string, note = '') {
+  wbLink.href = href
+  wbLink.removeAttribute('aria-disabled')
+  wbLink.classList.remove('is-disabled')
+  wbLink.textContent = label
+  wbNote.textContent = note
+  wbNote.hidden = !note
+}
 
 function populateSelectors(keepTrim?: string, keepPaper?: string) {
   const binding = bindingSelect.value as WordCalcBinding
@@ -156,7 +176,8 @@ function renderSvgChart(res: WordCountEstimateResult) {
   })
 
   svgHost.replaceChildren(svg)
-  svgCap.textContent = `Dark green = selected trim (${res.trim.label}); terracotta with "!" = outside KDP’s ${res.limits.min}–${res.limits.max}p limit for this paper stock.`
+  const bindingLabel = res.binding === 'hardcover' ? 'Case Laminate Hardcover (5 official trims)' : 'Paperback'
+  svgCap.textContent = `${bindingLabel} · Dark green = selected trim (${res.trim.label}); terracotta with "!" = outside KDP’s ${res.limits.min}–${res.limits.max}p limit for this paper stock.`
 }
 
 function render() {
@@ -184,6 +205,7 @@ function render() {
     svgHost.replaceChildren()
     svgCap.textContent = ''
     lastSummaryText = ''
+    setWbDisabled('Cover Preview Disabled (Fix Input)', 'Enter valid whole numbers above before opening a cover preview.')
     return
   }
 
@@ -239,17 +261,41 @@ function render() {
     warnBox.replaceChildren()
   }
 
-  // Deep link to Workbench with matching trim/pages when available
+  // Strict Workbench cover deep-link: never silently substitute mismatched trim, paper, or out-of-range page counts
   const baseUrl = wbLink.dataset.base || '../'
-  const clampedPages = Math.max(res.limits.min, Math.min(res.limits.max, res.kdpPrintedPages))
-  if (binding === 'hardcover' && res.trim.hcWbTrim) {
-    const hcPaper = res.paper === 'cream' || res.paper === 'premium-color' ? res.paper : 'white'
-    wbLink.href = `${baseUrl}?binding=hardcover&trim=${res.trim.hcWbTrim}&paper=${hcPaper}&pages=${Math.max(76, clampedPages)}#workbench`
-  } else if (binding === 'paperback' && res.trim.pbWbTrim) {
-    const pbPaper = res.paper === 'groundwood' ? 'white' : res.paper
-    wbLink.href = `${baseUrl}?trim=${res.trim.pbWbTrim}&view=cover&paper=${pbPaper}&pages=${clampedPages}#workbench`
+  if (res.status !== 'ok') {
+    setWbDisabled(
+      'Cover Preview Disabled (Out of KDP Limit)',
+      `Estimated ${res.kdpPrintedPages}p is outside KDP’s ${res.limits.min}–${res.limits.max}p range for ${res.trim.label} — adjust trim, font, or word count first.`
+    )
+  } else if (binding === 'hardcover') {
+    if (res.kdpPrintedPages < 76) {
+      setWbDisabled(
+        'Cover Preview Requires ≥76p Hardcover',
+        'KDP Print Options lists 75p minimum for Hardcover, but KDP’s Cover Calculator and Workbench templates start at 76p.'
+      )
+    } else if (res.trim.hcWbTrim && (res.paper === 'white' || res.paper === 'cream' || res.paper === 'premium-color')) {
+      setWbEnabled(
+        `${baseUrl}?binding=hardcover&trim=${res.trim.hcWbTrim}&paper=${res.paper}&pages=${res.kdpPrintedPages}#workbench`,
+        `Preview Hardcover Cover (${res.kdpPrintedPages}p) →`
+      )
+    } else {
+      setWbDisabled(
+        'Cover Preview Unavailable for Selection',
+        'Verify this hardcover configuration directly in KDP’s official Cover Calculator.'
+      )
+    }
+  } else if (res.trim.pbWbTrim && res.paper !== 'groundwood') {
+    setWbEnabled(
+      `${baseUrl}?trim=${res.trim.pbWbTrim}&view=cover&paper=${res.paper}&pages=${res.kdpPrintedPages}#workbench`,
+      `Preview ${res.trim.shortLabel}″ Cover (${res.kdpPrintedPages}p) →`
+    )
   } else {
-    wbLink.href = `${baseUrl}#workbench`
+    const reason =
+      res.paper === 'groundwood'
+        ? 'Workbench cover presets do not include Groundwood paper — use the Spine Calculator for exact Groundwood (0.00235″/p) full-wrap cover math.'
+        : `Workbench cover presets cover 6 flagship trims; use the Spine Calculator for exact ${res.trim.label} (${res.kdpPrintedPages}p) full-wrap cover math.`
+    setWbEnabled(`${baseUrl}spine-calculator/`, `Open Spine Calculator (${res.trim.shortLabel}″) →`, reason)
   }
 
   lastSummaryText = [
@@ -267,7 +313,14 @@ bindingSelect.addEventListener('change', () => {
   populateSelectors(trimSelect.value, paperSelect.value)
   render()
 })
-for (const el of [wordsInput, trimSelect, paperSelect, fontSelect, spacingSelect, chaptersInput, matterInput]) {
+wordsInput.addEventListener('input', () => {
+  if (fileInput.value) {
+    fileInput.value = ''
+    fileNote.textContent = DEFAULT_FILE_NOTE
+  }
+  render()
+})
+for (const el of [trimSelect, paperSelect, fontSelect, spacingSelect, chaptersInput, matterInput]) {
   el.addEventListener('input', render)
   el.addEventListener('change', render)
 }
@@ -318,7 +371,8 @@ for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>('[data
     spacingSelect.value = p.spacing
     chaptersInput.value = String(p.chapters)
     matterInput.value = String(p.matter)
-    fileNote.textContent = 'Optional: drop or choose a local .txt / .md draft to count words locally (0 uploads).'
+    fileInput.value = ''
+    fileNote.textContent = DEFAULT_FILE_NOTE
     render()
   })
 }

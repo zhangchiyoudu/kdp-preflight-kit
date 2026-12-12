@@ -153,7 +153,8 @@ function estimateRawForTrim(
   return { wordsPerPage, bodyPages, chapterPadPages, estimatedPages: total }
 }
 
-const COMPARE_TRIM_IDS = ['5x8', '5.25x8', '5.5x8.5', '6x9', '7x10'] as const
+const PB_COMPARE_TRIM_IDS = ['5x8', '5.25x8', '5.5x8.5', '6x9', '7x10'] as const
+const HC_COMPARE_TRIM_IDS = ['5.5x8.5', '6x9', '6.14x9.21', '7x10', '8.25x11'] as const
 
 export function estimateKdpPages(input: WordCountEstimateInput): WordCountEstimateResult {
   const trim = TRIM_CATALOG.find((t) => t.id === input.trimId) || TRIM_CATALOG.find((t) => t.id === '6x9')!
@@ -213,7 +214,8 @@ export function estimateKdpPages(input: WordCountEstimateInput): WordCountEstima
     warnings.push(`${trim.label} exceeds 6.12″ W or 9″ H, so KDP classifies it as a Large Trim with higher per-page print costs than Regular trims (such as 6″×9″).`)
   }
 
-  const compareIds: string[] = [...COMPARE_TRIM_IDS]
+  const compareIds: string[] =
+    input.binding === 'hardcover' ? [...HC_COMPARE_TRIM_IDS] : [...PB_COMPARE_TRIM_IDS]
   if (!compareIds.includes(trim.id)) compareIds.push(trim.id)
   const comparisonBars: TrimComparisonBar[] = compareIds
     .map((id) => TRIM_CATALOG.find((t) => t.id === id))

@@ -173,6 +173,18 @@
       cursor: pointer;
     }
     .wc-mini-btn:hover { background: #ebe4d5; border-color: #193c32; }
+    .btn-primary.is-disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .wc-wb-note {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #5c6e65;
+      overflow-wrap: anywhere;
+    }
     @media (max-width: 900px) {
       .wc-form, .wc-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -362,11 +374,12 @@
 
         <div class="wc-actions">
           <button type="button" id="wc-copy" class="wc-mini-btn">Copy Estimate Summary</button>
-          <a id="wc-link-wb" class="btn-primary" data-base="%BASE_URL%" href="%BASE_URL%?trim=trade&view=cover&paper=cream&pages=284#workbench">Preview Cover in Workbench →</a>
+          <a id="wc-link-wb" class="btn-primary" data-base="%BASE_URL%" href="%BASE_URL%?trim=trade&view=cover&paper=cream&pages=284#workbench">Preview 6×9″ Cover (284p) →</a>
           <a class="btn-secondary" href="%BASE_URL%spine-calculator/">Exact Spine Calculator</a>
           <a class="btn-secondary" href="%BASE_URL%margin-calculator/">Margin &amp; Gutter Calculator</a>
           <a class="btn-secondary" href="%BASE_URL%calculator/">Print Cost &amp; Royalty</a>
         </div>
+        <p id="wc-wb-note" class="wc-wb-note" hidden></p>
       </section>
 
       <section class="guide-section" aria-labelledby="ref-table">
