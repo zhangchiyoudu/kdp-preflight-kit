@@ -202,6 +202,12 @@ const guideLinks = [
     desc: 'Official KDP printing cost, 50% vs 60% royalty tiers, Expanded Distribution 40%, Regular vs Large trim pricing, and minimum list price across US/UK/EU/CA/AU/PL/SE/JP.',
     href: `${import.meta.env.BASE_URL}calculator/`,
   },
+  {
+    tag: 'Spine Calculator',
+    title: 'KDP Spine Width & Full-Wrap Cover Size Calculator (5 Paper Stocks)',
+    desc: 'Instant paperback spine width, full-wrap PDF dimensions, mm & 300 DPI canvas pixels for all 5 KDP paper factors and 16 US trims + custom sizes, with live blueprint.',
+    href: `${import.meta.env.BASE_URL}spine-calculator/`,
+  },
 ] as const
 
 function safeHttpsUrl(value: string | undefined) {

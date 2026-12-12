@@ -36,6 +36,7 @@ export default defineConfig({
         kdpColoringBookFormatting: fromRoot('./guides/kdp-coloring-book-formatting/index.html'),
         checklist: fromRoot('./checklist/index.html'),
         calculator: fromRoot('./calculator/index.html'),
+        spineCalculator: fromRoot('./spine-calculator/index.html'),
       },
     },
   },
