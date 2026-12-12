@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP RGB vs CMYK: Print Cover Color, Spot Colors &amp; Standard vs Premium Color | The Proof Desk</title>
+  <meta name="description" content="Does Amazon KDP print in RGB or CMYK? Official KDP rules on CMYK print covers, removing ICC profiles and Pantone spot colors, ebook RGB covers, and Standard Color (72p min) vs Premium Color (24p min)." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-rgb-vs-cmyk/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP RGB vs CMYK: Print Cover Rules &amp; Standard vs Premium Color" />
+  <meta property="og:description" content="Official KDP print color guidance: CMYK cover images, no spot colors, color profiles removed before publishing, and Standard vs Premium color paper, page limits, and US print cost." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-rgb-vs-cmyk/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="%BASE_URL%mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP RGB vs CMYK: Print Cover Color Rules & Standard vs Premium Color",
+        "description": "Official Amazon KDP print color rules covering CMYK cover images, Pantone spot colors, ICC color profiles, ebook cover RGB rules, and Standard vs Premium color printing options.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-rgb-vs-cmyk/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP RGB vs CMYK", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-rgb-vs-cmyk/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does KDP print in RGB or CMYK?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "For print covers, use CMYK. KDP's paperback cover help page says 'Images should be in CMYK color to ensure your cover looks good in print,' sized at 100%, flattened, and at least 300 DPI. KDP doesn't say an RGB cover will be rejected, but converting it yourself means you see the color shift before printing instead of after."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Should I embed a color profile or use Pantone spot colors?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. KDP says it doesn't recommend color profiles because they 'can produce unexpected results,' and they are automatically removed before publishing. Spot colors such as Pantone aren't compatible with KDP's print-on-demand process, so convert them to CMYK. Avoid mixing RGB, CMYK and grayscale in one file, which KDP says can cause color variance."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between KDP standard color and premium color?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Standard color is printed on lighter 50-61 lb paper with inkjet printers, needs at least 72 pages (up to 600), and suits text-heavy books with fewer images. Premium color uses 60-71 lb paper, starts at 24 pages, and is meant for image-heavy books like children's books and cookbooks. On Amazon.com, a 120-page regular-trim book costs 4.06 USD to print in standard color and 8.80 USD in premium. Standard color isn't available for hardcover or A4, and you can't change ink type after publishing."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do ebook covers and barcodes follow the same color rules?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. For Kindle ebook covers, KDP recommends RGB and converts CMYK files to RGB automatically. A barcode you add to a print cover must be 100% black, not RGB/CMYK color or registration black. KDP doesn't publish a total ink coverage limit or rich black formula."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="%BASE_URL%mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI</a>
+        <a href="%BASE_URL%guides/kdp-barcode-placement/">Barcode Area</a>
+        <a href="%BASE_URL%guides/kdp-low-content-books/">Low-Content</a>
+        <a class="nav-cta" href="%BASE_URL%?trim=trade&view=cover&paper=premium-color&pages=120#workbench">Preview Color Cover →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP RGB vs CMYK &amp; Color Ink Options</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">Amazon KDP Print Color &amp; Ink Reference</p>
+      <h1>KDP RGB vs CMYK: Print Cover Color Rules &amp; Standard vs Premium Color</h1>
+      <p class="lead">Bright neon blues and greens on an RGB screen often look muted in CMYK print. Amazon KDP’s paperback cover guidelines recommend <strong>CMYK cover images at 300 DPI</strong>, converting <strong>Pantone spot colors to CMYK</strong>, omitting embedded ICC profiles, and keeping one consistent color space per file.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="%BASE_URL%?trim=trade&view=cover&paper=premium-color&pages=120#workbench">Compare 120p Premium Color Cover →</a>
+        <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=cover&paper=standard-color&pages=120#workbench">Compare 120p Standard Color Cover</a>
+        <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=cover&paper=standard-color&pages=60#workbench">Test Standard Color 72p Min</a>
+      </div>
+      <p class="privacy-note">Source: Amazon KDP Help — <a href="https://kdp.amazon.com/en_US/help/topic/G201953020" target="_blank" rel="noreferrer">Create a Paperback Cover ↗</a>, <a href="https://kdp.amazon.com/en_US/help/topic/GX56BFPW4BKNPGFW" target="_blank" rel="noreferrer">Color Ink Options ↗</a>, <a href="https://kdp.amazon.com/en_US/help/topic/G202169030" target="_blank" rel="noreferrer">Format Images in Your Book ↗</a> &amp; <a href="https://kdp.amazon.com/en_US/help/topic/G6GTK3T3NUHKLEFX" target="_blank" rel="noreferrer">Kindle eBook Cover Guidelines ↗</a>. Note: The Proof Desk checks PDF dimensions, boxes, fonts, 300 PPI, and structure — it does <strong>not</strong> inspect RGB vs CMYK color spaces.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="guide-section" aria-labelledby="color-rules">
+        <h2 id="color-rules">1. Official KDP Color Rules: What Is Explicit vs. Not Published</h2>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>Official KDP Guidance</th>
+                <th>What to Do</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Paperback cover images</strong></td>
+                <td><em>“Images should be in CMYK color to ensure your cover looks good in print… sized at 100%, flattened to one layer, and placed at a minimum resolution of 300 DPI.”</em> (G201953020)</td>
+                <td>Convert cover art to CMYK before export so you inspect muted blues/greens yourself before ordering a proof. (KDP does not state that an RGB cover is automatically rejected.)</td>
+              </tr>
+              <tr>
+                <td><strong>ICC color profiles</strong></td>
+                <td><em>“We don’t recommend including color profiles in your file. Color profiles can produce unexpected results. They are automatically removed before publishing.”</em> (G201953020)</td>
+                <td>Do not rely on a specific embedded ICC profile (such as SWOP or FOGRA) — KDP strips profiles before printing.</td>
+              </tr>
+              <tr>
+                <td><strong>Spot colors (Pantone)</strong></td>
+                <td><em>“Spot colors… aren’t compatible with KDP’s print-on-demand model… We recommend converting spot colors to CMYK.”</em> (G201953020)</td>
+                <td>Convert all Pantone/spot swatches to CMYK process colors prior to PDF export.</td>
+              </tr>
+              <tr>
+                <td><strong>Multiple color spaces</strong></td>
+                <td><em>“We don’t recommend using multiple color spaces in a file because it can cause color variance and unexpected results.”</em> (G201953020)</td>
+                <td>Avoid mixing RGB, CMYK, and grayscale objects inside the same print cover PDF.</td>
+              </tr>
+              <tr>
+                <td><strong>Kindle eBook covers</strong></td>
+                <td><em>“RGB is recommended. CMYK files are accepted and converted to RGB automatically.”</em> (G6GTK3T3NUHKLEFX)</td>
+                <td>Keep eBook covers in RGB; use CMYK for paperback print covers.</td>
+              </tr>
+              <tr>
+                <td><strong>Barcodes &amp; special specs</strong></td>
+                <td>Barcodes must be <strong>100% black</strong> (not RGB/CMYK color or registration black). B&amp;W gray fills: minimum <strong>10%</strong>. Halftone/manga dots: 100% K, anti-alias off, ≥600 DPI. Max upload: <strong>650 MB</strong>.</td>
+                <td>Note: KDP Help does <strong>not</strong> publish an official total ink coverage limit (such as 240% or 300%) or a rich-black formula, and does not state a separate CMYK mandate for interior files.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="std-vs-prem">
+        <h2 id="std-vs-prem">2. Standard Color vs. Premium Color (Paper, Limits &amp; US Print Cost)</h2>
+        <p><strong>Critical lock-in rule:</strong> Once published, you cannot switch a book’s ink type between Standard Color, Premium Color, and Black &amp; White — always order a physical proof copy before launch.</p>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Standard Color Ink</th>
+                <th>Premium Color Ink</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Paper stock</strong></td>
+                <td>50–61 lb (74–90 GSM) white paper — lighter stock (same paper as B&amp;W paperbacks), printed via inkjet, matte finish</td>
+                <td>60–71 lb (88–105 GSM) white paper — heavier stock with richer color saturation</td>
+              </tr>
+              <tr>
+                <td><strong>Page count range (US)</strong></td>
+                <td><strong>72 – 600 pages</strong> (not available for A4 8.27″×11.69″ or Hardcover)</td>
+                <td><strong>24 – 828 pages</strong> (varies by trim; e.g. 24–590p for 8.5″×8.5″ &amp; 8.5″×11″; Hardcover 75–550p table / 76–550p calculator)</td>
+              </tr>
+              <tr>
+                <td><strong>Best suited for</strong></td>
+                <td>Higher page counts with fewer color images (guides, textbooks, light illustrations)</td>
+                <td>Image-heavy books: children’s picture books, cookbooks, photography (<a href="%BASE_URL%?trim=square&view=spread&pages=32&bleed=1#workbench">Preview 32p 8.5×8.5 →</a>)</td>
+              </tr>
+              <tr>
+                <td><strong>US print cost example (120p regular trim)</strong></td>
+                <td><strong>$4.06 USD</strong> ($1.00 + 120 × $0.0255) · Large trim: $5.824</td>
+                <td><strong>$8.80 USD</strong> ($1.00 + 120 × $0.065) · Large trim: $10.60</td>
+              </tr>
+              <tr>
+                <td><strong>Hardcover availability</strong></td>
+                <td>Not available for Case Laminate hardcover</td>
+                <td>Available (<a href="%BASE_URL%?trim=hc-6x9&binding=hardcover&paper=premium-color&pages=120#workbench">Preview 6×9 Hardcover →</a>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="app-workflow">
+        <h2 id="app-workflow">3. Practical Export Notes (Canva, Word &amp; InDesign)</h2>
+        <ul>
+          <li><strong>Canva:</strong> Standard PDF exports default to RGB; exporting <em>PDF Print → CMYK</em> typically requires a paid Canva plan (check your current Canva interface). Bright RGB blues and greens shift darker in CMYK, so inspect a CMYK proof or order a KDP proof copy. For barcodes, let KDP place one free rather than building a rich-black barcode in Canva.</li>
+          <li><strong>Microsoft Word:</strong> Word outputs RGB rather than CMYK. Always turn on KDP’s official setting <strong>File → Options → Advanced → “Do not compress images in file”</strong> before inserting 300 DPI images, keep B&amp;W gray shading ≥ 10%, and keep table borders ≥ 0.75 pt.</li>
+          <li><strong>Adobe InDesign (General Print Workflow):</strong> Open <strong>Window → Output → Separations Preview</strong> to verify zero spot plates remain (use Ink Manager → <em>All Spots to Process</em>), and export via <strong>PDF/X-1a</strong> to convert colors to CMYK and flatten transparencies cleanly.</li>
+        </ul>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">4. Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Does KDP print in RGB or CMYK?</summary>
+            <p>For print covers, use CMYK. KDP’s paperback cover help page says “Images should be in CMYK color to ensure your cover looks good in print,” sized at 100%, flattened, and at least 300 DPI. KDP doesn’t say an RGB cover will be rejected, but converting it yourself lets you inspect color shift before printing.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Should I embed a color profile or use Pantone spot colors?</summary>
+            <p>No. KDP doesn’t recommend embedded color profiles (they are automatically removed before publishing) and Pantone spot colors are not compatible with KDP’s print-on-demand process — convert spot colors to CMYK and avoid mixing color spaces in one file.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What is the difference between KDP standard color and premium color?</summary>
+            <p>Standard color uses lighter 50–61 lb inkjet paper, requires 72–600 pages, is unavailable for hardcover or A4, and costs $4.06 USD for a 120-page regular-trim US paperback. Premium color uses 60–71 lb paper, starts at 24 pages, suits picture books and cookbooks, and costs $8.80 USD for the same 120-page book. Ink type cannot be changed after publishing.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Do ebook covers and barcodes follow the same color rules?</summary>
+            <p>No. For Kindle eBook covers, KDP recommends RGB (and auto-converts CMYK to RGB). Print-cover barcodes must be 100% black on solid white (never RGB/CMYK rich black or registration black). KDP does not publish an official total ink coverage limit or rich black recipe.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Tools &amp; Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%?trim=trade&view=cover&paper=premium-color&pages=120#workbench">
+            <span>Free Local Tool</span>
+            <strong>Compare Standard vs. Premium Color Spine Width &amp; Check 300 DPI</strong>
+            <p>Toggle Standard Color vs. Premium Color paper presets to compare spine thickness, check 72-page Standard Color minimums, and audit embedded image PPI locally in your browser.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-300-dpi/">
+            <span>Image Resolution</span>
+            <strong>KDP 300 DPI Resolution &amp; Pixel Chart</strong>
+            <p>Effective PPI at printed size and why 200–299 DPI exports look soft.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-barcode-placement/">
+            <span>Barcode Rules</span>
+            <strong>KDP Barcode Size &amp; 100% Black Rules</strong>
+            <p>2″ × 1.2″ size, 0.25″ clearance, 100% black on solid white, RTL &amp; hardcover rules.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-page-count-requirements/">
+            <span>Page Limits</span>
+            <strong>KDP Page Count Requirements</strong>
+            <p>Standard color 72–600p vs. Premium color and B&amp;W limits across every US trim.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-low-content-books/">
+            <span>Low-Content</span>
+            <strong>KDP Low-Content Books Guide</strong>
+            <p>ISBN rules, Low-content category checkbox, 0.75 pt line weight, and 10% min gray.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP</a>
+      <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+      <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+      <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI</a>
+      <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks</a>
+      <a href="%BASE_URL%guides/kdp-embed-fonts/">Embed Fonts</a>
+      <a href="%BASE_URL%guides/kdp-flatten-pdf-transparency/">Flatten Transparency</a>
+      <a href="%BASE_URL%guides/kdp-gutter-margins/">Gutter Margins</a>
+      <a href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">Spine Text (79p)</a>
+      <a href="%BASE_URL%guides/kdp-page-count-requirements/">Page Counts</a>
+      <a href="%BASE_URL%guides/kdp-barcode-placement/">Barcode Area</a>
+      <a href="%BASE_URL%guides/kdp-rgb-vs-cmyk/">RGB vs CMYK</a>
+      <a href="%BASE_URL%guides/kdp-low-content-books/">Low-Content</a>
+    </div>
+  </footer>
+</body>
+</html>

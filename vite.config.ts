@@ -27,6 +27,8 @@ export default defineConfig({
         kdpSpineTextMinimumPages: fromRoot('./guides/kdp-spine-text-minimum-pages/index.html'),
         kdpPageCountRequirements: fromRoot('./guides/kdp-page-count-requirements/index.html'),
         kdpBarcodePlacement: fromRoot('./guides/kdp-barcode-placement/index.html'),
+        kdpRgbVsCmyk: fromRoot('./guides/kdp-rgb-vs-cmyk/index.html'),
+        kdpLowContentBooks: fromRoot('./guides/kdp-low-content-books/index.html'),
       },
     },
   },

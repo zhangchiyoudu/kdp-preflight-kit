@@ -148,6 +148,18 @@ const guideLinks = [
     desc: 'Official 2″ × 1.2″ suggested barcode specs (min 1.4″ × 0.8″), ≥0.25″ clearance, 100% black on white, RTL lower-left, and hardcover 0.76″ bottom margin.',
     href: `${import.meta.env.BASE_URL}guides/kdp-barcode-placement/`,
   },
+  {
+    tag: 'RGB vs CMYK',
+    title: 'KDP RGB vs CMYK: Print Cover Color & Standard vs Premium Color',
+    desc: 'CMYK cover guidelines, why KDP strips ICC profiles & bans Pantone spot colors, ebook RGB covers, and Standard (72p min) vs Premium color paper & US cost.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-rgb-vs-cmyk/`,
+  },
+  {
+    tag: 'Low-Content',
+    title: 'KDP Low-Content Books: ISBN, Category Box, Barcode & Line Rules',
+    desc: 'Journals, planners & notebooks: optional ISBN (no free KDP ISBN), mandatory Low-content box, 2″ × 1.2″ lower-right barcode, 0.75 pt line weight & 10% gray.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-low-content-books/`,
+  },
 ] as const
 
 function Arrow({ down = false }: { down?: boolean }) {
