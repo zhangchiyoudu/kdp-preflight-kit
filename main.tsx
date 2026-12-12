@@ -185,6 +185,12 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}guides/kdp-trim-sizes-chart/`,
   },
   {
+    tag: 'Coloring Books',
+    title: 'KDP Coloring Book Formatting: Blank Backs, Low-Content Box & 590p Limit',
+    desc: 'Official rules for 8.5×11 & 8.5×8.5 coloring books: Not Generally Low-Content, Expanded Distribution exclusion, alternating blank backs vs 4/10 rule, 300 DPI & 0.75 pt lines.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-coloring-book-formatting/`,
+  },
+  {
     tag: '15-Point Checklist',
     title: 'KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page Sheet)',
     desc: 'Interactive and 1-page printable A4/Letter paperback preflight checklist covering bleed, gutters, 300 DPI, 5 paper spine multipliers, barcode, and Previewer.',
