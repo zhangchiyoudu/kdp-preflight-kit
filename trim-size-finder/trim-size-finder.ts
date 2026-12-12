@@ -72,7 +72,13 @@ function matchesPages(ev: EvaluatedTrim, binding: TrimBindingFilter, pages: numb
   return okPb || okHc
 }
 
-function renderCard(ev: EvaluatedTrim, binding: TrimBindingFilter, bleed: boolean, targetPages: number | null) {
+function renderCard(
+  ev: EvaluatedTrim,
+  binding: TrimBindingFilter,
+  paperId: SpinePaperId,
+  bleed: boolean,
+  targetPages: number | null,
+) {
   const { item } = ev
   const card = node('article', 'tf-card')
 
@@ -146,15 +152,39 @@ function renderCard(ev: EvaluatedTrim, binding: TrimBindingFilter, bleed: boolea
   })
   actions.appendChild(copyBtn)
 
-  const pageParam = targetPages ?? (binding === 'hardcover' ? 120 : 100)
-  if (binding !== 'hardcover' && item.pbWbTrim) {
+  const pbWbAllowed =
+    binding !== 'hardcover' &&
+    Boolean(item.pbWbTrim) &&
+    Boolean(ev.pbLimits) &&
+    paperId !== 'groundwood' &&
+    (targetPages === null || (targetPages >= ev.pbLimits!.min && targetPages <= ev.pbLimits!.max))
+
+  const hcWbAllowed =
+    binding !== 'paperback' &&
+    Boolean(item.hcWbTrim) &&
+    Boolean(ev.hcLimits) &&
+    (targetPages === null || (targetPages >= 76 && targetPages <= 550))
+
+  if (pbWbAllowed) {
+    const pbPages = targetPages ?? (paperId === 'standard-color' ? 100 : 100)
     const a = node('a', 'tf-wb-link', 'Open PB in Workbench →')
-    a.href = `${BASE}?trim=${item.pbWbTrim}&view=right&bleed=${bleed ? '1' : '0'}&pages=${Math.max(24, Math.min(ev.pbLimits?.max ?? 828, pageParam))}#workbench`
+    a.href = `${BASE}?trim=${item.pbWbTrim}&view=right&bleed=${bleed ? '1' : '0'}&paper=${paperId}&pages=${pbPages}#workbench`
     actions.appendChild(a)
-  } else if (item.hcWbTrim) {
+  }
+  if (hcWbAllowed) {
+    const hcPages = targetPages ?? 120
     const a = node('a', 'tf-wb-link', 'Open HC in Workbench →')
-    a.href = `${BASE}?binding=hardcover&trim=${item.hcWbTrim}&pages=${Math.max(76, Math.min(550, pageParam))}#workbench`
+    a.href = `${BASE}?binding=hardcover&trim=${item.hcWbTrim}&paper=${paperId}&pages=${hcPages}#workbench`
     actions.appendChild(a)
+  }
+  if (!pbWbAllowed && !hcWbAllowed) {
+    actions.appendChild(
+      node(
+        'span',
+        'tf-wb-note',
+        'No Workbench preset for this trim/paper/page combo — use copy px & calculators',
+      ),
+    )
   }
 
   const mcLink = node('a', 'tf-sec-link', 'Margins')
@@ -215,7 +245,7 @@ function render() {
   }
 
   for (const ev of matches) {
-    gridEl.appendChild(renderCard(ev, binding, bleed, parsedPages.value))
+    gridEl.appendChild(renderCard(ev, binding, paperId, bleed, parsedPages.value))
   }
 }
 
