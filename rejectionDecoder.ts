@@ -358,20 +358,24 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
     })
   }
 
-  // Split into sentence/line clauses so cover-size vs interior-size mismatches are not cross-triggered.
+  // Split into sentence/line clauses so cover-size vs interior-size mismatches are not cross-triggered
+  // and affirmative statements ("The cover/interior page size is correct.") never false-positive.
   const clauses = text
     .split(/[\n\r]+|(?<=[.!?])\s+/)
     .map(s => s.trim())
     .filter(Boolean)
   const coverClauseRe = /\b(?:cover|full[\s-]?wrap|wrap\s+width|hardcover\s+cover|paperback\s+cover)\b/i
-  const interiorSizeCueRe = /(page\s+size|trim\s+size|interior\s+(?:size|dimensions?)|expected[\s\S]{0,60}submitted|submitted[\s\S]{0,60}expected|wrong\s+size|size\s+mismatch)/i
-  const coverSizeMismatchRe = /(cover\s+(?:size|dimensions?|width|height)|full[\s-]?wrap\s+(?:size|dimensions?)|wrap\s+(?:size|width|dimensions?)|dimension(?:s)?\s+(?:do\s+not|does\s+not|doesn'?t)\s+match|size\s+(?:do\s+not|does\s+not|doesn'?t)\s+match|discrepanc|expected[\s\S]{0,60}submitted|submitted[\s\S]{0,60}expected|wrong\s+size|size\s+mismatch|single[\s-]?page\s+(?:cover|wrap)|multi[\s-]?page\s+cover|too\s+(?:small|large|wide|narrow|short|tall)|resize\s+(?:your\s+)?cover)/i
+  const nonPageSizeSubjectRe = /\b(?:font|text|type|barcode|image|logo|margin)\s+size\b/i
+  const interiorSizeSubjectRe =
+    /(?:\bpage\s+size\b|\btrim\s+size\b|\binterior\s+(?:size|dimensions?)\b|\bmanuscript\s+(?:size|dimensions?)\b|\bdocument\s+(?:size|dimensions?)\b|\bpdf\s+(?:size|dimensions?)\b|expected[\s\S]{0,60}submitted|submitted[\s\S]{0,60}expected)/i
+  const sizeMismatchEvidenceRe =
+    /(?:expected[\s\S]{0,60}submitted|submitted[\s\S]{0,60}expected|wrong\s+size|size\s+mismatch|\bmismatch(?:ed|es)?\b|discrepanc|(?:do|does|did)\s+not\s+match|(?:doesn'?t|don'?t|didn'?t)\s+match|\bnot\s+correct\b|\bincorrect\b|\binvalid\b|too\s+(?:small|large|wide|narrow|short|tall)|resize\s+(?:your\s+)?(?:cover|manuscript|interior|file|pdf|pages?)|single[\s-]?page\s+(?:cover|wrap)|multi[\s-]?page\s+cover|exceeds?\s+(?:the\s+)?(?:trim|page|cover|max)|smaller\s+than|larger\s+than|differ(?:s|ent)?\s+from|(?:must|should)\s+be\s+\d)/i
 
-  // 6. Page size ≠ trim size (interior PDF only; do not fire on pure cover-size clauses)
+  // 6. Page size ≠ trim size (interior PDF only; requires explicit page/trim subject + mismatch evidence)
   const hasInteriorSizeMismatch = clauses.some((c) => {
-    if (!interiorSizeCueRe.test(c)) return false
+    if (!sizeMismatchEvidenceRe.test(c) || nonPageSizeSubjectRe.test(c)) return false
     if (coverClauseRe.test(c) && !/(page\s+size|interior|manuscript)/i.test(c)) return false
-    return true
+    return interiorSizeSubjectRe.test(c)
   })
   if (hasInteriorSizeMismatch) {
     add({
@@ -387,8 +391,10 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
     })
   }
 
-  // 7. Cover size / dimensions mismatch (requires explicit size/dimension mismatch evidence in a cover clause)
-  const hasCoverSizeMismatch = clauses.some((c) => coverClauseRe.test(c) && coverSizeMismatchRe.test(c))
+  // 7. Cover size / dimensions mismatch (requires cover subject + explicit mismatch evidence, excluding font/barcode size)
+  const hasCoverSizeMismatch = clauses.some(
+    (c) => coverClauseRe.test(c) && sizeMismatchEvidenceRe.test(c) && !nonPageSizeSubjectRe.test(c),
+  )
   if (hasCoverSizeMismatch) {
     add({
       id: 'cover-size-mismatch',
