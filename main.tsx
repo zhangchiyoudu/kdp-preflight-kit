@@ -184,6 +184,12 @@ const guideLinks = [
     desc: 'Complete Amazon.com trim size chart with bleed page sizes, Regular vs. Large trim cost rules (>6.12″ W or >9″ H), custom bounds, and Expanded Distribution.',
     href: `${import.meta.env.BASE_URL}guides/kdp-trim-sizes-chart/`,
   },
+  {
+    tag: '15-Point Checklist',
+    title: 'KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page Sheet)',
+    desc: 'Interactive and 1-page printable A4/Letter paperback preflight checklist covering bleed, gutters, 300 DPI, 5 paper spine multipliers, barcode, and Previewer.',
+    href: `${import.meta.env.BASE_URL}checklist/`,
+  },
 ] as const
 
 function safeHttpsUrl(value: string | undefined) {

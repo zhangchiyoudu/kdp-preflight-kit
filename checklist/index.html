@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page A4 / Letter) | The Proof Desk</title>
+  <meta name="description" content="Free 1-page printable Amazon KDP paperback pre-publish 15-point checklist: bleed, gutter margins, 300 DPI, embedded fonts, spine width multipliers for all 5 papers, barcode safe zone, 3 categories / 7 keywords, and Print Previewer review." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/checklist/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP Pre-Publish 15-Point Final Checklist (Free Printable 1-Page Sheet)" />
+  <meta property="og:description" content="Tick every box before clicking Publish on KDP: Interior PDF, Full-Wrap Cover, Metadata &amp; Categories, and Print Previewer checks in one clean printable A4/Letter sheet." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/checklist/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .ck-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 14px 0 18px;
+      padding: 12px 16px;
+      background: #fff;
+      border: 1px solid #dcd5c5;
+      border-radius: 12px;
+    }
+    .ck-progress {
+      font: 700 14px/1.3 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #193c32;
+    }
+    .ck-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ck-btn {
+      appearance: none;
+      border: 1px solid #193c32;
+      background: #193c32;
+      color: #faf8f1;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .ck-btn-sec {
+      background: #fff;
+      color: #193c32;
+    }
+    .ck-sheet {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 26px 30px;
+    }
+    .ck-sheet-head {
+      border-bottom: 2px solid #193c32;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .ck-sheet-head h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 28px);
+      line-height: 1.2;
+      color: #193c32;
+    }
+    .ck-sheet-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: #495d54;
+    }
+    .ck-group { margin: 14px 0; }
+    .ck-group h2 {
+      margin: 0 0 8px;
+      padding: 4px 10px;
+      background: #f1efe6;
+      border-left: 4px solid #193c32;
+      font-size: 14.5px;
+      letter-spacing: 0.02em;
+      color: #193c32;
+    }
+    .ck-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 7px;
+    }
+    .ck-item label {
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 9px;
+      align-items: start;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #1f2b26;
+      cursor: pointer;
+    }
+    .ck-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+      accent-color: #193c32;
+      cursor: pointer;
+    }
+    .ck-item.is-done label {
+      color: #6b7b73;
+      text-decoration: line-through;
+    }
+    .ck-signoff {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed #b9b09d;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      font: 600 12.5px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      color: #364b42;
+    }
+    .ck-foot-note {
+      margin: 10px 0 0;
+      font-size: 11.5px;
+      color: #5c6e65;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm 11mm; }
+      body { background: #fff !important; color: #111 !important; margin: 0; }
+      .masthead, .breadcrumb, .ck-toolbar, .colophon, .screen-only { display: none !important; }
+      main, .shell { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .ck-sheet {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .ck-sheet-head { padding-bottom: 6px; margin-bottom: 8px; }
+      .ck-sheet-head h1 { font-size: 17pt !important; margin-bottom: 3px; }
+      .ck-sheet-sub { font-size: 8.5pt !important; }
+      .ck-group { margin: 7px 0; break-inside: avoid; }
+      .ck-group h2 { font-size: 9.5pt !important; padding: 2px 7px; margin-bottom: 4px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .ck-list { gap: 3.5px; }
+      .ck-item label { font-size: 8.4pt !important; line-height: 1.32 !important; gap: 6px; grid-template-columns: 14px 1fr; }
+      .ck-item input[type="checkbox"] { width: 11px; height: 11px; margin-top: 1.5px; }
+      .ck-item.is-done label { color: #111 !important; text-decoration: none !important; }
+      .ck-signoff { margin-top: 8px; padding-top: 7px; font-size: 8.2pt !important; gap: 6px 14px; }
+      .ck-foot-note { margin-top: 5px; font-size: 7.5pt !important; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page Sheet)",
+        "description": "Free browser-side and 1-page printable Amazon KDP paperback pre-publish checklist covering interior PDF, full-wrap cover, metadata/categories, and Print Previewer verification.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/checklist/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP 15-Point Checklist", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/checklist/" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Checklist navigation">
+        <a href="%BASE_URL%">Workbench</a>
+        <a href="%BASE_URL%guides/kdp-print-previewer-errors/">Previewer Errors</a>
+        <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">Trim Chart</a>
+        <a href="%BASE_URL%guides/kdp-6x9-trim-size/">6×9 Setup</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check PDF Locally →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <span>KDP Pre-Publish 15-Point Checklist</span>
+      </div>
+
+      <div class="ck-toolbar">
+        <span class="ck-progress" id="ck-progress">Completed: 0 / 15</span>
+        <div class="ck-actions">
+          <button type="button" class="ck-btn" id="ck-print">Print / Save 1-Page PDF</button>
+          <button type="button" class="ck-btn ck-btn-sec" id="ck-reset">Reset ticks</button>
+          <a class="ck-btn ck-btn-sec" href="%BASE_URL%#workbench" style="text-decoration:none;">Open PDF Checker →</a>
+        </div>
+      </div>
+
+      <article class="ck-sheet">
+        <header class="ck-sheet-head">
+          <h1>KDP Pre-Publish 15-Point Final Checklist</h1>
+          <p class="ck-sheet-sub">Written for Amazon KDP paperbacks (hardcover covers require a separate 15 mm wrap + 10 mm hinge template). Tick every box before clicking Publish. Figures follow published KDP Help guidelines (en_US).</p>
+        </header>
+
+        <section class="ck-group">
+          <h2>A. Interior PDF</h2>
+          <ul class="ck-list">
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-1" /><span><strong>1. Page size &amp; bleed:</strong> Page size equals trim size. With bleed, add 0.125″ to width (outer edge only) and 0.25″ to height (top + bottom) — e.g., 6″ × 9″ becomes 6.125″ × 9.25″ — and extend full-bleed art 0.125″ past the trim line.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-2" /><span><strong>2. Outside &amp; inside (gutter) margins:</strong> Top, bottom, and outside margins are at least 0.25″ (no bleed) or 0.375″ (with bleed). Inside gutter grows with page count: 0.375″ (24–150p), 0.5″ (151–300p), 0.625″ (301–500p), 0.75″ (501–700p), 0.875″ (701–828p).</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-3" /><span><strong>3. Image resolution &amp; fonts:</strong> Every image is at least 300 DPI at printed size, and every font is embedded in the exported PDF (KDP prefers fully embedded fonts).</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-4" /><span><strong>4. Clean file structure:</strong> Transparencies and layers are flattened in the native app. No crop/trim marks, bookmarks, comments, annotations, placeholder text, or invisible objects; unlocked/unencrypted, 650 MB or less, no emoji in file name.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-5" /><span><strong>5. Text legibility, blank pages &amp; page minimum:</strong> All text is at least 7 pt. No more than 4 consecutive blank pages at the start/middle, and no more than 10 at the end. Minimum 24 pages (72 pages for Standard Color).</span></label></li>
+          </ul>
+        </section>
+
+        <section class="ck-group">
+          <h2>B. Full-Wrap Cover</h2>
+          <ul class="ck-list">
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-6" /><span><strong>6. Single full-wrap PDF:</strong> One-page PDF combining back cover + spine + front cover (width = bleed + back + spine + front + bleed), with 0.125″ outer bleed and full background artwork extending into the bleed.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-7" /><span><strong>7. Spine width by final even printed pages &amp; paper:</strong> Recalculate after locking page count (odd counts round up to even): B&amp;W white / Standard Color × 0.002252″, cream × 0.0025″, groundwood × 0.00235″, Premium Color × 0.002347″. Confirm against KDP’s official Cover Calculator.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-8" /><span><strong>8. Spine text threshold &amp; safe margin:</strong> Only include spine text on books with more than 79 pages (80+ printed pages is safe under all KDP wording), with at least 0.0625″ clear space on each side of the spine text.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-9" /><span><strong>9. Barcode zone &amp; cover legibility:</strong> Keep KDP’s barcode zone empty per your reading direction and official cover template (lower-right for LTR; lower-left on back cover for RTL). Self-supplied barcodes: 100% black on solid white, suggested 2″ × 1.2″ (min 1.4″ × 0.8″), ≥ 0.25″ from spine and trim. Cover art ≥ 300 DPI, text ≥ 7 pt.</span></label></li>
+          </ul>
+        </section>
+
+        <section class="ck-group">
+          <h2>C. Metadata &amp; Categories</h2>
+          <ul class="ck-list">
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-10" /><span><strong>10. Exact metadata match:</strong> Title, subtitle, author name, edition, and ISBN on the cover and interior match your KDP Title Setup fields character for character.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-11" /><span><strong>11. Low-content checkbox:</strong> Publishing a notebook, journal, planner, or log book? Tick the Low-content box under Categories (or KDP will reject it). Not low-content? Leave it unticked.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-12" /><span><strong>12. Categories &amp; keywords:</strong> Select up to 3 accurate categories and up to 7 relevant keyword phrases; avoid keyword stuffing in title/subtitle fields.</span></label></li>
+          </ul>
+        </section>
+
+        <section class="ck-group">
+          <h2>D. Print Previewer &amp; Proof Copy</h2>
+          <ul class="ck-list">
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-13" /><span><strong>13. Errors vs. warnings:</strong> Launch KDP Print Previewer. Fix every blocking error in your native file and upload a fresh PDF; inspect every warning on its flagged page before submitting.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-14" /><span><strong>14. Full visual page-through:</strong> Inspect every spread and the full cover in Previewer — bleed edges, inside gutter, spine fold, barcode box, blank pages, and any text Previewer auto-scaled or reflowed.</span></label></li>
+            <li class="ck-item"><label><input type="checkbox" data-id="ck-15" /><span><strong>15. Optional proof copy &amp; manual review:</strong> Ordering a physical proof copy (“Not for Resale”) is optional before publishing, but recommended for picture/color books. After you submit, KDP also runs a manual review and emails links if fixes are required.</span></label></li>
+          </ul>
+        </section>
+
+        <div class="ck-signoff">
+          <span>Book: ______________________</span>
+          <span>Pages: _______</span>
+          <span>Trim: _________</span>
+          <span>Date: ___________</span>
+        </div>
+        <p class="ck-foot-note">Independent checklist by The Proof Desk · Not affiliated with Amazon KDP · Tip: turn off browser “Headers and footers” when saving as PDF.</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/kdp-print-previewer-errors/">Previewer Errors</a>
+      <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">Trim Sizes Chart</a>
+      <a href="%BASE_URL%guides/kdp-6x9-trim-size/">6×9 Trim Size</a>
+      <a href="%BASE_URL%guides/kdp-paperback-vs-hardcover/">Paperback vs Hardcover</a>
+      <a href="%BASE_URL%guides/kdp-barcode-placement/">Barcode Area</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var KEY = 'proofdesk_kdp_checklist_v1';
+      var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"][data-id]'));
+      var prog = document.getElementById('ck-progress');
+      function load() {
+        try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function save(state) {
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      function sync() {
+        var done = 0;
+        boxes.forEach(function (b) {
+          var li = b.closest('.ck-item');
+          if (b.checked) done += 1;
+          if (li) li.classList.toggle('is-done', b.checked);
+        });
+        if (prog) prog.textContent = 'Completed: ' + done + ' / ' + boxes.length;
+      }
+      var state = load();
+      boxes.forEach(function (b) {
+        b.checked = state[b.dataset.id] === true;
+        b.addEventListener('change', function () {
+          var next = load();
+          if (b.checked) next[b.dataset.id] = true;
+          else delete next[b.dataset.id];
+          save(next);
+          sync();
+        });
+      });
+      sync();
+      var printBtn = document.getElementById('ck-print');
+      if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+      var resetBtn = document.getElementById('ck-reset');
+      if (resetBtn) resetBtn.addEventListener('click', function () {
+        save({});
+        boxes.forEach(function (b) { b.checked = false; });
+        sync();
+      });
+    })();
+  </script>
+</body>
+</html>

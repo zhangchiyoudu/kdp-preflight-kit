@@ -33,6 +33,7 @@ export default defineConfig({
         kdp6x9TrimSize: fromRoot('./guides/kdp-6x9-trim-size/index.html'),
         kdpPrintPreviewerErrors: fromRoot('./guides/kdp-print-previewer-errors/index.html'),
         kdpTrimSizesChart: fromRoot('./guides/kdp-trim-sizes-chart/index.html'),
+        checklist: fromRoot('./checklist/index.html'),
       },
     },
   },

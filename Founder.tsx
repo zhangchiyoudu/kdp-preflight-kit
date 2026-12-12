@@ -27,14 +27,40 @@ export type WaitlistRequest = { feature: FounderFeature; token: number }
 type Counts = { opens: number; submissions: number }
 type Entry = { email: string; plan: string; feature: FounderFeature; source?: string; challenge?: string }
 
-function referrerSourceHost(): string {
+function referrerSourceLabel(): string {
   try {
     const ref = (document.referrer ?? '').trim()
     if (!ref) return 'direct'
-    const host = new URL(ref).hostname.toLowerCase().slice(0, 80)
-    return host || 'direct'
+    const host = new URL(ref).hostname.toLowerCase().replace(/^www\./, '')
+    if (!host || /^[\d.:[\]]+$/.test(host)) return 'other'
+    if (host === 'news.ycombinator.com') return 'hackernews'
+    if (host === 'producthunt.com' || host.endsWith('.producthunt.com')) return 'producthunt'
+    if (host === 'indiehackers.com' || host.endsWith('.indiehackers.com')) return 'indiehackers'
+    if (host === 'pinterest.com' || /^([a-z0-9-]+\.)*pinterest\.[a-z.]+$/.test(host)) return 'pinterest'
+    if (host === 'reddit.com' || host.endsWith('.reddit.com')) return 'reddit'
+    if (host === 'github.com' || host.endsWith('.github.com')) return 'github'
+    if (host === 'kdpcommunity.com' || host.endsWith('.kdpcommunity.com')) return 'kdpcommunity'
+    if (host === 'kboards.com' || host.endsWith('.kboards.com')) return 'kboards'
+    if (host === 'quora.com' || host.endsWith('.quora.com')) return 'quora'
+    if (
+      host === 'bing.com' ||
+      host === 'duckduckgo.com' ||
+      host === 'search.brave.com' ||
+      host === 'ecosia.org' ||
+      /^([a-z0-9-]+\.)*google\.[a-z.]+$/.test(host)
+    ) return 'search'
+    if (
+      host === 'alternativeto.net' ||
+      host === 'launchfree.io' ||
+      host === 'selfpublishingdirectory.com' ||
+      host === 'author.directory' ||
+      host === 'tinylaunch.com' ||
+      host === 'smollaunch.com'
+    ) return 'directory'
+    if (host === 'zhangchiyoudu.github.io') return 'self'
+    return 'other'
   } catch {
-    return 'direct'
+    return 'other'
   }
 }
 
@@ -119,7 +145,7 @@ function PassDialog({ feature, close, onSubmit }: { feature: FounderFeature; clo
       email: String(fields.get('email')).trim(),
       plan: String(fields.get('plan') || plan),
       feature,
-      source: referrerSourceHost(),
+      source: referrerSourceLabel(),
       ...(challenge ? { challenge } : {}),
     }
     setError('')
@@ -208,7 +234,7 @@ function PassDialog({ feature, close, onSubmit }: { feature: FounderFeature; clo
           <label className="pass-field">Biggest challenge (optional)
             <select name="challenge" defaultValue=""><option value="">Choose a challenge</option><option value="bleed-margins">Bleed and margins</option><option value="300-dpi">Upscaling to 300 DPI</option><option value="character-consistency">Character consistency</option></select>
           </label>
-          <p className="pass-note">{localMode ? 'Local preview. Your answers stay in this browser.' : tallyFormId ? 'Continue to share these answers with Tally. Joining is free.' : 'Planned price: $19 per book. No payment today — joining is free and we only send your email and form answers.'}</p>
+          <p className="pass-note">{localMode ? 'Local preview. Your answers stay in this browser.' : tallyFormId ? 'Continue to share these answers with Tally. Joining is free.' : 'Planned price: $19 per book. No payment today — joining is free. We send your email, form answers, and a referral label to process signups and measure which channels work.'}</p>
           {error && <p className="pass-error" role="alert">{error}</p>}
           <button className="pass-primary" type="submit" disabled={busy}>{busy ? 'Sending…' : localMode ? 'Test signup locally' : tallyFormId ? 'Continue to Tally' : submitLabel} <span aria-hidden="true">→</span></button>
         </form>
