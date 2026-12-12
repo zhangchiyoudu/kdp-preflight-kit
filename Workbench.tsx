@@ -3043,7 +3043,7 @@ export default function Workbench({
           type="button"
           className="wb-decoder-toggle"
           aria-expanded={decoderOpen}
-          aria-controls="wb-decoder-body"
+          aria-controls={decoderOpen ? 'wb-decoder-body' : undefined}
           onClick={() => setDecoderOpen(v => !v)}
         >
           {decoderOpen ? 'Hide decoder' : 'Decode rejection email'}

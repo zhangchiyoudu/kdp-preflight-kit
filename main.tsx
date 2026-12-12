@@ -253,7 +253,7 @@ function PrintNotes({ onPickPreset }: { onPickPreset: (trimId: Trim['id'], view:
         ))}
       </div>
     </div>
-    <div id="rejection-decoder" className="decoder" aria-labelledby="decoder-title">
+    <div id="rejection-reference" className="decoder" aria-labelledby="decoder-title">
       <div className="decoder-head">
         <h3 id="decoder-title">Amazon KDP rejection email decoder</h3>
         <p>Stuck in KDP’s automated or live-review rejection loop? Match the exact issue below to see the real cause and fix.</p>
