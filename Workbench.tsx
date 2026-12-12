@@ -32,6 +32,7 @@ import { buildPdfPreflightCsv, buildPdfPreflightTxt, canvasToDpiPngBlob, render3
 import type { FounderFeature } from './Founder'
 import type { FixRecipe, FixRecipeId } from './fixRecipes'
 import type { DecodedPreset, RejectionDecodeResult } from './rejectionDecoder'
+import type { FlaggedPageSnapshot, HtmlReportSnapshot, LayerRunState } from './htmlReportExporter'
 import sampleUrl from './sample.svg'
 import './workbench.css'
 
@@ -673,6 +674,10 @@ export default function Workbench({
   const [decoderResult, setDecoderResult] = useState<RejectionDecodeResult | null>(null)
   const [decoderLoading, setDecoderLoading] = useState(false)
   const [decoderStatus, setDecoderStatus] = useState('')
+  const decoderVersionRef = useRef(0)
+  const [htmlReportReady, setHtmlReportReady] = useState(false)
+  const htmlExporterRef = useRef<typeof import('./htmlReportExporter') | null>(null)
+  const exportSessionRef = useRef(0)
   const [boxReport, setBoxReport] = useState<DeepBoxReport | null>(null)
   const [boxProgress, setBoxProgress] = useState<{ done: number; total: number; cancelling?: boolean } | null>(null)
   const [boxError, setBoxError] = useState('')
@@ -1131,6 +1136,18 @@ export default function Workbench({
   }, [unifiedIssuePageCount, flaggedOnly])
 
   useEffect(() => {
+    if (!pdfBook || htmlExporterRef.current) return
+    let cancelled = false
+    void import('./htmlReportExporter').then(mod => {
+      htmlExporterRef.current = mod
+      if (!cancelled) setHtmlReportReady(true)
+    }).catch(() => {
+      // Offline or transient failure: click handler will retry dynamically
+    })
+    return () => { cancelled = true }
+  }, [pdfBook])
+
+  useEffect(() => {
     if (!matchedRecipeKey) {
       setFixRecipes([])
       return
@@ -1179,6 +1196,7 @@ export default function Workbench({
     if (raw.length === 0) return
 
     sampleSessionRef.current += 1
+    exportSessionRef.current += 1
     setSamplePdfActive(false)
     setSamplePdfLoading(false)
 
@@ -1291,6 +1309,7 @@ export default function Workbench({
 
   async function trySamplePdf() {
     const session = ++sampleSessionRef.current
+    exportSessionRef.current += 1
     scanAbortRef.current?.abort()
     boxAbortRef.current?.abort()
     deepAbortRef.current?.abort()
@@ -1431,6 +1450,8 @@ export default function Workbench({
 
   function loadSample() {
     sampleSessionRef.current += 1
+    exportSessionRef.current += 1
+    decoderVersionRef.current += 1
     setSamplePdfActive(false)
     setSamplePdfLoading(false)
     setPending(false)
@@ -1477,6 +1498,7 @@ export default function Workbench({
 
   async function runRejectionDecode(inputText?: string) {
     const raw = inputText ?? decoderText
+    const version = ++decoderVersionRef.current
     if (!raw.trim()) {
       setDecoderResult(null)
       setDecoderStatus('')
@@ -1486,39 +1508,47 @@ export default function Workbench({
     setDecoderStatus('')
     try {
       const mod = await import('./rejectionDecoder')
+      if (decoderVersionRef.current !== version) return
       const res = mod.decodeKdpRejectionText(raw, import.meta.env.BASE_URL)
       setDecoderResult(res)
     } finally {
-      setDecoderLoading(false)
+      if (decoderVersionRef.current === version) setDecoderLoading(false)
     }
   }
 
   async function loadSampleRejectionEmail() {
+    const version = ++decoderVersionRef.current
     setDecoderLoading(true)
     setDecoderStatus('')
     try {
       const mod = await import('./rejectionDecoder')
+      if (decoderVersionRef.current !== version) return
       setDecoderText(mod.SAMPLE_REJECTION_EMAIL)
       setDecoderResult(mod.decodeKdpRejectionText(mod.SAMPLE_REJECTION_EMAIL, import.meta.env.BASE_URL))
     } finally {
-      setDecoderLoading(false)
+      if (decoderVersionRef.current === version) setDecoderLoading(false)
     }
   }
 
   function applyDecodedPreset(presetToApply: DecodedPreset) {
-    setBinding(presetToApply.binding)
-    if (presetToApply.binding === 'hardcover') {
-      const hc = hardcoverTrims.find(t => t.id === presetToApply.trimId) ?? hardcoverTrims[1]
-      setHcTrim(hc)
+    const targetBinding = presetToApply.binding ?? binding
+    if (presetToApply.binding) setBinding(presetToApply.binding)
+    if (targetBinding === 'hardcover') {
+      if (presetToApply.trimId) {
+        const hc = hardcoverTrims.find(t => t.id === presetToApply.trimId)
+        if (hc) setHcTrim(hc)
+      }
       setView('cover')
     } else {
-      const pb = trims.find(t => t.id === presetToApply.trimId) ?? trims[0]
-      setTrim(pb)
-      setView(presetToApply.view)
-      setBleed(presetToApply.bleed)
+      if (presetToApply.trimId) {
+        const pb = trims.find(t => t.id === presetToApply.trimId)
+        if (pb) setTrim(pb)
+      }
+      if (presetToApply.view) setView(presetToApply.view)
+      if (typeof presetToApply.bleed === 'boolean') setBleed(presetToApply.bleed)
     }
     if (typeof presetToApply.pages === 'number' && !pdfBook) {
-      const clamped = presetToApply.binding === 'hardcover'
+      const clamped = targetBinding === 'hardcover'
         ? Math.min(550, Math.max(76, presetToApply.pages))
         : Math.min(828, Math.max(24, presetToApply.pages))
       setPages(clamped)
@@ -1607,6 +1637,216 @@ export default function Workbench({
       return `Valid manual setting (${pages}p within ${pageValidation.min}-${pageValidation.max}p; PDF has ${pdfBook.totalPages}p)`
     }
     return `Valid (${pages}p within ${pageValidation.min}-${pageValidation.max}p)`
+  }
+
+  async function downloadHtmlReport() {
+    if (!pdfBook) return
+    const session = exportSessionRef.current
+    const boxByPage = new Map<number, PageBoxInspection>()
+    if (boxReport) {
+      for (const bp of boxReport.pages) boxByPage.set(bp.pageNumber, bp)
+    }
+    const deepByPage = new Map<number, PageDeepAudit>()
+    if (deepReport) {
+      for (const dp of deepReport.pages) deepByPage.set(dp.pageNumber, dp)
+    }
+
+    let exactCount = 0
+    let nearCount = 0
+    let mismatchCount = 0
+    let readErrorCount = 0
+    let boxWarnPages = 0
+    let boxInfoPages = 0
+    const flaggedPages: FlaggedPageSnapshot[] = []
+
+    for (const item of pdfBatchDiagnostics) {
+      const bp = boxByPage.get(item.pageNumber) ?? null
+      const dp = deepByPage.get(item.pageNumber) ?? null
+
+      let sizeStatus: FlaggedPageSnapshot['sizeStatus'] = 'READ_ERROR'
+      let sizeCode: FlaggedPageSnapshot['sizeCode'] = 'READ_ERROR'
+      if (item.readError || !item.result) {
+        readErrorCount += 1
+      } else if (item.result.exactMatch) {
+        sizeStatus = 'EXACT'
+        sizeCode = 'EXACT'
+        exactCount += 1
+      } else if (item.result.nearMatch) {
+        sizeStatus = 'NEAR'
+        sizeCode = 'NEAR'
+        nearCount += 1
+      } else {
+        sizeStatus = 'MISMATCH'
+        mismatchCount += 1
+        sizeCode = item.result.missingBleed
+          ? 'MISSING_BLEED'
+          : item.result.looksLikeSpread
+            ? 'SPREAD'
+            : item.result.rotated
+              ? 'ROTATED'
+              : 'DIMENSION_DIFF'
+      }
+
+      const boxSeverity: FlaggedPageSnapshot['boxSeverity'] = !bp
+        ? 'NOT_RUN'
+        : bp.severity === 'error'
+          ? 'WARN'
+          : bp.severity === 'advisory'
+            ? 'INFO'
+            : 'OK'
+      if (boxSeverity === 'WARN') boxWarnPages += 1
+      else if (boxSeverity === 'INFO') boxInfoPages += 1
+
+      const unembeddedDrawnCount = dp ? dp.unembeddedFontsUsed.length : 0
+      const lowPpiCount = dp ? dp.lowPpiCount : 0
+      const transparencyUsed = Boolean(dp && (dp.structure.transparencyUsed || dp.structure.transparencyGroupInvoked))
+      const transparencyState: FlaggedPageSnapshot['transparencyState'] = !dp
+        ? 'NOT_RUN'
+        : transparencyUsed
+          ? 'USED'
+          : dp.structure.transparencyDeclared
+            ? 'DECLARED_ONLY'
+            : 'NONE'
+      const annotationCount = dp ? dp.structure.annotations.total : 0
+
+      const pageFlagged =
+        sizeStatus !== 'EXACT' ||
+        boxSeverity === 'WARN' ||
+        boxSeverity === 'INFO' ||
+        unembeddedDrawnCount > 0 ||
+        lowPpiCount > 0 ||
+        transparencyUsed ||
+        annotationCount > 0
+
+      if (pageFlagged) {
+        flaggedPages.push({
+          pageNumber: item.pageNumber,
+          measuredWidthIn: item.result ? item.result.widthIn : null,
+          measuredHeightIn: item.result ? item.result.heightIn : null,
+          widthDeltaIn: item.result ? item.result.widthDelta : null,
+          heightDeltaIn: item.result ? item.result.heightDelta : null,
+          sizeStatus,
+          sizeCode,
+          boxSeverity,
+          boxFlags: bp ? [...bp.flags] : [],
+          unembeddedDrawnCount,
+          lowPpiCount,
+          minPpi: dp ? dp.minRasterPpi : null,
+          transparencyState,
+          annotationCount,
+        })
+      }
+    }
+
+    const l1State: LayerRunState = pdfBook.partial ? 'PARTIAL' : pdfBook.uncheckedPages > 0 ? 'CAPPED' : 'COMPLETE'
+    const l2State: LayerRunState = !boxReport
+      ? 'NOT_RUN'
+      : boxReport.partial
+        ? 'PARTIAL'
+        : boxReport.uncheckedPages > 0
+          ? 'CAPPED'
+          : 'COMPLETE'
+    const l3State: LayerRunState = !deepReport
+      ? 'NOT_RUN'
+      : deepReport.partial
+        ? 'PARTIAL'
+        : deepReport.uncheckedPages > 0
+          ? 'CAPPED'
+          : 'COMPLETE'
+
+    let minOverallPpi: number | null = null
+    if (deepReport) {
+      for (const p of deepReport.pages) {
+        if (p.minRasterPpi !== null && (minOverallPpi === null || p.minRasterPpi < minOverallPpi)) {
+          minOverallPpi = p.minRasterPpi
+        }
+      }
+    }
+
+    const transparencyPageSet = new Set<number>()
+    if (deepReport) {
+      for (const p of deepReport.structure.transparencyUsedPages) transparencyPageSet.add(p)
+      for (const p of deepReport.structure.transparencyGroupInvokedPages) transparencyPageSet.add(p)
+    }
+
+    const snapshot: HtmlReportSnapshot = {
+      generatedDate: new Date().toISOString().slice(0, 10),
+      sampleExcerpt: samplePdfActive,
+      setup: {
+        binding: binding === 'hardcover' ? 'Case Laminate Hardcover' : 'Paperback',
+        trimLabel: activeTrim.label,
+        direction: effectiveDirection === 'rtl' ? 'RTL' : 'LTR',
+        viewLabel: effectiveView === 'cover' ? 'Full Wrap Cover' : effectiveView === 'spread' ? '2-Page Spread' : 'Single Page Interior',
+        bleedLabel: effectiveView === 'cover' ? 'Cover Wrap' : bleed ? 'With Bleed' : 'No Bleed',
+        paperLabel: activePaper.label,
+        expectedWidthIn: geometry.width,
+        expectedHeightIn: geometry.height,
+        targetPxWidth: geometry.targetWidth,
+        targetPxHeight: geometry.targetHeight,
+        configuredPages: pages,
+        bindingValid: pageValidation.valid,
+        bindingRangeMin: pageValidation.min,
+        bindingRangeMax: pageValidation.max,
+        coverMultiPageWarning,
+      },
+      layer1: {
+        state: l1State,
+        inspectedPages: pdfBook.inspectedPages,
+        totalPages: pdfBook.totalPages,
+        uncheckedPages: pdfBook.uncheckedPages,
+        failedPageCount: pdfBook.failedPages.length,
+        exactCount,
+        nearCount,
+        mismatchCount,
+        readErrorCount,
+      },
+      layer2: {
+        state: l2State,
+        inspectedPages: boxReport ? boxReport.inspectedPages : 0,
+        uncheckedPages: boxReport ? boxReport.uncheckedPages : 0,
+        warnPageCount: boxWarnPages,
+        infoPageCount: boxInfoPages,
+      },
+      layer3: {
+        state: l3State,
+        inspectedPages: deepReport ? deepReport.inspectedPages : 0,
+        uncheckedPages: deepReport ? deepReport.uncheckedPages : 0,
+        hasCoverageGaps: deepReport ? deepReport.hasCoverageGaps : false,
+        unembeddedDrawnFonts: deepReport ? deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length > 0).length : 0,
+        unembeddedSelectedOnlyFonts: deepReport ? deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length === 0 && f.selectedOnlyPages.length > 0).length : 0,
+        unembeddedDeclaredOnlyFonts: deepReport ? deepReport.fonts.filter(f => f.status === 'NOT_EMBEDDED' && f.usedPages.length === 0 && f.selectedOnlyPages.length === 0 && f.declaredOnlyPages.length > 0).length : 0,
+        totalRasterPlacements: deepReport ? deepReport.totalRasterPlacements : 0,
+        totalMaskPlacements: deepReport ? deepReport.totalMaskPlacements : 0,
+        lowPpiCount: deepReport ? deepReport.lowPpiPlacements.length : 0,
+        minRasterPpi: minOverallPpi,
+        transparencyPages: transparencyPageSet.size,
+        ocgLayerCount: deepReport ? deepReport.structure.ocgDeclaredCount : 0,
+        bookmarkCount: deepReport ? deepReport.structure.outlineCount : 0,
+        annotationTotal: deepReport ? deepReport.structure.annotationTotal : 0,
+        encryptedDetected: deepReport ? deepReport.structure.encryption === 'encrypted' : false,
+      },
+      flaggedPages,
+      matchedRecipeIds: matchedRecipeKey ? (matchedRecipeKey.split(',') as FixRecipeId[]) : [],
+    }
+
+    try {
+      const mod = htmlExporterRef.current ?? (await import('./htmlReportExporter'))
+      htmlExporterRef.current = mod
+      setHtmlReportReady(true)
+      if (exportSessionRef.current !== session) return
+      const html = mod.buildOfflineHtmlReport(snapshot)
+      const dirSuffix = effectiveDirection === 'rtl' ? '-rtl' : ''
+      const partialSuffix = pdfBook.partial ? '-partial' : ''
+      const filename = `kdp-preflight-report-${activeTrim.width}x${activeTrim.height}-${pages}p${dirSuffix}${partialSuffix}.html`
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+      triggerBlobDownload(blob, filename, name =>
+        setExportStatus(`Saved standalone offline HTML/Print report (${flaggedPages.length} flagged · zero scripts/filenames): ${name}`),
+      )
+    } catch {
+      if (exportSessionRef.current === session) {
+        setError('Could not load the offline HTML report module. Retry while online once, or use CSV/TXT export.')
+      }
+    }
   }
 
   function downloadLocalReport(format: 'csv' | 'txt') {
@@ -2309,6 +2549,11 @@ export default function Workbench({
                 >
                   <button type="button" role="menuitem" onClick={() => { downloadLocalReport('csv'); closeExportMenu(true) }}>Export CSV (offline)</button>
                   <button type="button" role="menuitem" onClick={() => { downloadLocalReport('txt'); closeExportMenu(true) }}>Export TXT (offline)</button>
+                  {pdfBook && (
+                    <button type="button" role="menuitem" onClick={() => { void downloadHtmlReport(); closeExportMenu(true) }}>
+                      {htmlReportReady ? 'Export HTML / Print Report (offline ready)' : 'Export HTML / Print Report (offline)'}
+                    </button>
+                  )}
                   <button type="button" role="menuitem" onClick={() => { void copyAuditSummary(); closeExportMenu(true) }}>Copy detailed report</button>
                   <button
                     type="button"
@@ -2814,7 +3059,13 @@ export default function Workbench({
             className="wb-decoder-textarea"
             rows={4}
             value={decoderText}
-            onChange={e => setDecoderText(e.target.value)}
+            onChange={e => {
+              decoderVersionRef.current += 1
+              setDecoderText(e.target.value)
+              if (decoderResult) setDecoderResult(null)
+              if (decoderStatus) setDecoderStatus('')
+              if (decoderLoading) setDecoderLoading(false)
+            }}
             placeholder={'Example: "Add 0.125\\" (3.2 mm) bleed... expected 8.625 x 8.75, submitted 8.5 x 8.5 on page 2. Unembedded font errors on page 3."'}
           />
           <div className="wb-decoder-actions">
@@ -2879,7 +3130,7 @@ export default function Workbench({
                 )}
                 {decoderResult.suggestedPreset && (
                   <div className="wb-decoder-preset-row">
-                    <span>Suggested Workbench setup: <b>{decoderResult.suggestedPreset.summary}</b></span>
+                    <span>Suggested Workbench update: <b>{decoderResult.suggestedPreset.summary}</b></span>
                     <button
                       type="button"
                       className="wb-sample-pdf-btn"
@@ -2887,6 +3138,23 @@ export default function Workbench({
                     >
                       Apply detected preset
                     </button>
+                  </div>
+                )}
+                {!decoderResult.suggestedPreset && decoderResult.presetChoices.length > 0 && (
+                  <div className="wb-decoder-preset-row">
+                    <span>Multiple trim sizes found — pick the intended KDP target:</span>
+                    <div className="wb-decoder-actions">
+                      {decoderResult.presetChoices.map(choice => (
+                        <button
+                          key={choice.summary}
+                          type="button"
+                          className="wb-sample-pdf-btn"
+                          onClick={() => applyDecodedPreset(choice)}
+                        >
+                          Use {choice.summary}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

@@ -31,11 +31,11 @@ export type DecodedIssue = {
 }
 
 export type DecodedPreset = {
-  binding: BindingType
-  trimId: string
-  trimLabel: string
-  view: PageView
-  bleed: boolean
+  binding?: BindingType
+  trimId?: string
+  trimLabel?: string
+  view?: PageView
+  bleed?: boolean
   pages?: number
   summary: string
 }
@@ -46,6 +46,7 @@ export type RejectionDecodeResult = {
   extractedPages: number[]
   detectedDimensions: string[]
   suggestedPreset: DecodedPreset | null
+  presetChoices: DecodedPreset[]
   unrecognized: boolean
 }
 
@@ -97,8 +98,6 @@ function extractPageNumbers(text: string): number[] {
   let match: RegExpExecArray | null
   while ((match = pattern.exec(text)) !== null) {
     const raw = match[1]
-    // Ignore phrases like "fewer than 79 pages" or "32 pages" (where number precedes "pages")
-    // because this regex only matches "page(s) <numbers>"
     const tokens = raw.split(/\s*(?:,|and|&)\s*/i)
     for (const token of tokens) {
       const range = token.match(/^(\d{1,3})\s*(?:-|–|to)\s*(\d{1,3})$/i)
@@ -123,7 +122,6 @@ function extractPageNumbers(text: string): number[] {
 }
 
 function extractBookPageCount(text: string): number | undefined {
-  // Match "page count: 120", "120-page", "120 pages" (excluding "79 pages" spine threshold)
   const explicit = text.match(/page\s*count\s*(?:is|of|:)?\s*(\d{2,3})\b/i)
   if (explicit) {
     const n = Number(explicit[1])
@@ -139,41 +137,117 @@ function extractBookPageCount(text: string): number | undefined {
   return undefined
 }
 
-function extractDimensionPairs(text: string): { w: number; h: number; raw: string }[] {
-  const pairs: { w: number; h: number; raw: string }[] = []
+type DimensionMention = {
+  w: number
+  h: number
+  raw: string
+  role: 'expected' | 'submitted' | 'neutral'
+}
+
+function extractDimensionPairs(text: string): DimensionMention[] {
+  const pairs: DimensionMention[] = []
   const re = /(\d{1,2}(?:\.\d{1,3})?)\s*(?:"|″|in(?:ch(?:es)?)?)?\s*(?:x|×|by)\s*(\d{1,2}(?:\.\d{1,3})?)\s*(?:"|″|in(?:ch(?:es)?)?)?/gi
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
     const w = Number(m[1])
     const h = Number(m[2])
     if (w >= 4 && w <= 24 && h >= 4 && h <= 16) {
-      pairs.push({ w, h, raw: `${w}″ × ${h}″` })
+      const idx = m.index ?? 0
+      const prefix = text.slice(Math.max(0, idx - 36), idx).toLowerCase()
+      // Determine whichever cue word appears closest before this dimension pair
+      const expIdx = Math.max(
+        prefix.lastIndexOf('expected'),
+        prefix.lastIndexOf('should be'),
+        prefix.lastIndexOf('required'),
+        prefix.lastIndexOf('target'),
+      )
+      const subIdx = Math.max(
+        prefix.lastIndexOf('submitted'),
+        prefix.lastIndexOf('uploaded'),
+        prefix.lastIndexOf('actual'),
+        prefix.lastIndexOf('received'),
+        prefix.lastIndexOf('current'),
+      )
+      let role: DimensionMention['role'] = 'neutral'
+      if (expIdx >= 0 && expIdx >= subIdx) role = 'expected'
+      else if (subIdx >= 0 && subIdx > expIdx) role = 'submitted'
+      pairs.push({ w, h, raw: `${w}″ × ${h}″`, role })
     }
   }
   return pairs
 }
 
-function matchTrimFromPairs(
-  pairs: { w: number; h: number }[],
-  preferHardcover: boolean,
-): { lookup: TrimLookup; matchedBleedSize: boolean } | null {
+type TrimMatch = {
+  lookup: TrimLookup
+  matchedBleedSize: boolean
+  role: DimensionMention['role']
+}
+
+function matchTrimCandidates(pairs: DimensionMention[], preferHardcover: boolean): TrimMatch[] {
   const ordered = preferHardcover
     ? [...HARDCOVER_LOOKUPS, ...PAPERBACK_LOOKUPS]
     : [...PAPERBACK_LOOKUPS, ...HARDCOVER_LOOKUPS]
 
+  const candidates: TrimMatch[] = []
   for (const pair of pairs) {
+    let found: { lookup: TrimLookup; matchedBleedSize: boolean } | null = null
     for (const item of ordered) {
       if (approxEq(pair.w, item.bleedWidth) && approxEq(pair.h, item.bleedHeight)) {
-        return { lookup: item, matchedBleedSize: true }
+        found = { lookup: item, matchedBleedSize: true }
+        break
       }
     }
-    for (const item of ordered) {
-      if (approxEq(pair.w, item.width) && approxEq(pair.h, item.height)) {
-        return { lookup: item, matchedBleedSize: false }
+    if (!found) {
+      for (const item of ordered) {
+        if (approxEq(pair.w, item.width) && approxEq(pair.h, item.height)) {
+          found = { lookup: item, matchedBleedSize: false }
+          break
+        }
       }
+    }
+    if (found) {
+      candidates.push({ ...found, role: pair.role })
     }
   }
-  return null
+  return candidates
+}
+
+function buildPartialPreset(opts: {
+  binding?: BindingType
+  trim?: TrimLookup
+  view?: PageView
+  bleed?: boolean
+  pages?: number
+}): DecodedPreset | null {
+  const { binding, trim, view, bleed, pages } = opts
+  const hasAny = Boolean(binding || trim || view || typeof bleed === 'boolean' || typeof pages === 'number')
+  if (!hasAny) return null
+
+  const parts: string[] = []
+  if (trim) parts.push(trim.label)
+  if (binding === 'hardcover') {
+    parts.push('Hardcover Cover')
+  } else {
+    if (view === 'cover') parts.push('Full Cover')
+    if (typeof bleed === 'boolean') parts.push(bleed ? 'With Bleed' : 'No Bleed')
+  }
+  if (typeof pages === 'number') parts.push(`${pages}p`)
+
+  const missingNote: string[] = []
+  if (!trim) missingNote.push('keeps current trim')
+  if (typeof bleed !== 'boolean' && binding !== 'hardcover' && view !== 'cover') missingNote.push('keeps current bleed')
+  if (typeof pages !== 'number') missingNote.push('keeps current page count')
+
+  const suffix = missingNote.length > 0 && missingNote.length < 3 ? ` (${missingNote.join(', ')})` : ''
+  return {
+    binding,
+    trimId: trim?.id,
+    trimLabel: trim?.label,
+    view,
+    bleed,
+    pages,
+    summary: `${parts.join(' · ')}${suffix}`,
+  }
 }
 
 export function decodeKdpRejectionText(rawText: string, baseUrl: string): RejectionDecodeResult {
@@ -187,6 +261,7 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
       extractedPages: [],
       detectedDimensions: [],
       suggestedPreset: null,
+      presetChoices: [],
       unrecognized: false,
     }
   }
@@ -201,6 +276,7 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
   }
 
   const mentionsHardcover = /\bhardcover\b|\bcase\s*laminate\b/i.test(text)
+  const mentionsPaperback = /\bpaperback\b/i.test(text)
   const mentionsCover = /\bcover\b|\bspine\b|\bbarcode\b|\bback\s*cover\b|\bfront\s*cover\b/i.test(text)
   const mentionsNoBleed = /\bno[\s-]*bleed\b|\bwithout\s+bleed\b/i.test(text)
   const mentionsBleed = /\bbleed\b|0\.125|3\.2\s*mm|beyond\s+the\s+trim/i.test(text)
@@ -406,39 +482,79 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
   const detectedDimensions = Array.from(new Set(detectedPairs.map(p => p.raw))).slice(0, 6)
   const bookPages = extractBookPageCount(text)
 
-  const matchedTrim = matchTrimFromPairs(detectedPairs, mentionsHardcover)
-  let suggestedPreset: DecodedPreset | null = null
-
-  if (matchedTrim || mentionsHardcover || mentionsCover || mentionsBleed || mentionsNoBleed || bookPages) {
-    const binding: BindingType = matchedTrim
-      ? matchedTrim.lookup.binding
-      : mentionsHardcover
-        ? 'hardcover'
-        : 'paperback'
-    const trimObj = matchedTrim
-      ? matchedTrim.lookup
-      : binding === 'hardcover'
-        ? HARDCOVER_LOOKUPS[1] // 6x9 hardcover default
-        : PAPERBACK_LOOKUPS[0] // 8.5x8.5 paperback default
-    const view: PageView = binding === 'hardcover' || (mentionsCover && !seen.has('page-size-mismatch') && !seen.has('bleed-insufficient'))
+  const explicitBinding: BindingType | undefined = mentionsHardcover
+    ? 'hardcover'
+    : mentionsPaperback
+      ? 'paperback'
+      : undefined
+  const explicitView: PageView | undefined = mentionsHardcover
+    ? 'cover'
+    : (mentionsCover && !seen.has('page-size-mismatch') && !seen.has('bleed-insufficient'))
       ? 'cover'
-      : 'right'
-    const bleed = mentionsNoBleed ? false : (matchedTrim?.matchedBleedSize || mentionsBleed ? true : true)
-    const parts = [
-      trimObj.label,
-      binding === 'hardcover' ? 'Case Laminate' : view === 'cover' ? 'Full Cover' : (bleed ? 'With Bleed' : 'No Bleed'),
-    ]
-    if (bookPages) parts.push(`${bookPages}p`)
+      : undefined
+  const explicitBleed: boolean | undefined = mentionsNoBleed
+    ? false
+    : mentionsBleed
+      ? true
+      : undefined
 
-    suggestedPreset = {
-      binding,
-      trimId: trimObj.id,
-      trimLabel: trimObj.label,
-      view,
-      bleed,
-      pages: bookPages,
-      summary: parts.join(' · '),
+  // Prioritize `expected` dimensions first; ignore `submitted` if an `expected` or `neutral` candidate exists.
+  const allCandidates = matchTrimCandidates(detectedPairs, mentionsHardcover)
+  const expectedCandidates = allCandidates.filter(c => c.role === 'expected')
+  const neutralCandidates = allCandidates.filter(c => c.role === 'neutral')
+  const primaryPool = expectedCandidates.length > 0
+    ? expectedCandidates
+    : neutralCandidates.length > 0
+      ? neutralCandidates
+      : allCandidates
+
+  // Deduplicate candidates by binding + trimId (prefer matchedBleedSize=true if same trim appears twice)
+  const uniqueByTrim = new Map<string, TrimMatch>()
+  for (const c of primaryPool) {
+    const key = `${c.lookup.binding}:${c.lookup.id}`
+    const prev = uniqueByTrim.get(key)
+    if (!prev || (!prev.matchedBleedSize && c.matchedBleedSize)) {
+      uniqueByTrim.set(key, c)
     }
+  }
+  const distinctTrims = Array.from(uniqueByTrim.values())
+
+  let suggestedPreset: DecodedPreset | null = null
+  const presetChoices: DecodedPreset[] = []
+
+  if (distinctTrims.length === 1) {
+    const chosen = distinctTrims[0]
+    const bleedVal = chosen.matchedBleedSize ? true : explicitBleed
+    const viewVal = chosen.lookup.binding === 'hardcover'
+      ? 'cover'
+      : explicitView ?? (seen.has('page-size-mismatch') || seen.has('bleed-insufficient') ? 'right' : undefined)
+    suggestedPreset = buildPartialPreset({
+      binding: chosen.lookup.binding,
+      trim: chosen.lookup,
+      view: viewVal,
+      bleed: bleedVal,
+      pages: bookPages,
+    })
+  } else if (distinctTrims.length > 1) {
+    // Multiple conflicting trims detected: let the user choose explicitly instead of silently guessing
+    for (const c of distinctTrims) {
+      const p = buildPartialPreset({
+        binding: c.lookup.binding,
+        trim: c.lookup,
+        view: c.lookup.binding === 'hardcover' ? 'cover' : explicitView,
+        bleed: c.matchedBleedSize ? true : explicitBleed,
+        pages: bookPages,
+      })
+      if (p) presetChoices.push(p)
+    }
+  } else {
+    // No trim size explicitly detected: only suggest the explicitly mentioned parameters (preserve current trim!)
+    suggestedPreset = buildPartialPreset({
+      binding: explicitBinding,
+      view: explicitView,
+      bleed: explicitBleed,
+      pages: bookPages,
+    })
   }
 
   const recipeIds = issues
@@ -452,6 +568,7 @@ export function decodeKdpRejectionText(rawText: string, baseUrl: string): Reject
     extractedPages,
     detectedDimensions,
     suggestedPreset,
+    presetChoices,
     unrecognized: issues.length === 0,
   }
 }
