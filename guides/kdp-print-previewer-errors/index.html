@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>KDP Print Previewer Errors vs Warnings: Red Lines, Margins &amp; 14-Category Fix Hub | The Proof Desk</title>
+  <meta name="description" content="Complete Amazon KDP Print Previewer troubleshooting hub: errors vs warnings, what the red dashed lines mean, why margin errors appear with nothing visible, manual review rejections, and triage across all 14 official KDP formatting issue categories." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-print-previewer-errors/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="KDP Print Previewer Errors vs Warnings: Red Lines, Margins &amp; Fix Triage" />
+  <meta property="og:description" content="Understand KDP's two-stage review (Print Previewer + Manual Check), dashed red safe-zone lines, invisible margin errors, and direct fixes for all 14 KDP formatting categories." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-print-previewer-errors/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP PDF preflight checker and cover calculator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guide.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "KDP Print Previewer Errors vs Warnings: Red Lines, Margins & 14-Category Fix Hub",
+        "description": "Official Amazon KDP Print Previewer error and warning guide covering automated vs manual review, red dashed safe-zone lines, hidden-character margin flags, and all 14 KDP formatting issue categories.",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-print-previewer-errors/",
+        "author": { "@type": "Organization", "name": "The Proof Desk" },
+        "publisher": { "@type": "Organization", "name": "The Proof Desk" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "KDP Print Previewer Errors", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/guides/kdp-print-previewer-errors/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What's the difference between an error and a warning in KDP Print Previewer?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Errors have to be fixed before KDP lets you submit the book. Warnings point to a possible quality issue in your manuscript or cover. KDP says they don't block submission but recommends reviewing each one: open the flagged page in Print Previewer and check the area the warning describes. After you submit, KDP also checks the files by hand and emails you if it finds problems."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Print Previewer say my text is outside the margin when nothing is there?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KDP lists a few causes. A string of spaces at the end of a line counts as text, so it can run past the margin without being visible. Italic characters can stick out slightly beyond their text box. An empty text box or art box can also sit outside the margin. In Word, turn on paragraph marks (Ctrl+Shift+8) to see hidden characters, remove empty boxes, and consider margins slightly larger than KDP's minimum. If the page has a background color or image, KDP suggests switching the bleed setting to \"Bleed\" first."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What do the red dashed lines in KDP Print Previewer mean?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "They mark the safe zone. KDP says text, and any image or graphic that isn't meant to reach the page edge, must stay inside the dashed red lines. Artwork that should reach the edge has to extend 0.125 in (3.2 mm) past the trim line instead, and the file must be sized with bleed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "My book passed Print Previewer, so why did KDP send a rejection email?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Print Previewer is only the automated check. After you submit, KDP reviews the interior and cover by hand. Common reasons on KDP's manual review checklist include: book details that don't exactly match the files (title, author name, ISBN, edition), missing bleed, page numbers out of order, more than 4 blank pages in a row (10 at the end), text under 7 points, spine text on a book with fewer than 79 pages, leftover template text, and wording like \"spiral\" or \"hard bound\" that suggests a different binding. The email links to the flagged pages. Fix the original file, export a new PDF and upload it again."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Guide navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%#rejection-decoder">Email Decoder</a>
+        <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed</a>
+        <a href="%BASE_URL%guides/kdp-gutter-margins/">Margins</a>
+        <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">Trim Chart</a>
+        <a class="nav-cta" href="%BASE_URL%#rejection-decoder">Decode Email Locally →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="breadcrumb">
+        <a href="%BASE_URL%">The Proof Desk</a>
+        <span>/</span>
+        <span>KDP Print Previewer Errors &amp; Warnings</span>
+      </div>
+
+      <section class="hero-card">
+        <span class="eyebrow">Master Troubleshooting Hub · Paperback &amp; Hardcover</span>
+        <h1>KDP Print Previewer Errors vs Warnings: Red Lines, Margin Flags &amp; All 14 Issue Categories</h1>
+        <p class="lead">Amazon KDP reviews print files in <strong>two stages</strong>: an automated check in <strong>Print Previewer</strong> (Bookshelf → <code>...</code> → Edit paperback/hardcover content → <em>Launch Previewer</em>) and a <strong>manual review</strong> after you submit. Use this hub to separate blocking errors from warnings, decode invisible margin flags, and jump straight to the exact fix guide.</p>
+        <div class="cta-row">
+          <a class="btn-primary" href="%BASE_URL%#rejection-decoder">Paste Your Rejection Email in Local Decoder →</a>
+          <a class="btn-secondary" href="%BASE_URL%#rejection-reference">Browse Common Rejection Q&amp;As</a>
+        </div>
+      </section>
+
+      <div class="article-body">
+        <article>
+          <section class="section">
+            <h2>1. Errors vs. Warnings — and why “passed Previewer” can still get emailed</h2>
+            <ul>
+              <li><strong>Blocking Errors:</strong> Must be resolved before KDP enables submission. Update your source file in its original layout app (Word, InDesign, Canva, Affinity), export a fresh PDF, and re-upload — Print Previewer’s automatic scaling/reflow is not a substitute for fixing the source file.</li>
+              <li><strong>Warnings:</strong> Point to potential quality issues. KDP says warnings do not block submission, but recommends inspecting each flagged page in Print Previewer before clicking Publish.</li>
+              <li><strong>Dashed red lines:</strong> Mark the <strong>safe zone</strong>. All text and any graphic not meant to touch the page edge must sit inside the dashed red lines; full-bleed art must extend <strong>0.125″ (3.2 mm)</strong> past the trim line on top, bottom, and outside edges.</li>
+              <li><strong>Manual Review after submission:</strong> Even after Print Previewer passes, KDP inspects interior and cover files by hand and emails links to specific pages if issues remain — including mismatched book details (e.g., <em>John T. Smith</em> vs. <em>J.T. Smith</em>), wording implying a bundled set or different binding (such as “spiral”, “hard bound”, “Leather bound”, or “Calendar”), leftover template placeholder text, or pages out of order.</li>
+            </ul>
+            <div class="callout-warn callout">
+              <strong>Note on generic upload errors:</strong> KDP’s formatting help pages do not document exact wording for generic “error processing interior / cover” messages or Print Previewer loading/hang timeouts (KDP’s “try again later” loading note applies to the eBook Online Previewer, not print). If you are changing an already-published book and your fix alters page count by <strong>more than 10%</strong>, KDP requires creating a new edition.
+            </div>
+          </section>
+
+          <section class="section">
+            <h2>2. All 14 official KDP formatting issue categories (triage table)</h2>
+            <p>Based on KDP’s <em>Fix Paperback and Hardcover Formatting Issues</em> (<code>G201834260</code>) and <em>Save Your Manuscript File</em> (<code>G202145060</code>) help pages:</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>KDP Issue Category</th>
+                    <th>Key Official Rule / Cause</th>
+                    <th>Deep-Dive Guide &amp; Local Check</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>1. Trim size &amp; bleed</strong></td>
+                    <td>With bleed: add <code>+0.125″</code> width (outer edge) and <code>+0.25″</code> height. Background color/graphic margin errors: try switching Bleed Settings to <strong>Bleed</strong> first.</td>
+                    <td><a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a> · <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva Bleed</a> · <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">Trim Chart</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>2. Margins &amp; gutter</strong></td>
+                    <td>Re-check inside gutter whenever page count shifts after resizing. KDP recommends slightly larger than minimums.</td>
+                    <td><a href="%BASE_URL%guides/kdp-gutter-margins/">Gutter Margins (0.375″–0.875″)</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>3. Text boxes, spaces &amp; hidden characters</strong></td>
+                    <td>Invisible trailing spaces, empty text boxes, or overhanging italics can trigger margin errors or uneven page scaling. In Word, press <code>Ctrl + Shift + 8</code> (¶) to reveal hidden characters.</td>
+                    <td>Manual check in source app (automated PDF checkers cannot see Word paragraph styling)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>4. Image resolution</strong></td>
+                    <td>KDP recommends ≥ <strong>300 DPI</strong> (flags &lt; 200 DPI as low resolution). Changing a DPI number without higher pixel dimensions does not add real quality.</td>
+                    <td><a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI Resolution Guide</a> · Layer 3 PPI scan</td>
+                  </tr>
+                  <tr>
+                    <td><strong>5. Book details</strong></td>
+                    <td>Title, author name, ISBN, Imprint, and language in your interior and cover must match Bookshelf metadata exactly (<em>John T. Smith</em> ≠ <em>J.T. Smith</em>).</td>
+                    <td>Manual cross-check against KDP Bookshelf</td>
+                  </tr>
+                  <tr>
+                    <td><strong>6. Fonts</strong></td>
+                    <td>Embed every font (Acrobat shows <em>Embedded</em> or <em>Embedded Subset</em>; KDP prefers full embedding). If still flagged, the font’s license may block commercial embedding.</td>
+                    <td><a href="%BASE_URL%guides/kdp-embed-fonts/">Embed Fonts Guide</a> · Layer 3 drawn-font scan</td>
+                  </tr>
+                  <tr>
+                    <td><strong>7. Blank pages</strong></td>
+                    <td>Maximum <strong>4 consecutive blank pages</strong> at the start or middle, and <strong>10 consecutive blank pages</strong> at the end.</td>
+                    <td><a href="%BASE_URL%guides/kdp-page-count-requirements/">Page Counts &amp; Blank Pages</a> (manual check)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>8. Pagination</strong></td>
+                    <td>Left-to-right books place <strong>even page numbers on left pages</strong> and <strong>odd numbers on right pages</strong>.</td>
+                    <td>Inspect spread view before exporting single pages</td>
+                  </tr>
+                  <tr>
+                    <td><strong>9. Template content</strong></td>
+                    <td>Remove or customize all sample template placeholder text (e.g., “Book title”, “Insert text here”, “Type text”).</td>
+                    <td>Manual search across final source file</td>
+                  </tr>
+                  <tr>
+                    <td><strong>10. Illegible text</strong></td>
+                    <td>KDP requires a minimum font size of <strong>7 points</strong> (also keep lines ≥ <code>0.75 pt</code> and grayscale fills ≥ <code>10%</code>).</td>
+                    <td>Check captions, footnotes, and copyright text</td>
+                  </tr>
+                  <tr>
+                    <td><strong>11. Cover &amp; spine text</strong></td>
+                    <td>Cover PDF must be <strong>1 page</strong>. Books with <strong>fewer than 79 pages</strong> cannot have spine text (79p rounds to 80 printed pages; leave <code>0.0625″</code> clear on both sides).</td>
+                    <td><a href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">Spine Text (79p)</a> · <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>12. Cover size</strong></td>
+                    <td>Full-wrap PDF sized with bleed, no white borders, no crop/trim marks, and clear barcode safe zone.</td>
+                    <td><a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover</a> · <a href="%BASE_URL%guides/kdp-barcode-placement/">Barcode Area</a> · <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>13. Transparencies &amp; file specs</strong></td>
+                    <td>Flatten transparencies and layers (PDF/X-1a preferred), single pages (not spreads), unlocked/unencrypted, ≤ 650 MB, no bookmarks/comments/annotations.</td>
+                    <td><a href="%BASE_URL%guides/kdp-flatten-pdf-transparency/">Flatten Transparency Guide</a> · Layer 3 structure scan</td>
+                  </tr>
+                  <tr>
+                    <td><strong>14. Moiré pattern</strong></td>
+                    <td>For comics/line-screen art, KDP advises images ≥ <strong>600 DPI</strong> and keeping fine hatching around <strong>60–70 lines</strong>.</td>
+                    <td>Order a physical proof copy to inspect fine screens</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2>3. Jump straight into local preflight presets</h2>
+            <p>Run a zero-upload local PDF check before waiting on KDP Print Previewer:</p>
+            <div class="btn-grid">
+              <a class="btn-secondary" href="%BASE_URL%#rejection-decoder">Paste Rejection Email → Local Decoder →</a>
+              <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=right&pages=200&bleed=1#workbench">6×9 Interior · With Bleed · 200p →</a>
+              <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=right&pages=200&bleed=0#workbench">6×9 Interior · No Bleed · 200p →</a>
+              <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=spread&pages=320&bleed=0#workbench">6×9 Spread · 320p (0.625″ Gutter) →</a>
+              <a class="btn-secondary" href="%BASE_URL%?trim=square&view=right&pages=32&bleed=1#workbench">8.5×8.5 Picture Book · Bleed · 32p →</a>
+              <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=200#workbench">6×9 Paperback Cover · White · 200p →</a>
+              <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=78#workbench">Spine Text Demo: 78p (Blocked) →</a>
+              <a class="btn-secondary" href="%BASE_URL%?trim=trade&view=cover&paper=white&pages=80#workbench">Spine Text Demo: 80p (Allowed) →</a>
+              <a class="btn-secondary" href="%BASE_URL%?binding=hardcover&trim=hc-6x9&paper=white&pages=200#workbench">6×9 Hardcover Cover · White · 200p →</a>
+              <a class="btn-secondary" href="%BASE_URL%#rejection-reference">Common Rejection Reference Q&amp;As →</a>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2>Frequently Asked Questions</h2>
+            <div class="faq-list">
+              <details open>
+                <summary>What's the difference between an error and a warning in KDP Print Previewer?</summary>
+                <p>Errors have to be fixed before KDP lets you submit the book. Warnings point to a possible quality issue in your manuscript or cover. KDP says they don't block submission but recommends reviewing each one: open the flagged page in Print Previewer and check the area the warning describes. After you submit, KDP also checks the files by hand and emails you if it finds problems.</p>
+              </details>
+              <details>
+                <summary>Why does Print Previewer say my text is outside the margin when nothing is there?</summary>
+                <p>KDP lists a few causes. A string of spaces at the end of a line counts as text, so it can run past the margin without being visible. Italic characters can stick out slightly beyond their text box. An empty text box or art box can also sit outside the margin. In Word, turn on paragraph marks (Ctrl+Shift+8) to see hidden characters, remove empty boxes, and consider margins slightly larger than KDP's minimum. If the page has a background color or image, KDP suggests switching the bleed setting to "Bleed" first.</p>
+              </details>
+              <details>
+                <summary>What do the red dashed lines in KDP Print Previewer mean?</summary>
+                <p>They mark the safe zone. KDP says text, and any image or graphic that isn't meant to reach the page edge, must stay inside the dashed red lines. Artwork that should reach the edge has to extend 0.125 in (3.2 mm) past the trim line instead, and the file must be sized with bleed.</p>
+              </details>
+              <details>
+                <summary>My book passed Print Previewer, so why did KDP send a rejection email?</summary>
+                <p>Print Previewer is only the automated check. After you submit, KDP reviews the interior and cover by hand. Common reasons on KDP's manual review checklist include: book details that don't exactly match the files (title, author name, ISBN, edition), missing bleed, page numbers out of order, more than 4 blank pages in a row (10 at the end), text under 7 points, spine text on a book with fewer than 79 pages, leftover template text, and wording like "spiral" or "hard bound" that suggests a different binding. The email links to the flagged pages. Fix the original file, export a new PDF and upload it again.</p>
+              </details>
+            </div>
+          </section>
+        </article>
+
+        <aside class="aside-card">
+          <h3>Before You Re-Upload</h3>
+          <ul>
+            <li><strong>Fix at the source:</strong> Re-export a clean PDF; don’t rely on Previewer auto-scaling</li>
+            <li><strong>Check hidden text:</strong> Reveal ¶ marks (`Ctrl+Shift+8` in Word) for trailing spaces</li>
+            <li><strong>Red dashed line:</strong> Keep all non-bleed text &amp; art inside</li>
+            <li><strong>Manual review:</strong> Verify exact metadata match &amp; remove template placeholders</li>
+          </ul>
+          <a class="btn-primary" href="%BASE_URL%#rejection-decoder">Open Local Rejection Decoder →</a>
+          <p class="aside-note">Independent browser-only preflight tool — not affiliated with Amazon KDP. Final approval always stays with KDP Print Previewer and KDP manual review.</p>
+        </aside>
+      </div>
+
+      <section class="related">
+        <h2>Related KDP Guides</h2>
+        <div class="related-grid">
+          <a class="related-card" href="%BASE_URL%guides/kdp-trim-sizes-chart/">
+            <span>All 16+5 Sizes</span>
+            <strong>KDP Trim Sizes Chart</strong>
+            <p>Full US paperback and hardcover trim table with bleed sizes, large-trim threshold, and Expanded Distribution.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-gutter-margins/">
+            <span>Inside Margins</span>
+            <strong>KDP Gutter Margins by Page Count</strong>
+            <p>0.375″ to 0.875″ inside margins across 24–828 pages plus Word, InDesign, and Canva steps.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-pdf-crop-marks/">
+            <span>PDF Page Boxes</span>
+            <strong>KDP Crop Marks &amp; Hidden MediaBox</strong>
+            <p>Why printer marks and cropped PDFs fail KDP dimension checks even when they look fine on screen.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-embed-fonts/">
+            <span>Font Embedding</span>
+            <strong>KDP Fonts Not Embedded &amp; Subsets</strong>
+            <p>Embedded vs. Embedded Subset, license restrictions, and hidden spaces carrying unembedded fonts.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%guides/canva-kdp-bleed/">Canva KDP</a>
+      <a href="%BASE_URL%guides/8-5x8-5-bleed-size/">8.5×8.5 Bleed</a>
+      <a href="%BASE_URL%guides/paperback-spine-width/">Spine Width</a>
+      <a href="%BASE_URL%guides/bleed-vs-no-bleed/">Bleed vs No Bleed</a>
+      <a href="%BASE_URL%guides/hardcover-cover-size/">Hardcover Cover</a>
+      <a href="%BASE_URL%guides/kdp-300-dpi/">300 DPI</a>
+      <a href="%BASE_URL%guides/kdp-pdf-crop-marks/">Crop Marks</a>
+      <a href="%BASE_URL%guides/kdp-embed-fonts/">Embed Fonts</a>
+      <a href="%BASE_URL%guides/kdp-flatten-pdf-transparency/">Flatten Transparency</a>
+      <a href="%BASE_URL%guides/kdp-gutter-margins/">Gutter Margins</a>
+      <a href="%BASE_URL%guides/kdp-spine-text-minimum-pages/">Spine Text (79p)</a>
+      <a href="%BASE_URL%guides/kdp-page-count-requirements/">Page Counts</a>
+      <a href="%BASE_URL%guides/kdp-barcode-placement/">Barcode Area</a>
+      <a href="%BASE_URL%guides/kdp-rgb-vs-cmyk/">RGB vs CMYK</a>
+      <a href="%BASE_URL%guides/kdp-low-content-books/">Low-Content</a>
+      <a href="%BASE_URL%guides/kdp-paperback-vs-hardcover/">Paperback vs Hardcover</a>
+      <a href="%BASE_URL%guides/kdp-6x9-trim-size/">6×9 Trim Size</a>
+      <a href="%BASE_URL%guides/kdp-print-previewer-errors/">Previewer Errors</a>
+      <a href="%BASE_URL%guides/kdp-trim-sizes-chart/">Trim Sizes Chart</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -31,6 +31,8 @@ export default defineConfig({
         kdpLowContentBooks: fromRoot('./guides/kdp-low-content-books/index.html'),
         kdpPaperbackVsHardcover: fromRoot('./guides/kdp-paperback-vs-hardcover/index.html'),
         kdp6x9TrimSize: fromRoot('./guides/kdp-6x9-trim-size/index.html'),
+        kdpPrintPreviewerErrors: fromRoot('./guides/kdp-print-previewer-errors/index.html'),
+        kdpTrimSizesChart: fromRoot('./guides/kdp-trim-sizes-chart/index.html'),
       },
     },
   },

@@ -25,7 +25,18 @@ const featureSpecs = {
 export type FounderFeature = keyof typeof featureSpecs
 export type WaitlistRequest = { feature: FounderFeature; token: number }
 type Counts = { opens: number; submissions: number }
-type Entry = { email: string; plan: string; feature: FounderFeature; challenge?: string }
+type Entry = { email: string; plan: string; feature: FounderFeature; source?: string; challenge?: string }
+
+function referrerSourceHost(): string {
+  try {
+    const ref = (document.referrer ?? '').trim()
+    if (!ref) return 'direct'
+    const host = new URL(ref).hostname.toLowerCase().slice(0, 80)
+    return host || 'direct'
+  } catch {
+    return 'direct'
+  }
+}
 
 function httpsUrl(value: string | undefined) {
   try {
@@ -108,6 +119,7 @@ function PassDialog({ feature, close, onSubmit }: { feature: FounderFeature; clo
       email: String(fields.get('email')).trim(),
       plan: String(fields.get('plan') || plan),
       feature,
+      source: referrerSourceHost(),
       ...(challenge ? { challenge } : {}),
     }
     setError('')

@@ -172,6 +172,18 @@ const guideLinks = [
     desc: 'Most common US trim size: no-bleed vs full-bleed inch dimensions, outside and inside gutter brackets (0.375″–0.875″), page limits by paper, and 200p/300p covers.',
     href: `${import.meta.env.BASE_URL}guides/kdp-6x9-trim-size/`,
   },
+  {
+    tag: 'Previewer Errors',
+    title: 'KDP Print Previewer Errors vs Warnings: Red Lines & 14-Issue Triage',
+    desc: 'Automated Previewer vs. manual review, why invisible trailing spaces trigger margin flags, red dashed safe lines, and links to every fix guide.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-print-previewer-errors/`,
+  },
+  {
+    tag: 'Trim Sizes Chart',
+    title: 'KDP Trim Sizes Chart: 16 Paperback + 5 Hardcover Sizes & Expanded Dist.',
+    desc: 'Complete Amazon.com trim size chart with bleed page sizes, Regular vs. Large trim cost rules (>6.12″ W or >9″ H), custom bounds, and Expanded Distribution.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-trim-sizes-chart/`,
+  },
 ] as const
 
 function safeHttpsUrl(value: string | undefined) {
