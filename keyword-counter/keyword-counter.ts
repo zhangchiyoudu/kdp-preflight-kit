@@ -132,6 +132,9 @@ function render() {
     if (b.duplicatesFromEarlierBoxes.length > 0) {
       notes.push(`Repeats earlier box: ${b.duplicatesFromEarlierBoxes.join(', ')}`)
     }
+    if (b.duplicatesWithinBox.length > 0) {
+      notes.push(`Repeats within Box ${b.index}: ${b.duplicatesWithinBox.join(', ')}`)
+    }
     notes.push(...b.warnings)
 
     if (notes.length > 0) {

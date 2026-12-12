@@ -36,9 +36,13 @@ export function utf8ByteLength(str: string): number {
 }
 
 function extractWords(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z0-9']+/g) || [])
+  const normalized = text.normalize('NFKC').toLowerCase()
+  const tokens = (normalized.match(/[\p{L}\p{N}']+/gu) || [])
     .map((w) => w.replace(/^'+|'+$/g, ''))
-    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w))
+    .filter((w) => w.length > 0 && !STOP_WORDS.has(w) && (w.length >= 2 || /[^\x00-\x7F]/.test(w)))
+  if (tokens.length > 0) return tokens
+  const trimmed = normalized.trim().replace(/\s+/g, ' ')
+  return trimmed.length >= 2 ? [trimmed] : []
 }
 
 export interface KeywordBoxAnalysis {
@@ -49,6 +53,7 @@ export interface KeywordBoxAnalysis {
   overLimit: boolean
   duplicatesFromTitle: string[]
   duplicatesFromEarlierBoxes: string[]
+  duplicatesWithinBox: string[]
   warnings: string[]
 }
 
@@ -248,22 +253,25 @@ export function auditKdpMetadata(opts: {
 
     const words = extractWords(raw)
     const dupTitleSet = new Set<string>()
-    const dupBoxSet = new Set<string>()
+    const dupEarlierBoxSet = new Set<string>()
+    const dupWithinBoxSet = new Set<string>()
     const localSeen = new Set<string>()
 
     for (const w of words) {
-      if (titleWordSet.has(w)) {
-        dupTitleSet.add(w)
-      } else if (seenBoxWords.has(w) || localSeen.has(w)) {
-        dupBoxSet.add(w)
-      }
+      const inTitle = titleWordSet.has(w)
+      const inEarlier = !inTitle && seenBoxWords.has(w)
+      const inSelf = localSeen.has(w)
+      if (inTitle) dupTitleSet.add(w)
+      if (inEarlier) dupEarlierBoxSet.add(w)
+      if (inSelf) dupWithinBoxSet.add(w)
       localSeen.add(w)
     }
     for (const w of localSeen) seenBoxWords.add(w)
 
     const duplicatesFromTitle = [...dupTitleSet]
-    const duplicatesFromEarlierBoxes = [...dupBoxSet]
-    totalDuplicateHits += duplicatesFromTitle.length + duplicatesFromEarlierBoxes.length
+    const duplicatesFromEarlierBoxes = [...dupEarlierBoxSet]
+    const duplicatesWithinBox = [...dupWithinBoxSet]
+    totalDuplicateHits += duplicatesFromTitle.length + duplicatesFromEarlierBoxes.length + duplicatesWithinBox.length
 
     boxes.push({
       index: i + 1,
@@ -273,6 +281,7 @@ export function auditKdpMetadata(opts: {
       overLimit,
       duplicatesFromTitle,
       duplicatesFromEarlierBoxes,
+      duplicatesWithinBox,
       warnings: [...new Set(warnings)],
     })
   }
@@ -280,7 +289,15 @@ export function auditKdpMetadata(opts: {
   const description = validateKdpDescriptionHtml(opts.description)
   const totalIssues =
     titleWarnings.length +
-    boxes.reduce((acc, b) => acc + b.warnings.length + b.duplicatesFromTitle.length + b.duplicatesFromEarlierBoxes.length, 0) +
+    boxes.reduce(
+      (acc, b) =>
+        acc +
+        b.warnings.length +
+        b.duplicatesFromTitle.length +
+        b.duplicatesFromEarlierBoxes.length +
+        b.duplicatesWithinBox.length,
+      0
+    ) +
     description.errors.length +
     description.warnings.length
 
