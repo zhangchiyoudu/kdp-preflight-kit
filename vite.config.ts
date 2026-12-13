@@ -58,6 +58,7 @@ export default defineConfig({
         wordCountPageCalculator: fromRoot('./word-count-page-calculator/index.html'),
         kenpRoyaltyCalculator: fromRoot('./kenp-royalty-calculator/index.html'),
         adsAcosCalculator: fromRoot('./ads-acos-calculator/index.html'),
+        ebookCoverChecker: fromRoot('./ebook-cover-checker/index.html'),
         tools: fromRoot('./tools/index.html'),
       },
     },

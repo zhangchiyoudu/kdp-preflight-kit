@@ -335,9 +335,15 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}ads-acos-calculator/`,
   },
   {
+    tag: 'eBook Cover Check',
+    title: 'KDP Kindle eBook Cover Size, 1.6:1 Ratio & 50 MB Local Checker',
+    desc: 'Inspect local JPG/TIFF binary headers (0 uploads) against KDP Help G200645690: 1,600×2,560 ideal, 625×1,000 min, 10,000 max, RGB vs CMYK, <50 MB, and light-edge thumbnail preview.',
+    href: `${import.meta.env.BASE_URL}ebook-cover-checker/`,
+  },
+  {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (15 Tools + 30 Guides)',
-    desc: 'One-page directory of all 15 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 30-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (16 Tools + 30 Guides)',
+    desc: 'One-page directory of all 16 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, Kindle eBook Cover Checker, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 30-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

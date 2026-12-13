@@ -271,6 +271,12 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://zhangchiyoudu.github.io/kdp-preflight-kit/ebook-cover-checker/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://zhangchiyoudu.github.io/kdp-preflight-kit/tools/</loc>
     <lastmod>2026-12-13</lastmod>
     <changefreq>weekly</changefreq>

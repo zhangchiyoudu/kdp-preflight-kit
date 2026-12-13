@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf8f1" />
+  <title>Free KDP Kindle eBook Cover Size, 1.6:1 Ratio &amp; 50 MB Local Checker | The Proof Desk</title>
+  <meta name="description" content="Free 100% browser-only Amazon KDP Kindle eBook cover checker (G200645690): verify 1,600 × 2,560 px ideal size (min 625 × 1,000, max 10,000), exact 1.6:1 aspect ratio, JPEG/TIFF magic bytes, RGB vs CMYK, < 50 MB limit, light-border warning, and Amazon search thumbnail preview — 0 uploads." />
+  <link rel="canonical" href="https://zhangchiyoudu.github.io/kdp-preflight-kit/ebook-cover-checker/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Proof Desk" />
+  <meta property="og:title" content="Free KDP Kindle eBook Cover Size, 1.6:1 Ratio &amp; 50 MB Local Checker" />
+  <meta property="og:description" content="Inspect Kindle eBook cover files 100% locally in your browser against KDP Help G200645690 (JPEG/TIFF, 1600×2560 ideal, 1.6:1 ratio, RGB, <50 MB, and light-edge border check) with zero uploads." />
+  <meta property="og:url" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/ebook-cover-checker/" />
+  <meta property="og:image" content="https://zhangchiyoudu.github.io/kdp-preflight-kit/og-card.png" />
+  <meta property="og:image:alt" content="The Proof Desk — free browser-only Amazon KDP preflight tools and calculators" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../guides/guide.css" />
+  <style>
+    .ec-panel {
+      background: #fff;
+      border: 1px solid #d6cebd;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin: 18px 0;
+    }
+    .ec-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .ec-chip {
+      appearance: none;
+      border: 1px solid #c9c0ad;
+      background: #f8f5ec;
+      color: #193c32;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+    .ec-chip:hover { background: #ece6d7; }
+    .ec-upload {
+      margin-bottom: 16px;
+      padding: 13px 15px;
+      border: 1.5px dashed #b9b09d;
+      border-radius: 10px;
+      background: #faf8f1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ec-upload-label {
+      font: 700 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #193c32;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .ec-upload-status { font-size: 12.5px; color: #495d54; flex: 1 1 240px; }
+    .ec-form {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ec-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #193c32;
+    }
+    .ec-field input, .ec-field select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #c2b8a3;
+      border-radius: 8px;
+      background: #fff;
+      color: #17231e;
+      font: 600 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .ec-alert {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #d99b8c;
+      background: #fdf3f1;
+      color: #8c2614;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .ec-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .ec-card {
+      background: #faf8f1;
+      border: 1px solid #dcd4c3;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .ec-card.is-primary {
+      background: #163329;
+      border-color: #163329;
+      color: #f8f5ec;
+    }
+    .ec-card-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+    .ec-card-val {
+      font-family: Georgia, serif;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 6px 0 4px;
+    }
+    .ec-card-sub { font-size: 13px; line-height: 1.4; opacity: 0.9; }
+    .ec-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font: 700 11.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0.04em;
+    }
+    .ec-pill.is-pass { background: #d6efe3; color: #114732; }
+    .ec-pill.is-warn { background: #fbe9c4; color: #6e4706; }
+    .ec-pill.is-fail { background: #fadbd5; color: #8c2214; }
+    .ec-checklist {
+      list-style: none;
+      margin: 16px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ec-check-item {
+      border: 1px solid #dcd4c3;
+      border-left: 4px solid #195740;
+      border-radius: 10px;
+      background: #fff;
+      padding: 12px 14px;
+    }
+    .ec-check-item.is-warn { border-left-color: #c28019; background: #fffdf7; }
+    .ec-check-item.is-fail { border-left-color: #b4331d; background: #fffaf9; }
+    .ec-check-item.is-info { border-left-color: #2c6282; background: #f8fbfd; }
+    .ec-check-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #193c32;
+    }
+    .ec-status-tag {
+      font: 700 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    .ec-status-tag.is-pass { background: #dff2e8; color: #124d36; }
+    .ec-status-tag.is-warn { background: #fcecc8; color: #704905; }
+    .ec-status-tag.is-fail { background: #fbdcd6; color: #8d2314; }
+    .ec-status-tag.is-info { background: #dcecf7; color: #1b4d6e; }
+    .ec-check-summary { font-weight: 600; color: #2b423a; }
+    .ec-check-detail { margin: 6px 0 0; font-size: 13px; color: #4a5d55; line-height: 1.45; }
+    .ec-svg-wrap { margin-top: 16px; }
+    .ec-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .ec-preview-card {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid #dcd4c3;
+      background: #ffffff;
+    }
+    .ec-preview-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ec-thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 24px;
+      padding: 16px;
+      background: #ffffff;
+      border: 1px solid #e5e0d5;
+      border-radius: 10px;
+    }
+    .ec-thumb-slot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; color: #52645c; }
+    .ec-thumb-slot img { display: block; height: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    @media (max-width: 720px) {
+      .ec-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ec-kpis { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .ec-panel { padding: 16px; }
+      .ec-form { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Free KDP Kindle eBook Cover Size, 1.6:1 Ratio & 50 MB Local Checker",
+        "url": "https://zhangchiyoudu.github.io/kdp-preflight-kit/ebook-cover-checker/",
+        "applicationCategory": "UtilityApplication",
+        "operatingSystem": "Any (100% browser-side)",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "Browser-only Amazon KDP Kindle eBook cover preflight checker based on KDP Help G200645690: verifies JPEG/TIFF binary magic bytes, 1,600 x 2,560 px ideal dimensions (min 625 x 1,000, max 10,000), exact 1.6:1 aspect ratio, RGB vs CMYK channels, < 50 MB file size, light-edge border contrast, and Amazon search thumbnail legibility with zero file uploads."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Proof Desk", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/" },
+          { "@type": "ListItem", "position": 2, "name": "All 16 Free Tools", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/tools/" },
+          { "@type": "ListItem", "position": 3, "name": "KDP eBook Cover Checker", "item": "https://zhangchiyoudu.github.io/kdp-preflight-kit/ebook-cover-checker/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What are the ideal and minimum dimensions for an Amazon KDP Kindle eBook cover?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Per Amazon KDP Help (G200645690), ideal Kindle eBook cover dimensions are 2,560 pixels in height by 1,600 pixels in width (a 1.6:1 height-to-width ratio), and images should be at least 2,500 pixels tall for best quality on HD devices. The minimum accepted size is 1,000 pixels in height by 625 pixels in width, and covers must not exceed 10,000 pixels in height or width."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I upload a PNG or CMYK file as my Kindle eBook cover on KDP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Per G200645690, KDP specifies JPEG (.jpg/.jpeg) or TIFF (.tif/.tiff) format in the RGB color profile without pre-press color separation. Exporting a Canva cover as PNG or uploading a CMYK print cover directly risks upload rejection or color shifts — convert to a minimal-compression sRGB JPEG instead."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the maximum file size and resolution for a KDP eBook cover?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Your Kindle eBook cover file must be strictly less than 50 MB (G200645690). KDP lists 72 DPI as the baseline minimum and recommends 300 PPI with minimal compression for best results on reading devices because Amazon applies additional compression when displaying covers online."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does KDP recommend a 3-4 pixel gray border on white eBook covers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Amazon book detail pages and search results sit on a white background, so eBook covers with white or very light edges can visually blend into the page. Per G200645690, adding a narrow 3-4 pixel medium gray border clearly defines the cover edges. When you inspect a local JPG here, this tool automatically checks your outer 4-pixel perimeter."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="%BASE_URL%">
+        <img src="../mark.svg" width="30" height="30" alt="" /> The Proof Desk
+      </a>
+      <nav class="nav-links" aria-label="Tool navigation">
+        <a href="%BASE_URL%">Home</a>
+        <a href="%BASE_URL%dpi-calculator/">300 DPI</a>
+        <a href="%BASE_URL%spine-calculator/">Print Cover</a>
+        <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+        <a class="nav-tools" href="%BASE_URL%tools/">All 16 Tools</a>
+        <a class="nav-cta" href="%BASE_URL%#workbench">Check Print PDF →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="%BASE_URL%">The Proof Desk</a>
+      <span aria-hidden="true">/</span>
+      <a href="%BASE_URL%tools/">All 16 Free Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>KDP eBook Cover Checker</span>
+    </nav>
+
+    <section class="guide-hero">
+      <p class="kicker">100% Browser-Only Tool · Zero File Uploads · Official KDP Help G200645690</p>
+      <h1>Free KDP Kindle eBook Cover Size, 1.6:1 Ratio &amp; 50 MB Local Checker</h1>
+      <p class="lead">Drop your Kindle eBook cover file locally (never uploaded) or test dimensions manually against official Amazon KDP specs: <strong><code>1,600 × 2,560 px</code> ideal</strong>, <strong><code>625 × 1,000 px</code> min</strong>, <strong><code>10,000 px</code> max</strong>, exact <strong><code>1.6:1</code> ratio</strong>, <strong>JPEG/TIFF binary header</strong>, <strong>RGB vs CMYK</strong>, and <strong><code>&lt; 50 MB</code></strong>.</p>
+      <p class="privacy-note">Source: Amazon KDP Help — <a href="https://kdp.amazon.com/en_US/help/topic/G200645690" target="_blank" rel="noreferrer">eBook Cover Specifications (G200645690) ↗</a>. Independent tool not affiliated with Amazon or KDP; results do not guarantee approval.</p>
+    </section>
+
+    <div class="guide-body">
+      <section class="ec-panel" aria-label="Kindle eBook cover checker inputs">
+        <div class="ec-presets" aria-label="Quick test presets">
+          <button type="button" class="ec-chip" data-ec-preset="ideal">Ideal KDP (1600×2560 JPG)</button>
+          <button type="button" class="ec-chip" data-ec-preset="minimum">Minimum (625×1000 JPG)</button>
+          <button type="button" class="ec-chip" data-ec-preset="canvaPng">Canva PNG Trap</button>
+          <button type="button" class="ec-chip" data-ec-preset="ratioCmyk">Ratio + CMYK Trap</button>
+          <button type="button" class="ec-chip" data-ec-preset="oversized">&gt;10,000 px &amp; 52 MB Trap</button>
+        </div>
+
+        <div class="ec-upload">
+          <label class="ec-upload-label" for="ec-file">
+            <span>Inspect Local Cover File (0 Uploads):</span>
+            <input id="ec-file" type="file" accept=".jpg,.jpeg,.tif,.tiff,.png,.webp,.gif,.pdf,image/*" />
+          </label>
+          <span id="ec-file-status" class="ec-upload-status">Optional: drop or pick a local JPG/TIFF/PNG — inspected 100% in your browser (0 uploads).</span>
+          <button id="ec-file-clear" type="button" class="ec-chip" hidden>Clear File</button>
+        </div>
+
+        <div class="ec-form">
+          <label class="ec-field" for="ec-width">
+            Width (px)
+            <input id="ec-width" type="number" min="1" step="1" value="1600" inputmode="numeric" />
+          </label>
+          <label class="ec-field" for="ec-height">
+            Height (px)
+            <input id="ec-height" type="number" min="1" step="1" value="2560" inputmode="numeric" />
+          </label>
+          <label class="ec-field" for="ec-format">
+            File Format
+            <select id="ec-format">
+              <option value="jpeg" selected>JPEG (.jpg / .jpeg)</option>
+              <option value="tiff">TIFF (.tif / .tiff)</option>
+              <option value="png">PNG (.png — not accepted)</option>
+              <option value="webp">WebP (.webp — not accepted)</option>
+              <option value="gif">GIF (.gif — not accepted)</option>
+              <option value="pdf">PDF (.pdf — print cover only)</option>
+              <option value="other">Other / Unknown</option>
+            </select>
+          </label>
+          <label class="ec-field" for="ec-size-mb">
+            File Size (MB)
+            <input id="ec-size-mb" type="text" value="2.4" inputmode="decimal" />
+          </label>
+          <label class="ec-field" for="ec-color">
+            Color Profile
+            <select id="ec-color">
+              <option value="rgb" selected>RGB (No separation)</option>
+              <option value="cmyk">CMYK (Separated)</option>
+              <option value="grayscale">Grayscale (1-channel)</option>
+              <option value="unknown">Unknown / Unverified</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="ec-error" class="ec-alert" role="alert" hidden></div>
+
+        <div id="ec-results-wrap">
+          <div class="ec-kpis">
+            <div class="ec-card is-primary">
+              <div class="ec-card-kicker">Overall KDP eBook Cover Verdict</div>
+              <span id="ec-verdict-badge" class="ec-pill is-pass">PASS · KDP READY</span>
+              <div id="ec-verdict-title" class="ec-card-val">1,600 × 2,560 px</div>
+              <div id="ec-verdict-sub" class="ec-card-sub">Meets official KDP eBook cover specs (G200645690).</div>
+            </div>
+            <div class="ec-card">
+              <div class="ec-card-kicker">Height : Width Aspect Ratio (Exact)</div>
+              <div id="ec-ratio-val" class="ec-card-val">1.600:1</div>
+              <div id="ec-ratio-sub" class="ec-card-sub">Exact 1.600:1 KDP ideal aspect ratio</div>
+            </div>
+          </div>
+
+          <ul id="ec-checklist" class="ec-checklist" aria-live="polite"></ul>
+
+          <div id="ec-svg-wrap" class="ec-svg-wrap"></div>
+
+          <div id="ec-preview-card" class="ec-preview-card" hidden>
+            <div class="ec-preview-head">
+              <strong>Amazon Search &amp; Mobile Thumbnail Legibility Preview (White Page Background)</strong>
+              <label style="font-size:13px;font-weight:600;color:#193c32;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="ec-eink-toggle" type="checkbox" /> Simulate Kindle E-Ink Grayscale
+              </label>
+            </div>
+            <div class="ec-thumbs">
+              <div class="ec-thumb-slot">
+                <img id="ec-thumb-lg" width="160" alt="Desktop search thumbnail preview (160 px wide)" />
+                <span>Desktop Search Card (160 px)</span>
+              </div>
+              <div class="ec-thumb-slot">
+                <img id="ec-thumb-sm" width="90" alt="Mobile search thumbnail preview (90 px wide)" />
+                <span>Mobile Thumbnail (90 px)</span>
+              </div>
+            </div>
+            <p id="ec-border-note" class="ec-check-detail" style="margin-top:10px;"></p>
+          </div>
+
+          <div class="ec-actions">
+            <button id="ec-copy-btn" type="button" class="btn-primary">Copy Audit Summary</button>
+            <a class="btn-secondary" href="%BASE_URL%ebook-royalty-calculator/">Check eBook 70% vs 35% Royalty</a>
+            <a class="btn-secondary" href="%BASE_URL%guides/kdp-a-plus-content-image-sizes/">A+ Content Image Sizes Guide</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="specs-table">
+        <h2 id="specs-table">1. Official Amazon KDP Kindle eBook Cover Requirements (G200645690)</h2>
+        <div class="table-wrap">
+          <table class="prose-table">
+            <thead>
+              <tr>
+                <th>Specification</th>
+                <th>Official KDP Requirement</th>
+                <th>Common Mistake to Avoid</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>File Format</strong></td>
+                <td><code>JPEG (.jpg/.jpeg)</code> or <code>TIFF (.tif/.tiff)</code> only</td>
+                <td>Uploading Canva <code>PNG</code> exports or print cover <code>PDF</code>s</td>
+              </tr>
+              <tr>
+                <td><strong>Ideal Dimensions</strong></td>
+                <td><code>2,560 px</code> tall × <code>1,600 px</code> wide (<code>≥2,500 px</code> tall for HD)</td>
+                <td>Exporting low-res <code>625 × 1,000 px</code> covers that look soft on Retina/Kindle screens</td>
+              </tr>
+              <tr>
+                <td><strong>Minimum &amp; Maximum</strong></td>
+                <td>Min <code>625 × 1,000 px</code> · Max <code>10,000 × 10,000 px</code></td>
+                <td>Uploading giant print-spread artwork wider or taller than <code>10,000 px</code></td>
+              </tr>
+              <tr>
+                <td><strong>Aspect Ratio</strong></td>
+                <td>Ideal height/width ratio of at least <code>1.6:1</code></td>
+                <td>Reusing a <code>6×9</code> paperback front (<code>1.5:1</code>) or square cover without adjusting height</td>
+              </tr>
+              <tr>
+                <td><strong>File Size &amp; Resolution</strong></td>
+                <td>Strictly <code>&lt; 50 MB</code> · <code>72 DPI</code> min / <code>300 PPI</code> recommended</td>
+                <td>Over-compressing JPEGs (Amazon applies additional display compression)</td>
+              </tr>
+              <tr>
+                <td><strong>Color Profile &amp; Borders</strong></td>
+                <td><code>RGB</code> (no color separation) · <code>3–4 px</code> gray border for white covers</td>
+                <td>Uploading CMYK print covers or white-edged covers that vanish on Amazon’s white page</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="faq">
+        <h2 id="faq">2. Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>What are the ideal and minimum dimensions for an Amazon KDP Kindle eBook cover?</summary>
+            <p>Per Amazon KDP Help (G200645690), ideal Kindle eBook cover dimensions are 2,560 pixels in height by 1,600 pixels in width (a 1.6:1 height-to-width ratio), and images should be at least 2,500 pixels tall for best quality on HD devices. The minimum accepted size is 1,000 pixels in height by 625 pixels in width, and covers must not exceed 10,000 pixels in height or width.</p>
+          </details>
+          <details>
+            <summary>Can I upload a PNG or CMYK file as my Kindle eBook cover on KDP?</summary>
+            <p>No. Per G200645690, KDP specifies JPEG (.jpg/.jpeg) or TIFF (.tif/.tiff) format in the RGB color profile without pre-press color separation. Exporting a Canva cover as PNG or uploading a CMYK print cover directly risks upload rejection or color shifts — convert to a minimal-compression sRGB JPEG instead.</p>
+          </details>
+          <details>
+            <summary>What is the maximum file size and resolution for a KDP eBook cover?</summary>
+            <p>Your Kindle eBook cover file must be strictly less than 50 MB (G200645690). KDP lists 72 DPI as the baseline minimum and recommends 300 PPI with minimal compression for best results on reading devices because Amazon applies additional compression when displaying covers online.</p>
+          </details>
+          <details>
+            <summary>Why does KDP recommend a 3-4 pixel gray border on white eBook covers?</summary>
+            <p>Amazon book detail pages and search results sit on a white background, so eBook covers with white or very light edges can visually blend into the page. Per G200645690, adding a narrow 3-4 pixel medium gray border clearly defines the cover edges. When you inspect a local JPG here, this tool automatically checks your outer 4-pixel perimeter.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="guide-section" aria-labelledby="related">
+        <h2 id="related">Related Free KDP Cover &amp; eBook Tools</h2>
+        <div class="related-grid">
+          <a class="related-card related-card-wide" href="%BASE_URL%spine-calculator/">
+            <span>Print Cover Tool</span>
+            <strong>KDP Paperback &amp; Hardcover Spine &amp; Full-Wrap Cover Calculator</strong>
+            <p>Need a print paperback or Case Laminate hardcover wrap instead? Compute exact spine width, bleed, and 300 DPI cover pixels.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%ebook-royalty-calculator/">
+            <span>eBook Pricing</span>
+            <strong>KDP eBook 70% vs 35% Royalty Calculator</strong>
+            <p>Compare July 2026 $2.99–$12.99 bands, VAT, and per-MB delivery costs across 9 marketplaces.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%dpi-calculator/">
+            <span>Print Resolution</span>
+            <strong>KDP 300 DPI Image Resolution Calculator</strong>
+            <p>Check effective print PPI for paperback &amp; hardcover interior illustrations locally.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-a-plus-content-image-sizes/">
+            <span>Detail Page Graphics</span>
+            <strong>KDP A+ Content Image Sizes Guide</strong>
+            <p>Exact 970×300 / 1940×600 and 600×600 RGB specs for From the Publisher modules.</p>
+          </a>
+          <a class="related-card" href="%BASE_URL%guides/kdp-rgb-vs-cmyk/">
+            <span>Color Space</span>
+            <strong>KDP RGB vs CMYK Color Guide</strong>
+            <p>Why Kindle eBooks &amp; A+ Content require RGB while print covers have separate color rules.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell colophon">
+    <span><strong>The Proof Desk</strong> · Independent 100% client-side KDP preflight tool</span>
+    <div class="colophon-links">
+      <a href="%BASE_URL%tools/">All 16 Free Tools</a>
+      <a href="%BASE_URL%">Workbench</a>
+      <a href="%BASE_URL%spine-calculator/">Spine Calculator</a>
+      <a href="%BASE_URL%dpi-calculator/">300 DPI Checker</a>
+      <a href="%BASE_URL%ebook-royalty-calculator/">eBook Royalty</a>
+      <a href="%BASE_URL%guides/kdp-a-plus-content-image-sizes/">A+ Content Sizes</a>
+      <a href="%BASE_URL%guides/kdp-rgb-vs-cmyk/">RGB vs CMYK</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./ebookCoverChecker.ts"></script>
+</body>
+</html>
