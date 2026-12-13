@@ -239,6 +239,18 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}guides/kdp-isbn-free-vs-own-barcode/`,
   },
   {
+    tag: 'Proof & Author Copies',
+    title: 'Amazon KDP Proof Copies vs Author Copies: Cost, Limits, Shipping & Rules',
+    desc: 'Draft vs Live status, 5 vs 999 order limits, Not for Resale watermark, 4h email / 24h cart window, print-cost pricing, no Prime shipping & regional rules.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-proof-and-author-copies/`,
+  },
+  {
+    tag: 'A+ Content Specs',
+    title: 'Amazon KDP A+ Content Image Sizes, Module Specs & Rejection Rules',
+    desc: '17 modules (max 5/page), official min & 2× pixel targets (970×300 / 1940×600), RGB under 2 MB, 8-business-day SLA, and top rejection triggers.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-a-plus-content-image-sizes/`,
+  },
+  {
     tag: '15-Point Checklist',
     title: 'KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page Sheet)',
     desc: 'Interactive and 1-page printable A4/Letter paperback preflight checklist covering bleed, gutters, 300 DPI, 5 paper spine multipliers, barcode, and Previewer.',
@@ -324,8 +336,8 @@ const guideLinks = [
   },
   {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (15 Tools + 28 Guides)',
-    desc: 'One-page directory of all 15 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 28-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (15 Tools + 30 Guides)',
+    desc: 'One-page directory of all 15 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 30-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const

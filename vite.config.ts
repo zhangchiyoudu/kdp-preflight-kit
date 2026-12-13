@@ -42,6 +42,8 @@ export default defineConfig({
         kdpAdsBreakEvenAcos: fromRoot('./guides/kdp-amazon-ads-break-even-acos/index.html'),
         kdpExpandedDistribution: fromRoot('./guides/kdp-expanded-distribution-royalty/index.html'),
         kdpIsbnFreeVsOwn: fromRoot('./guides/kdp-isbn-free-vs-own-barcode/index.html'),
+        kdpProofAndAuthorCopies: fromRoot('./guides/kdp-proof-and-author-copies/index.html'),
+        kdpAPlusContent: fromRoot('./guides/kdp-a-plus-content-image-sizes/index.html'),
         checklist: fromRoot('./checklist/index.html'),
         calculator: fromRoot('./calculator/index.html'),
         spineCalculator: fromRoot('./spine-calculator/index.html'),
