@@ -22,10 +22,10 @@ export interface EbookCoverInput {
   format: CoverFormat
   /** File size in bytes when read from a local file, or null if using manual MB entry */
   fileSizeBytes: number | null
-  /** Manual MB string (decimal, e.g. "2.4") used when fileSizeBytes is null */
+  /** Manual MB string (decimal, e.g. "2.4" or "49.999999") used when fileSizeBytes is null */
   manualSizeMb: string
   colorProfile: CoverColorProfile
-  /** Optional 0..1 fraction of outer 4px border pixels with luminance > 235 (from local canvas decode) */
+  /** Optional 0..1 fraction of full-res outer 4px perimeter pixels with luminance > 235 */
   lightBorderFraction?: number | null
   /** Optional mismatch warning when file extension disagrees with magic bytes */
   extensionMismatch?: string | null
@@ -69,36 +69,97 @@ export const KDP_EBOOK_COVER_SPECS = {
   idealRatioDen: 10n,
 } as const
 
-/** Parse a non-negative decimal string into scaled BigInt (scale = 3, i.e. thousandths of MB) */
-export function parsePositiveDecimalToMilli(raw: string): bigint | null {
-  const s = raw.trim()
-  if (!s || !/^\d+(?:\.\d+)?$/.test(s)) return null
-  const [intPart, fracPart = ''] = s.split('.')
-  if (fracPart.length > 6) return null
-  const padded = (fracPart + '000').slice(0, 3)
-  const extra = fracPart.slice(3)
-  const base = BigInt(intPart) * 1000n + BigInt(padded)
-  // If extra digits exist after 3 decimals and are non-zero, bump by 1 milli for conservative upper check
-  const hasRemainder = /[1-9]/.test(extra)
-  return hasRemainder ? base + 1n : base
+/** Exact ceiling of (8 * width) / 5 using BigInt so recommended height ALWAYS satisfies height/width >= 1.6 */
+export function recommendedMinHeightFor16Ratio(widthPx: number): number {
+  const w = BigInt(widthPx)
+  return Number((w * 8n + 4n) / 5n)
 }
 
-/** Format BigInt ratio height/width to 3 decimal places without float drift */
+/** Exact floor of (5 * height) / 8 using BigInt so recommended width satisfies height/width >= 1.6 */
+export function recommendedMaxWidthFor16Ratio(heightPx: number): number {
+  const h = BigInt(heightPx)
+  return Number((h * 5n) / 8n)
+}
+
+/**
+ * Parse a strict positive decimal string into exact integer and fractional parts
+ * (no floating-point loss, no premature rounding; rejects scientific notation & negatives).
+ */
+export function parsePositiveDecimalExact(raw: string): { intPart: bigint; fracDigits: string; canonical: string } | null {
+  const s = raw.trim()
+  if (!s || !/^\d+(?:\.\d+)?$/.test(s)) return null
+  const [intStr, fracStr = ''] = s.split('.')
+  if (fracStr.length > 18) return null
+  const intPart = BigInt(intStr)
+  const hasNonZeroFrac = /[1-9]/.test(fracStr)
+  if (intPart === 0n && !hasNonZeroFrac) return null
+  return { intPart, fracDigits: fracStr, canonical: s }
+}
+
+/**
+ * Format exact decimal MB string from bytes without EVER rounding <50,000,000 up to "50.00".
+ * Uses 2 decimals normally, expanding to up to 6 decimals near the 50 MB boundary.
+ */
+export function bytesToExactMbInput(bytes: number): string {
+  const b = BigInt(bytes)
+  const intPart = b / 1_000_000n
+  const frac6 = (b % 1_000_000n).toString().padStart(6, '0')
+  const trimmed = frac6.replace(/0+$/, '')
+  if (!trimmed) return `${intPart}.00`
+  if (bytes >= 49_995_000 && bytes < 50_000_000) {
+    return `${intPart}.${trimmed}`
+  }
+  const rounded2 = (b + 5_000n) / 10_000n
+  const rInt = rounded2 / 100n
+  const rFrac = (rounded2 % 100n).toString().padStart(2, '0')
+  return `${rInt}.${rFrac}`
+}
+
+/**
+ * Format BigInt ratio height/width.
+ * Normally uses 3 decimal places, but when height/width < 1.6:1 and 3-decimal rounding
+ * would falsely print "1.600:1" (e.g. 1602x2563 = 1.599875...), expands precision (4..6 decimals)
+ * so the displayed ratio is strictly < 1.6.
+ */
 export function formatRatio(heightPx: number, widthPx: number): string {
   const h = BigInt(heightPx)
   const w = BigInt(widthPx)
-  // Round half up to 3 decimal places: (h * 10000 / w + 5) / 10
-  const scaled = (h * 10000n) / w
-  const rounded = (scaled + 5n) / 10n
-  const intPart = rounded / 1000n
-  const fracPart = (rounded % 1000n).toString().padStart(3, '0')
-  return `${intPart}.${fracPart}:1`
+  const below16 = h * 10n < w * 16n
+
+  const formatRounded = (decimals: number): string => {
+    const pow = 10n ** BigInt(decimals)
+    const scaled = (h * pow * 10n) / w
+    const rounded = (scaled + 5n) / 10n
+    const intPart = rounded / pow
+    const fracPart = (rounded % pow).toString().padStart(decimals, '0')
+    return `${intPart}.${fracPart}`
+  }
+
+  const formatTruncated = (decimals: number): string => {
+    const pow = 10n ** BigInt(decimals)
+    const trunc = (h * pow) / w
+    const intPart = trunc / pow
+    const fracPart = (trunc % pow).toString().padStart(decimals, '0')
+    return `${intPart}.${fracPart}`
+  }
+
+  const base3 = formatRounded(3)
+  if (!below16 || base3 !== '1.600') {
+    return `${base3}:1`
+  }
+  // Critical below-1.6 boundary: expand decimals until visibly < 1.6
+  for (const d of [4, 5, 6]) {
+    const s = formatRounded(d)
+    if (s !== `1.6${'0'.repeat(d - 1)}`) return `${s}:1`
+  }
+  return `${formatTruncated(6)}:1`
 }
 
 export function formatBytesExact(bytes: number): string {
-  const mbDec = bytes / 1_000_000
+  const mbStr = bytesToExactMbInput(bytes)
   const mibBin = bytes / (1024 * 1024)
-  return `${mbDec.toFixed(2)} MB (${mibBin.toFixed(2)} MiB)`
+  const mibStr = bytes >= 52_423_557 && bytes < 52_428_800 ? mibBin.toFixed(6) : mibBin.toFixed(2)
+  return `${mbStr} MB (${mibStr} MiB)`
 }
 
 export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
@@ -122,10 +183,13 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
     }
   }
 
-  let sizeMilliMb: bigint | null = null
+  const recHeight = recommendedMinHeightFor16Ratio(w)
+  const recWidth = recommendedMaxWidthFor16Ratio(h)
+
+  let parsedManualMb: { intPart: bigint; fracDigits: string; canonical: string } | null = null
   if (input.fileSizeBytes === null) {
-    sizeMilliMb = parsePositiveDecimalToMilli(input.manualSizeMb)
-    if (sizeMilliMb === null || sizeMilliMb === 0n) {
+    parsedManualMb = parsePositiveDecimalExact(input.manualSizeMb)
+    if (parsedManualMb === null) {
       return {
         valid: false,
         error: 'Enter a positive file size in MB (e.g., 2.4). Scientific notation or negative values are not allowed.',
@@ -135,8 +199,8 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
         ratioDisplay: formatRatio(h, w),
         isExactIdealRatio: false,
         meetsMinRatio: false,
-        recommendedHeightForWidth: Math.round(w * 1.6),
-        recommendedWidthForHeight: Math.round(h / 1.6),
+        recommendedHeightForWidth: recHeight,
+        recommendedWidthForHeight: recWidth,
         checks: [],
         summaryText: '',
       }
@@ -230,7 +294,7 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
       label: 'Height : Width Aspect Ratio',
       status: 'warn',
       summary: `${ratioDisplay} (wider than KDP’s ideal 1.6:1)`,
-      detail: `G200645690 recommends an ideal height/width ratio of at least 1.6:1 (1,600 px tall per 1,000 px wide). At ${w.toLocaleString()} px wide, a 1.6:1 cover is ${Math.round(w * 1.6).toLocaleString()} px tall (or resize to 1,600 × 2,560 px).`,
+      detail: `G200645690 recommends an ideal height/width ratio of at least 1.6:1 (1,600 px tall per 1,000 px wide). At ${w.toLocaleString()} px wide, the minimum height to reach ≥1.6:1 is ${recHeight.toLocaleString()} px (ceil(8 × width / 5)), or resize to 1,600 × 2,560 px.`,
     })
   } else if (isVeryTall) {
     checks.push({
@@ -267,25 +331,25 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
         label: 'File Size (< 50 MB)',
         status: 'warn',
         summary: `${formatBytesExact(b)} — borderline (between 50M decimal bytes and 50 MiB)`,
-        detail: 'Depending on whether KDP’s uploader checks decimal MB (50,000,000 bytes) or binary MiB (52,428,800 bytes), this file is right on the ceiling. Trim slightly below 50.00 MB (decimal) to avoid upload rejection.',
+        detail: 'G200645690 states "less than 50MB" without specifying decimal MB (50,000,000 bytes) vs binary MiB (52,428,800 bytes). Trim slightly below 50,000,000 bytes to stay safely under either definition.',
       })
     } else {
       checks.push({
         id: 'filesize',
         label: 'File Size (< 50 MB)',
         status: 'pass',
-        summary: `${formatBytesExact(b)} — well under 50 MB limit`,
+        summary: `${formatBytesExact(b)} — under 50 MB limit`,
         detail: 'Passes KDP’s strict < 50 MB limit (G200645690). Use minimal JPEG compression because Amazon applies additional display compression.',
       })
     }
-  } else if (sizeMilliMb !== null) {
-    // Strict < 50.000 MB
-    if (sizeMilliMb >= 50_000n) {
+  } else if (parsedManualMb !== null) {
+    // Exact strict comparison: < 50 MB means intPart < 50n
+    if (parsedManualMb.intPart >= 50n) {
       checks.push({
         id: 'filesize',
         label: 'File Size (< 50 MB)',
         status: 'fail',
-        summary: `${input.manualSizeMb.trim()} MB — must be strictly less than 50 MB`,
+        summary: `${parsedManualMb.canonical} MB — must be strictly less than 50 MB`,
         detail: 'Per G200645690, your cover image must be less than 50 MB. Reduce file size below 50 MB using high-quality RGB JPEG export.',
       })
     } else {
@@ -293,7 +357,7 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
         id: 'filesize',
         label: 'File Size (< 50 MB)',
         status: 'pass',
-        summary: `${input.manualSizeMb.trim()} MB — under 50 MB limit`,
+        summary: `${parsedManualMb.canonical} MB — under 50 MB limit`,
         detail: 'Passes KDP’s < 50 MB limit (G200645690). Avoid heavy JPEG compression so details stay crisp on Kindle devices.',
       })
     }
@@ -334,13 +398,13 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
     })
   }
 
-  // 6. Optional light-background border tip (G200645690 Borders section)
+  // 6. Optional full-resolution 4 px light-border heuristic tip (G200645690 Borders section)
   if (typeof input.lightBorderFraction === 'number' && input.lightBorderFraction >= 0.8) {
     checks.push({
       id: 'border',
       label: 'Light Cover Edge Visibility',
       status: 'info',
-      summary: `${Math.round(input.lightBorderFraction * 100)}% of outer 4 px edge is white / very light`,
+      summary: `${Math.round(input.lightBorderFraction * 100)}% of full-res outer 4 px edge is white / very light (tool threshold ≥80%)`,
       detail: 'Per G200645690 (Borders): cover art with white or very light backgrounds can seem to disappear against Amazon’s white page. Consider adding a narrow 3–4 px medium gray border.',
     })
   }
@@ -350,9 +414,12 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
   const overall: 'pass' | 'warn' | 'fail' = hasFail ? 'fail' : hasWarn ? 'warn' : 'pass'
 
   const statusTag = overall === 'pass' ? 'PASS (KDP Ready)' : overall === 'warn' ? 'PASS WITH WARNINGS' : 'NEEDS FIX BEFORE UPLOAD'
+  const ratioNote = meetsMinRatio
+    ? `Ideal >= 1.6:1; 1,600 x 2,560 px`
+    : `Below 1.6:1; min height at ${w} px wide is ${recHeight} px`
   const lines = [
     `KDP Kindle eBook Cover Audit (The Proof Desk · G200645690): ${statusTag}`,
-    `Dimensions: ${w} x ${h} px | Ratio: ${ratioDisplay} (Ideal >= 1.6:1; 1,600 x 2,560 px)`,
+    `Dimensions: ${w} x ${h} px | Ratio: ${ratioDisplay} (${ratioNote})`,
     ...checks.map(c => `- [${c.status.toUpperCase()}] ${c.label}: ${c.summary}`),
     'Note: Independent browser-only preflight check (not affiliated with Amazon/KDP); verify final display in KDP Previewer.',
   ]
@@ -365,8 +432,8 @@ export function evaluateEbookCover(input: EbookCoverInput): EbookCoverResult {
     ratioDisplay,
     isExactIdealRatio,
     meetsMinRatio,
-    recommendedHeightForWidth: Math.round(w * 1.6),
-    recommendedWidthForHeight: Math.round(h / 1.6),
+    recommendedHeightForWidth: recHeight,
+    recommendedWidthForHeight: recWidth,
     checks,
     summaryText: lines.join('\n'),
   }
@@ -398,12 +465,11 @@ export function parseLocalCoverBinary(buffer: ArrayBuffer, fileName: string): Pa
       while (offset < bytes.length && bytes[offset] === 0xff) offset++
       if (offset >= bytes.length) break
       const marker = bytes[offset++]
-      if (marker === 0xd9 || marker === 0xda) break // EOI or SOS
-      if (marker >= 0xd0 && marker <= 0xd8) continue // standalone RST/SOI
+      if (marker === 0xd9 || marker === 0xda) break
+      if (marker >= 0xd0 && marker <= 0xd8) continue
       if (offset + 2 > bytes.length) break
       const segLen = view.getUint16(offset, false)
       if (segLen < 2 || offset + segLen > bytes.length) break
-      // SOF0..SOF3, SOF5..SOF7, SOF9..SOF11, SOF13..SOF15
       const isSof =
         (marker >= 0xc0 && marker <= 0xc3) ||
         (marker >= 0xc5 && marker <= 0xc7) ||

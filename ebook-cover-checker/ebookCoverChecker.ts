@@ -1,4 +1,5 @@
 import {
+  bytesToExactMbInput,
   evaluateEbookCover,
   formatBytesExact,
   parseLocalCoverBinary,
@@ -59,8 +60,11 @@ let activeExtMismatch: string | null = null
 let activeObjectUrl: string | null = null
 let latestSummary = ''
 let copyTimer: number | null = null
+/** Monotonic token so any in-flight File.arrayBuffer() or Image decode is discarded if preset/clear/new file occurs */
+let fileLoadSeq = 0
 
 function clearLocalFileState(resetInput = true) {
+  fileLoadSeq++
   activeFileBytes = null
   activeLightBorder = null
   activeExtMismatch = null
@@ -80,15 +84,20 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function renderRatioSvg(widthPx: number, heightPx: number, ratioDisplay: string, meetsMinRatio: boolean) {
+function renderRatioSvg(
+  widthPx: number,
+  heightPx: number,
+  ratioDisplay: string,
+  meetsMinRatio: boolean,
+  recommendedHeightForWidth: number,
+) {
   if (!svgWrap) return
   const svgW = 540
   const svgH = 210
-  // Draw target 1.6:1 box on left, user's box overlaid from same bottom-left anchor
   const maxBoxH = 152
   const maxBoxW = 140
   const idealH = maxBoxH
-  const idealW = idealH / 1.6 // 95 px
+  const idealW = idealH / 1.6
 
   const userRatio = heightPx / widthPx
   let drawW = idealW
@@ -122,7 +131,7 @@ function renderRatioSvg(widthPx: number, heightPx: number, ratioDisplay: string,
       <text class="ec-svg-right" x="${labelX}" y="80" font-size="12.5" font-weight="600" font-family="system-ui, sans-serif" fill="${strokeColor}">Aspect Ratio: ${escapeHtml(ratioDisplay)} (${meetsMinRatio ? 'Meets ≥1.6:1 ideal' : 'Below 1.6:1 ideal'})</text>
       <text class="ec-svg-right" x="${labelX}" y="108" font-size="12" font-family="system-ui, sans-serif" fill="#44574f">KDP Ideal Target: 1,600 × 2,560 px (1.600:1)</text>
       <text class="ec-svg-right" x="${labelX}" y="132" font-size="12" font-family="system-ui, sans-serif" fill="#44574f">Minimum: 625 × 1,000 px · Max: 10,000 × 10,000 px</text>
-      <text class="ec-svg-right" x="${labelX}" y="156" font-size="12" font-family="system-ui, sans-serif" fill="#44574f">1.6:1 Height at your width: ${Math.round(widthPx * 1.6).toLocaleString()} px</text>
+      <text class="ec-svg-right" x="${labelX}" y="156" font-size="12" font-family="system-ui, sans-serif" fill="#44574f">Min ≥1.6:1 height at your width: ${recommendedHeightForWidth.toLocaleString()} px</text>
     </svg>
   `
 
@@ -200,7 +209,7 @@ function update() {
       ? 'Exact 1.600:1 KDP ideal aspect ratio'
       : res.meetsMinRatio
       ? 'Meets ≥1.6:1 KDP ideal ratio'
-      : `Ideal 1.6:1 at ${res.widthPx.toLocaleString()} px wide → ${res.recommendedHeightForWidth.toLocaleString()} px tall`
+      : `Min ≥1.6:1 height at ${res.widthPx.toLocaleString()} px wide → ${res.recommendedHeightForWidth.toLocaleString()} px`
   }
 
   if (checklistEl) {
@@ -219,38 +228,46 @@ function update() {
       .join('')
   }
 
-  renderRatioSvg(res.widthPx, res.heightPx, res.ratioDisplay, res.meetsMinRatio)
+  renderRatioSvg(res.widthPx, res.heightPx, res.ratioDisplay, res.meetsMinRatio, res.recommendedHeightForWidth)
 }
 
+/**
+ * Sample the FULL-RESOLUTION outer 4 px perimeter directly (4 lightweight edge strips, zero downscaling)
+ * so narrow 4 px white borders on a 1600×2560 (or 10000×10000) cover are never blended away.
+ */
 function measureLightBorder(img: HTMLImageElement): number | null {
   try {
-    const sampleW = Math.min(320, img.naturalWidth)
-    const sampleH = Math.min(512, img.naturalHeight)
-    if (sampleW < 16 || sampleH < 16) return null
+    const W = img.naturalWidth
+    const H = img.naturalHeight
+    if (W < 8 || H < 8) return null
+    const band = Math.min(4, Math.floor(Math.min(W, H) / 2))
     const canvas = document.createElement('canvas')
-    canvas.width = sampleW
-    canvas.height = sampleH
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return null
-    ctx.drawImage(img, 0, 0, sampleW, sampleH)
-    const data = ctx.getImageData(0, 0, sampleW, sampleH).data
-    const band = 4
+
     let total = 0
     let light = 0
-    for (let y = 0; y < sampleH; y++) {
-      for (let x = 0; x < sampleW; x++) {
-        if (x < band || x >= sampleW - band || y < band || y >= sampleH - band) {
-          const idx = (y * sampleW + x) * 4
-          const r = data[idx]
-          const g = data[idx + 1]
-          const b = data[idx + 2]
-          const a = data[idx + 3]
-          const lum = a < 20 ? 255 : 0.299 * r + 0.587 * g + 0.114 * b
-          total++
-          if (lum > 235) light++
-        }
+    const scanStrip = (sx: number, sy: number, sw: number, sh: number) => {
+      if (sw <= 0 || sh <= 0) return
+      canvas.width = sw
+      canvas.height = sh
+      ctx.clearRect(0, 0, sw, sh)
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh)
+      const data = ctx.getImageData(0, 0, sw, sh).data
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3]
+        const lum = a < 20 ? 255 : 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+        total++
+        if (lum > 235) light++
       }
     }
+
+    // Top, Bottom, Left (between top & bottom), Right (between top & bottom)
+    scanStrip(0, 0, W, band)
+    scanStrip(0, H - band, W, band)
+    scanStrip(0, band, band, H - 2 * band)
+    scanStrip(W - band, band, band, H - 2 * band)
+
     return total > 0 ? light / total : null
   } catch {
     return null
@@ -259,13 +276,16 @@ function measureLightBorder(img: HTMLImageElement): number | null {
 
 async function handleLocalFile(file: File) {
   clearLocalFileState(false)
+  const mySeq = ++fileLoadSeq
   const buf = await file.arrayBuffer()
+  if (mySeq !== fileLoadSeq) return
+
   const parsed = parseLocalCoverBinary(buf, file.name)
   activeFileBytes = parsed.fileSizeBytes
   activeExtMismatch = parsed.extensionMismatch
 
   if (formatSelect) formatSelect.value = parsed.detectedFormat
-  if (sizeMbInput) sizeMbInput.value = (parsed.fileSizeBytes / 1_000_000).toFixed(2)
+  if (sizeMbInput) sizeMbInput.value = bytesToExactMbInput(parsed.fileSizeBytes)
   if (colorSelect) colorSelect.value = parsed.colorProfile
   if (parsed.widthPx && widthInput) widthInput.value = String(parsed.widthPx)
   if (parsed.heightPx && heightInput) heightInput.value = String(parsed.heightPx)
@@ -280,6 +300,10 @@ async function handleLocalFile(file: File) {
     activeObjectUrl = url
     const img = new Image()
     img.onload = () => {
+      if (mySeq !== fileLoadSeq) {
+        URL.revokeObjectURL(url)
+        return
+      }
       if (!parsed.widthPx && widthInput) widthInput.value = String(img.naturalWidth)
       if (!parsed.heightPx && heightInput) heightInput.value = String(img.naturalHeight)
       activeLightBorder = measureLightBorder(img)
@@ -288,14 +312,18 @@ async function handleLocalFile(file: File) {
       if (previewCard) previewCard.hidden = false
       if (borderNote) {
         if (activeLightBorder !== null && activeLightBorder >= 0.8) {
-          borderNote.textContent = `Light-border alert: ${Math.round(activeLightBorder * 100)}% of outer edge pixels are near-white. Per G200645690, consider adding a 3–4 px medium gray border so the cover stands out on Amazon's white background.`
+          borderNote.textContent = `Light-border alert: ${Math.round(activeLightBorder * 100)}% of full-res outer 4 px edge pixels are near-white (tool threshold ≥80%). Per G200645690, consider adding a 3–4 px medium gray border so the cover stands out on Amazon's white background.`
         } else {
-          borderNote.textContent = 'Outer cover edges have visible contrast against Amazon’s white search page background.'
+          borderNote.textContent = 'Full-resolution outer 4 px edges have visible contrast against Amazon’s white search page background.'
         }
       }
       update()
     }
     img.onerror = () => {
+      if (mySeq !== fileLoadSeq) {
+        URL.revokeObjectURL(url)
+        return
+      }
       update()
     }
     img.src = url
@@ -320,20 +348,24 @@ document.querySelectorAll<HTMLButtonElement>('[data-ec-preset]').forEach(btn => 
   })
 })
 
-// Manual edits detach local file-size/border lock so user can simulate changes freely
-;[widthInput, heightInput, formatSelect, sizeMbInput, colorSelect].forEach(el => {
-  el?.addEventListener('input', () => {
-    activeFileBytes = null
-    activeExtMismatch = null
-    activeLightBorder = null
-    update()
-  })
-  el?.addEventListener('change', () => {
-    activeFileBytes = null
-    activeExtMismatch = null
-    activeLightBorder = null
-    update()
-  })
+// Only unlock activeFileBytes when the user explicitly edits the file size input!
+sizeMbInput?.addEventListener('input', () => {
+  activeFileBytes = null
+  update()
+})
+sizeMbInput?.addEventListener('change', () => {
+  activeFileBytes = null
+  update()
+})
+
+// Editing format clears extension mismatch; editing dimensions/color keeps exact activeFileBytes intact
+formatSelect?.addEventListener('change', () => {
+  activeExtMismatch = null
+  update()
+})
+;[widthInput, heightInput, colorSelect].forEach(el => {
+  el?.addEventListener('input', () => update())
+  el?.addEventListener('change', () => update())
 })
 
 fileInput?.addEventListener('change', () => {
