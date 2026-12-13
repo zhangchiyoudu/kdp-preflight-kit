@@ -251,6 +251,24 @@ const guideLinks = [
     href: `${import.meta.env.BASE_URL}guides/kdp-a-plus-content-image-sizes/`,
   },
   {
+    tag: 'eBook Cover Size',
+    title: 'Amazon KDP Kindle eBook Cover Size: 1600×2560 px, 1.6:1 Ratio & 50 MB Rules',
+    desc: 'Official G200645690 specs: 2,560×1,600 ideal, 625×1,000 min, 10,000 max, JPEG/TIFF vs PNG trap, RGB without separation, <50 MB, and 3–4 px border tip.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-ebook-cover-size/`,
+  },
+  {
+    tag: 'eBook Pre-Orders',
+    title: 'Amazon KDP eBook Pre-Order Rules & Timelines (Sept 2026 18-Month Update)',
+    desc: 'Sept 2, 2026 18-month window, 72-hour vs 5-day first-time deadlines, 10 active cap, 1-time cancellation courtesy vs 6-month ban, and KDP Select timing.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-pre-order-rules-and-timelines/`,
+  },
+  {
+    tag: 'KDP Categories',
+    title: 'Amazon KDP Categories Guide: 3-Slot Limit, Reading Age & 72-Hour Updates',
+    desc: 'Choose up to 3 browse categories (G200652170), 72h display time, Children’s (0–12) vs Teen (13–17 / DE 12–15) reading age brackets, and retired 18+ option.',
+    href: `${import.meta.env.BASE_URL}guides/kdp-categories-3-slots-guide/`,
+  },
+  {
     tag: '15-Point Checklist',
     title: 'KDP Pre-Publish 15-Point Final Checklist (Printable 1-Page Sheet)',
     desc: 'Interactive and 1-page printable A4/Letter paperback preflight checklist covering bleed, gutters, 300 DPI, 5 paper spine multipliers, barcode, and Previewer.',
@@ -342,8 +360,8 @@ const guideLinks = [
   },
   {
     tag: 'All Free Tools',
-    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (16 Tools + 30 Guides)',
-    desc: 'One-page directory of all 16 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, Kindle eBook Cover Checker, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 30-guide index.',
+    title: 'Free Amazon KDP Formatting Tools & Calculators Hub (16 Tools + 33 Guides)',
+    desc: 'One-page directory of all 16 browser-only KDP tools (PDF Workbench, Rejection Decoder, Word Count to Page Calculator, Trim Size Finder, Bleed & Canva Pixel, Margin, 300 DPI, Spine, Barcode, Print, eBook, KENP & Amazon Ads ACOS Calculators, Kindle eBook Cover Checker, 7-Keyword & HTML Checker, Checklist) with stage filters and searchable 33-guide index.',
     href: `${import.meta.env.BASE_URL}tools/`,
   },
 ] as const
